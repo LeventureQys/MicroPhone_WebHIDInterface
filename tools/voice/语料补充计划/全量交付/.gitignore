@@ -1,0 +1,8 @@
+# 派生产物不入库：都能由 cells/ + seeds/ 用三条命令重建（见 README.md）
+#   1) 工具/expand.mjs   cells + seeds → shards
+#   2) 工具/导出.mjs     shards → sft / sealed / review / manifest / 验收报告
+# train.jsonl 单文件 195 MB，超过 GitHub 100 MB 单文件限制，必须排除。
+sft/
+sealed/
+review/
+shards/

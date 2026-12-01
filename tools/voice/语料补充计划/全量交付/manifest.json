@@ -1,0 +1,343 @@
+{
+ "generatedAt": "2026-12-01T19:00:44.452Z",
+ "versions": {
+  "parameterTable": "Document/Update/Alpha/v1.4.0/M001参数表V0.4.xlsx",
+  "registers": "src/renderer/src/device/registers.ts",
+  "targets": "tools/voice/schema/targets.json",
+  "kb": "tools/voice/contract/kb.ts",
+  "canonicalize": "tools/voice/contract/canonicalize.ts",
+  "systemPrompt": "tools/voice/prompts/system.zh.txt",
+  "states": "tools/voice/data/relative-tuning.sqlite"
+ },
+ "counts": {
+  "train": 120000,
+  "dev": 2400,
+  "test": 3600,
+  "target": {
+   "train": 120000,
+   "dev": 2400,
+   "test": 3600
+  }
+ },
+ "distinct": {
+  "trainTexts": 120000,
+  "trainSeeds": 30614,
+  "devSeeds": 600,
+  "testSeeds": 900
+ },
+ "coverage": {
+  "gaps": {
+   "T01-train": {
+    "target": 30000,
+    "actual": 30000,
+    "gap": 0
+   },
+   "T01-dev": {
+    "target": 600,
+    "actual": 600,
+    "gap": 0
+   },
+   "T01-test": {
+    "target": 900,
+    "actual": 900,
+    "gap": 0
+   },
+   "T02-train": {
+    "target": 18000,
+    "actual": 18000,
+    "gap": 0
+   },
+   "T02-dev": {
+    "target": 360,
+    "actual": 360,
+    "gap": 0
+   },
+   "T02-test": {
+    "target": 540,
+    "actual": 540,
+    "gap": 0
+   },
+   "T03-train": {
+    "target": 16800,
+    "actual": 16800,
+    "gap": 0
+   },
+   "T03-dev": {
+    "target": 336,
+    "actual": 336,
+    "gap": 0
+   },
+   "T03-test": {
+    "target": 504,
+    "actual": 504,
+    "gap": 0
+   },
+   "T04-train": {
+    "target": 9600,
+    "actual": 9600,
+    "gap": 0
+   },
+   "T04-dev": {
+    "target": 192,
+    "actual": 192,
+    "gap": 0
+   },
+   "T04-test": {
+    "target": 288,
+    "actual": 288,
+    "gap": 0
+   },
+   "T05-train": {
+    "target": 12000,
+    "actual": 12000,
+    "gap": 0
+   },
+   "T05-dev": {
+    "target": 240,
+    "actual": 240,
+    "gap": 0
+   },
+   "T05-test": {
+    "target": 360,
+    "actual": 360,
+    "gap": 0
+   },
+   "T06-train": {
+    "target": 9600,
+    "actual": 9600,
+    "gap": 0
+   },
+   "T06-dev": {
+    "target": 192,
+    "actual": 192,
+    "gap": 0
+   },
+   "T06-test": {
+    "target": 288,
+    "actual": 288,
+    "gap": 0
+   },
+   "T07-train": {
+    "target": 7200,
+    "actual": 7200,
+    "gap": 0
+   },
+   "T07-dev": {
+    "target": 144,
+    "actual": 144,
+    "gap": 0
+   },
+   "T07-test": {
+    "target": 216,
+    "actual": 216,
+    "gap": 0
+   },
+   "T08-train": {
+    "target": 6000,
+    "actual": 6000,
+    "gap": 0
+   },
+   "T08-dev": {
+    "target": 120,
+    "actual": 120,
+    "gap": 0
+   },
+   "T08-test": {
+    "target": 180,
+    "actual": 180,
+    "gap": 0
+   },
+   "T09-train": {
+    "target": 6000,
+    "actual": 6000,
+    "gap": 0
+   },
+   "T09-dev": {
+    "target": 120,
+    "actual": 120,
+    "gap": 0
+   },
+   "T09-test": {
+    "target": 180,
+    "actual": 180,
+    "gap": 0
+   },
+   "T10-train": {
+    "target": 4800,
+    "actual": 4800,
+    "gap": 0
+   },
+   "T10-dev": {
+    "target": 96,
+    "actual": 96,
+    "gap": 0
+   },
+   "T10-test": {
+    "target": 144,
+    "actual": 144,
+    "gap": 0
+   }
+  },
+  "zeroGap": true,
+  "t03PerField": {
+   "mic.mute": 231,
+   "mic.sigMute": 234,
+   "hp.OnOff": 235,
+   "enc.OnOff": 234,
+   "enc.Level": 237,
+   "eq.mode": 235,
+   "comp.Enable": 234,
+   "comp.MakeUpGain": 238,
+   "comp.Threshold": 239,
+   "comp.Attack": 238,
+   "comp.Release": 237,
+   "comp.Rate": 238,
+   "comp.KneeWidth": 238,
+   "limit.Enable": 227,
+   "limit.Threshold": 237,
+   "limit.Attack": 239,
+   "limit.Release": 237,
+   "noisegate.Enable": 232,
+   "noisegate.threshold_db": 236,
+   "noisegate.ratio": 239,
+   "noisegate.attack_ms": 236,
+   "noisegate.release_ms": 238,
+   "noisegate.knee_width_db": 237,
+   "noisegate.hp_freq": 237,
+   "drc3.Enable": 222,
+   "drc3.fc1": 232,
+   "drc3.fc2": 230,
+   "drc3.low.preGain": 233,
+   "drc3.low.threshold": 231,
+   "drc3.low.attackTime": 230,
+   "drc3.low.releaseTime": 232,
+   "drc3.low.ratio": 233,
+   "drc3.high.preGain": 232,
+   "drc3.high.threshold": 234,
+   "drc3.high.attackTime": 233,
+   "drc3.high.releaseTime": 230,
+   "drc3.high.ratio": 233,
+   "drc3.mid.preGain": 234,
+   "drc3.mid.threshold": 234,
+   "drc3.mid.attackTime": 232,
+   "drc3.mid.releaseTime": 233,
+   "drc3.mid.ratio": 229,
+   "rgb.OnOff": 227,
+   "rgb.Mode": 227,
+   "eq.band1.type": 229,
+   "eq.band1.freq": 234,
+   "eq.band1.gain": 235,
+   "eq.band1.q": 234,
+   "eq.band2.type": 232,
+   "eq.band2.freq": 231,
+   "eq.band2.gain": 235,
+   "eq.band2.q": 234,
+   "eq.band3.type": 223,
+   "eq.band3.freq": 236,
+   "eq.band3.gain": 235,
+   "eq.band3.q": 233,
+   "eq.band4.type": 230,
+   "eq.band4.freq": 234,
+   "eq.band4.gain": 235,
+   "eq.band4.q": 234,
+   "eq.band5.type": 234,
+   "eq.band5.freq": 233,
+   "eq.band5.gain": 236,
+   "eq.band5.q": 235,
+   "eq.band6.type": 226,
+   "eq.band6.freq": 235,
+   "eq.band6.gain": 235,
+   "eq.band6.q": 235,
+   "eq.band7.type": 222,
+   "eq.band7.freq": 236,
+   "eq.band7.gain": 234,
+   "eq.band7.q": 231
+  },
+  "t03Under120": [],
+  "darkThemed": {
+   "train": 31454,
+   "dev": 678,
+   "test": 1023
+  },
+  "darkTarget": {
+   "train": 1800,
+   "dev": 60,
+   "test": 80
+  }
+ },
+ "duplicates": 2395,
+ "trimmedToQuota": {
+  "T01-train": 111,
+  "T02-train": 32,
+  "T03-train": 37,
+  "T04-train": 484,
+  "T05-train": 38,
+  "T06-train": 30,
+  "T07-train": 96,
+  "T08-train": 44,
+  "T09-train": 71,
+  "T10-train": 2
+ },
+ "crossSplitLeakage": 0,
+ "outcomes": {
+  "train:applied": 104578,
+  "train:unchanged": 8433,
+  "train:needs-confirm": 989,
+  "train:no-write": 6000,
+  "dev:applied": 2124,
+  "dev:unchanged": 128,
+  "dev:needs-confirm": 28,
+  "dev:no-write": 120,
+  "test:applied": 3200,
+  "test:unchanged": 192,
+  "test:needs-confirm": 28,
+  "test:no-write": 180
+ },
+ "flags": {
+  "no-op": 8753,
+  "protect-conflict": 106
+ },
+ "files": {
+  "sft/train.jsonl": {
+   "rows": 120000,
+   "bytes": 204846418,
+   "sha256": "761cc00ab33afbda293579a4d2e00d58d36353332f65d6bdec8213d36afea342"
+  },
+  "sft/holdout.jsonl": {
+   "rows": 2400,
+   "bytes": 4093501,
+   "sha256": "602178f5073ffcbfd603b9545b18fde82d9d2faf916632f10d5ebdc65b4bfe38"
+  },
+  "sealed/test.jsonl": {
+   "rows": 3600,
+   "bytes": 6148195,
+   "sha256": "5988963e31d1db7094b9cf6075c4f0d5b9c9e71275538a7c1f305a9a13631cb3"
+  },
+  "knowledge/registers.jsonl": {
+   "rows": 194,
+   "bytes": 93042,
+   "sha256": "5152139787b5d6fe541a5a3df9187f49b8135bc75fbe6222bbf984ab18328e94"
+  },
+  "knowledge/cards.jsonl": {
+   "rows": 184,
+   "bytes": 185630,
+   "sha256": "61e6e982f4d546677c837c36b7d309cf122beda3c23bdf0ab1af4d80787af7ce"
+  },
+  "knowledge/capabilities.jsonl": {
+   "rows": 44,
+   "bytes": 37864,
+   "sha256": "382535ee1f8265aba1d83301b09a25af3aa484d3fa04abbcd1b34b9b052e1f4f"
+  }
+ },
+ "reviewShards": {
+  "train": 1239,
+  "dev": 28,
+  "sealed": 40
+ },
+ "isolation": "同作者留出：训练/开发与封存测试由同一执行代理不同分片编写，未做隔离上下文命制；独立盲测资格为“否”。",
+ "unverified": [
+  "真机听感",
+  "真实原话来源",
+  "ASR 真实转写"
+ ]
+}

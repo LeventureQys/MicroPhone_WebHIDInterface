@@ -1,0 +1,56 @@
+{
+ "generatedAt": "2026-12-01T18:51:34.903Z",
+ "shardCells": 100,
+ "packages": {
+  "T01-train": {
+   "rows": 650,
+   "cells": 163,
+   "shardCells": 100
+  },
+  "T02-train": {
+   "rows": 178,
+   "cells": 45,
+   "shardCells": 100
+  },
+  "T03-train": {
+   "rows": 322,
+   "cells": 81,
+   "shardCells": 100
+  },
+  "T04-train": {
+   "rows": 495,
+   "cells": 124,
+   "shardCells": 100
+  },
+  "T05-train": {
+   "rows": 240,
+   "cells": 60,
+   "shardCells": 100
+  },
+  "T06-train": {
+   "rows": 166,
+   "cells": 42,
+   "shardCells": 100
+  },
+  "T07-train": {
+   "rows": 592,
+   "cells": 148,
+   "shardCells": 100
+  },
+  "T08-train": {
+   "rows": 341,
+   "cells": 85,
+   "shardCells": 100
+  },
+  "T09-train": {
+   "rows": 429,
+   "cells": 107,
+   "shardCells": 100
+  },
+  "T10-train": {
+   "rows": 17,
+   "cells": 4,
+   "shardCells": 100
+  }
+ }
+}

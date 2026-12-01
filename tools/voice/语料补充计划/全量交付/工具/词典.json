@@ -1,0 +1,642 @@
+{
+ "note": "字段数值取自 schema/targets.json（设备派生参数目录），中文名仅用于写口令时称呼，不得当作协议字段名。",
+ "targets": {
+  "brightness": "明亮度（暗/亮、光泽）",
+  "warmth": "温暖度（厚/薄、暖/冷）",
+  "lowEnd": "低频量感（低音多少、轰）",
+  "muddiness": "浑浊感（闷、糊、箱音、鼻音）",
+  "clarity": "清晰度（人声靠前/靠后、清楚）",
+  "sibilance": "齿音（嘶、尖）",
+  "harshness": "刺耳感（毛刺、扎耳、硬）",
+  "noiseFloor": "环境降噪（底噪、降噪强弱）",
+  "compression": "压缩（忽大忽小、动态）",
+  "loudness": "响度（音量大小）",
+  "gate": "噪声门（气口、吞字、尾音）",
+  "limiter": "防爆音（喊破、削顶）",
+  "rgbMode": "灯效（颜色、灯光模式）"
+ },
+ "toggles": {
+  "noiseFloor": "环境降噪开关",
+  "gate": "噪声门开关",
+  "limiter": "防爆音开关",
+  "compression": "压缩器开关",
+  "rgbMode": "灯效开关",
+  "mute": "麦克风静音",
+  "monitor": "耳机监听",
+  "multiband": "三分频动态开关",
+  "signalMute": "电平信号静音"
+ },
+ "scenes": {
+  "quiet": "安静房间",
+  "game": "游戏开黑",
+  "podcast": "播客直播",
+  "sing": "唱歌",
+  "custom": "自定义"
+ },
+ "tones": {
+  "flat": "原声",
+  "vocal": "人声增强",
+  "warm": "温暖",
+  "bright": "明亮",
+  "custom": "自定义"
+ },
+ "recipes": {
+  "speechLevel": "口播稳音",
+  "singDynamics": "歌声保留起伏",
+  "peakGuard": "喊声护峰",
+  "quietTail": "轻声留尾",
+  "keyboardGap": "停顿收键盘",
+  "fanNoise": "风扇轻降噪",
+  "lowBoom": "低频动态收轰",
+  "midForward": "中频动态稳声",
+  "highEss": "高频动态收齿音",
+  "gentleGate": "自然停顿",
+  "meeting": "会议稳声降噪",
+  "liveGuard": "直播双级动态"
+ },
+ "params": {
+  "mic.mute": {
+   "zh": "麦克风静音",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "default": 0
+  },
+  "mic.sigMute": {
+   "zh": "电平信号静音",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "default": 0
+  },
+  "hp.OnOff": {
+   "zh": "耳机监听开关",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "default": 1
+  },
+  "enc.OnOff": {
+   "zh": "环境降噪开关",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "default": 0
+  },
+  "enc.Level": {
+   "zh": "环境降噪强度",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 3,
+   "step": 1,
+   "default": 0
+  },
+  "eq.mode": {
+   "zh": "均衡器模式",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 5,
+   "step": 1,
+   "default": 5
+  },
+  "comp.Enable": {
+   "zh": "压缩器开关",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "default": 0
+  },
+  "comp.MakeUpGain": {
+   "zh": "压缩补偿增益",
+   "unit": "dB",
+   "min": 0,
+   "max": 60,
+   "step": 0.1,
+   "default": 0
+  },
+  "comp.Threshold": {
+   "zh": "压缩器阈值",
+   "unit": "dB",
+   "min": -60,
+   "max": 0,
+   "step": 0.1,
+   "default": -2
+  },
+  "comp.Attack": {
+   "zh": "压缩器启动时间",
+   "unit": "s",
+   "min": 0.0001,
+   "max": 0.2,
+   "step": 0.0001,
+   "default": 0.0005
+  },
+  "comp.Release": {
+   "zh": "压缩器释放时间",
+   "unit": "s",
+   "min": 0.005,
+   "max": 2,
+   "step": 0.0001,
+   "default": 0.1
+  },
+  "comp.Rate": {
+   "zh": "压缩比",
+   "unit": "无量纲",
+   "min": 1,
+   "max": 100,
+   "step": 0.1,
+   "default": 6
+  },
+  "comp.KneeWidth": {
+   "zh": "压缩器软膝宽度",
+   "unit": "dB",
+   "min": 0,
+   "max": 60,
+   "step": 0.1,
+   "default": 1
+  },
+  "limit.Enable": {
+   "zh": "防爆音开关",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "default": 0
+  },
+  "limit.Threshold": {
+   "zh": "限幅器阈值",
+   "unit": "dB",
+   "min": -60,
+   "max": 0,
+   "step": 0.1,
+   "default": -2
+  },
+  "limit.Attack": {
+   "zh": "限幅器启动时间",
+   "unit": "s",
+   "min": 0.0001,
+   "max": 0.2,
+   "step": 0.0001,
+   "default": 0.0005
+  },
+  "limit.Release": {
+   "zh": "限幅器释放时间",
+   "unit": "s",
+   "min": 0.005,
+   "max": 2,
+   "step": 0.0001,
+   "default": 0.05
+  },
+  "noisegate.Enable": {
+   "zh": "噪声门开关",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "default": 1
+  },
+  "noisegate.threshold_db": {
+   "zh": "噪声门阈值",
+   "unit": "dB",
+   "min": -91,
+   "max": 0,
+   "step": 1,
+   "default": -91
+  },
+  "noisegate.ratio": {
+   "zh": "噪声门比率",
+   "unit": "无量纲",
+   "min": 0.05,
+   "max": 0.999,
+   "step": 0.001,
+   "default": 0.05
+  },
+  "noisegate.attack_ms": {
+   "zh": "噪声门启动时间",
+   "unit": "ms",
+   "min": 5,
+   "max": 500,
+   "step": 1,
+   "default": 5
+  },
+  "noisegate.release_ms": {
+   "zh": "噪声门释放时间",
+   "unit": "ms",
+   "min": 5,
+   "max": 500,
+   "step": 1,
+   "default": 5
+  },
+  "noisegate.knee_width_db": {
+   "zh": "噪声门软膝宽度",
+   "unit": "dB",
+   "min": 6,
+   "max": 12,
+   "step": 1,
+   "default": 6
+  },
+  "noisegate.hp_freq": {
+   "zh": "噪声门高通频率",
+   "unit": "Hz",
+   "min": 60,
+   "max": 200,
+   "step": 1,
+   "default": 60
+  },
+  "drc3.Enable": {
+   "zh": "三分频动态开关",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "default": 0
+  },
+  "drc3.fc1": {
+   "zh": "低中分频点",
+   "unit": "Hz",
+   "min": 50,
+   "max": 10000,
+   "step": 1,
+   "default": 1000
+  },
+  "drc3.fc2": {
+   "zh": "中高分频点",
+   "unit": "Hz",
+   "min": 50,
+   "max": 10000,
+   "step": 1,
+   "default": 3000
+  },
+  "drc3.low.preGain": {
+   "zh": "低区预增益",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 4,
+   "step": 0.01,
+   "default": 1.28
+  },
+  "drc3.low.threshold": {
+   "zh": "低区阈值",
+   "unit": "dB",
+   "min": -80,
+   "max": 0,
+   "step": 0.1,
+   "default": -80
+  },
+  "drc3.low.attackTime": {
+   "zh": "低区启动时间",
+   "unit": "ms",
+   "min": 1,
+   "max": 400,
+   "step": 1,
+   "default": 1
+  },
+  "drc3.low.releaseTime": {
+   "zh": "低区释放时间",
+   "unit": "ms",
+   "min": 5,
+   "max": 680,
+   "step": 1,
+   "default": 5
+  },
+  "drc3.low.ratio": {
+   "zh": "低区压缩比",
+   "unit": "无量纲",
+   "min": 1,
+   "max": 20,
+   "step": 0.1,
+   "default": 1
+  },
+  "drc3.high.preGain": {
+   "zh": "高区预增益",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 4,
+   "step": 0.01,
+   "default": 1.28
+  },
+  "drc3.high.threshold": {
+   "zh": "高区阈值",
+   "unit": "dB",
+   "min": -80,
+   "max": 0,
+   "step": 0.1,
+   "default": -80
+  },
+  "drc3.high.attackTime": {
+   "zh": "高区启动时间",
+   "unit": "ms",
+   "min": 1,
+   "max": 400,
+   "step": 1,
+   "default": 1
+  },
+  "drc3.high.releaseTime": {
+   "zh": "高区释放时间",
+   "unit": "ms",
+   "min": 5,
+   "max": 680,
+   "step": 1,
+   "default": 5
+  },
+  "drc3.high.ratio": {
+   "zh": "高区压缩比",
+   "unit": "无量纲",
+   "min": 1,
+   "max": 20,
+   "step": 0.1,
+   "default": 1
+  },
+  "drc3.mid.preGain": {
+   "zh": "中区预增益",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 4,
+   "step": 0.01,
+   "default": 1.28
+  },
+  "drc3.mid.threshold": {
+   "zh": "中区阈值",
+   "unit": "dB",
+   "min": -80,
+   "max": 0,
+   "step": 0.1,
+   "default": -80
+  },
+  "drc3.mid.attackTime": {
+   "zh": "中区启动时间",
+   "unit": "ms",
+   "min": 1,
+   "max": 400,
+   "step": 1,
+   "default": 1
+  },
+  "drc3.mid.releaseTime": {
+   "zh": "中区释放时间",
+   "unit": "ms",
+   "min": 5,
+   "max": 680,
+   "step": 1,
+   "default": 5
+  },
+  "drc3.mid.ratio": {
+   "zh": "中区压缩比",
+   "unit": "无量纲",
+   "min": 1,
+   "max": 20,
+   "step": 0.1,
+   "default": 1
+  },
+  "rgb.OnOff": {
+   "zh": "灯效开关",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 1,
+   "step": 1,
+   "default": 1
+  },
+  "rgb.Mode": {
+   "zh": "灯效模式",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 6,
+   "step": 1,
+   "default": 0
+  },
+  "eq.band1.type": {
+   "zh": "第一段滤波器类型",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 4,
+   "step": 1,
+   "default": 4
+  },
+  "eq.band1.freq": {
+   "zh": "第一段中心频率",
+   "unit": "Hz",
+   "min": 20,
+   "max": 20000,
+   "step": 1,
+   "default": 50
+  },
+  "eq.band1.gain": {
+   "zh": "第一段增益",
+   "unit": "dB",
+   "min": -32,
+   "max": 12,
+   "step": 0.1,
+   "default": 0
+  },
+  "eq.band1.q": {
+   "zh": "第一段 Q 值",
+   "unit": "无量纲",
+   "min": 0.1,
+   "max": 12,
+   "step": 0.1,
+   "default": 0.7
+  },
+  "eq.band2.type": {
+   "zh": "第二段滤波器类型",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 4,
+   "step": 1,
+   "default": 3
+  },
+  "eq.band2.freq": {
+   "zh": "第二段中心频率",
+   "unit": "Hz",
+   "min": 20,
+   "max": 20000,
+   "step": 1,
+   "default": 20000
+  },
+  "eq.band2.gain": {
+   "zh": "第二段增益",
+   "unit": "dB",
+   "min": -32,
+   "max": 12,
+   "step": 0.1,
+   "default": 0
+  },
+  "eq.band2.q": {
+   "zh": "第二段 Q 值",
+   "unit": "无量纲",
+   "min": 0.1,
+   "max": 12,
+   "step": 0.1,
+   "default": 0.7
+  },
+  "eq.band3.type": {
+   "zh": "第三段滤波器类型",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 4,
+   "step": 1,
+   "default": 0
+  },
+  "eq.band3.freq": {
+   "zh": "第三段中心频率",
+   "unit": "Hz",
+   "min": 20,
+   "max": 20000,
+   "step": 1,
+   "default": 63
+  },
+  "eq.band3.gain": {
+   "zh": "第三段增益",
+   "unit": "dB",
+   "min": -32,
+   "max": 12,
+   "step": 0.1,
+   "default": -3.5
+  },
+  "eq.band3.q": {
+   "zh": "第三段 Q 值",
+   "unit": "无量纲",
+   "min": 0.1,
+   "max": 12,
+   "step": 0.1,
+   "default": 0.7
+  },
+  "eq.band4.type": {
+   "zh": "第四段滤波器类型",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 4,
+   "step": 1,
+   "default": 0
+  },
+  "eq.band4.freq": {
+   "zh": "第四段中心频率",
+   "unit": "Hz",
+   "min": 20,
+   "max": 20000,
+   "step": 1,
+   "default": 250
+  },
+  "eq.band4.gain": {
+   "zh": "第四段增益",
+   "unit": "dB",
+   "min": -32,
+   "max": 12,
+   "step": 0.1,
+   "default": 0
+  },
+  "eq.band4.q": {
+   "zh": "第四段 Q 值",
+   "unit": "无量纲",
+   "min": 0.1,
+   "max": 12,
+   "step": 0.1,
+   "default": 0.7
+  },
+  "eq.band5.type": {
+   "zh": "第五段滤波器类型",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 4,
+   "step": 1,
+   "default": 0
+  },
+  "eq.band5.freq": {
+   "zh": "第五段中心频率",
+   "unit": "Hz",
+   "min": 20,
+   "max": 20000,
+   "step": 1,
+   "default": 1000
+  },
+  "eq.band5.gain": {
+   "zh": "第五段增益",
+   "unit": "dB",
+   "min": -32,
+   "max": 12,
+   "step": 0.1,
+   "default": 0
+  },
+  "eq.band5.q": {
+   "zh": "第五段 Q 值",
+   "unit": "无量纲",
+   "min": 0.1,
+   "max": 12,
+   "step": 0.1,
+   "default": 0.7
+  },
+  "eq.band6.type": {
+   "zh": "第六段滤波器类型",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 4,
+   "step": 1,
+   "default": 0
+  },
+  "eq.band6.freq": {
+   "zh": "第六段中心频率",
+   "unit": "Hz",
+   "min": 20,
+   "max": 20000,
+   "step": 1,
+   "default": 4000
+  },
+  "eq.band6.gain": {
+   "zh": "第六段增益",
+   "unit": "dB",
+   "min": -32,
+   "max": 12,
+   "step": 0.1,
+   "default": 0
+  },
+  "eq.band6.q": {
+   "zh": "第六段 Q 值",
+   "unit": "无量纲",
+   "min": 0.1,
+   "max": 12,
+   "step": 0.1,
+   "default": 0.7
+  },
+  "eq.band7.type": {
+   "zh": "第七段滤波器类型",
+   "unit": "无量纲",
+   "min": 0,
+   "max": 4,
+   "step": 1,
+   "default": 0
+  },
+  "eq.band7.freq": {
+   "zh": "第七段中心频率",
+   "unit": "Hz",
+   "min": 20,
+   "max": 20000,
+   "step": 1,
+   "default": 12500
+  },
+  "eq.band7.gain": {
+   "zh": "第七段增益",
+   "unit": "dB",
+   "min": -32,
+   "max": 12,
+   "step": 0.1,
+   "default": 0
+  },
+  "eq.band7.q": {
+   "zh": "第七段 Q 值",
+   "unit": "无量纲",
+   "min": 0.1,
+   "max": 12,
+   "step": 0.1,
+   "default": 0.7
+  }
+ },
+ "units": {
+  "s": "秒（压缩/限幅的时间单位是秒，12 毫秒要写 0.012）",
+  "ms": "毫秒（噪声门与三分频的时间单位是毫秒）",
+  "dB": "分贝",
+  "Hz": "赫兹",
+  "": "无量纲（倍率或枚举）"
+ }
+}

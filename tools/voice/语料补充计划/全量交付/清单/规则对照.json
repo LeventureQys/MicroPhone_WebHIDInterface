@@ -1,0 +1,2612 @@
+{
+ "sample": 5000,
+ "stats": {
+  "rule-miss": 2179,
+  "different-target": 387,
+  "agree": 1348,
+  "same-target-wrong-direction": 1086
+ },
+ "agreement": 0.477844735909252,
+ "mismatches": [
+  {
+   "id": "T01-train-101-02",
+   "text": "听着有点发闷，能不能稍微透一点光。",
+   "gold": [
+    "brightness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-101-06",
+   "text": "声音往上打开一点，别老闷在盒子里。",
+   "gold": [
+    "brightness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-101-09",
+   "text": "开会的时候声音整个是暗的，我要它亮起来。",
+   "gold": [
+    "brightness",
+    "more"
+   ],
+   "rule": [
+    "brightness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-101-100",
+   "text": "不用太前，显出来一丁点，低音这块不用改。",
+   "gold": [
+    "clarity",
+    "more"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-101-11",
+   "text": "把顶上彻底打开，低音这块不用改。",
+   "gold": [
+    "brightness",
+    "more"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-101-14",
+   "text": "顶上的光稍微收一收，低音别动。",
+   "gold": [
+    "brightness",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-101-18",
+   "text": "声音亮得发毛，往下压一点。",
+   "gold": [
+    "brightness",
+    "less"
+   ],
+   "rule": [
+    "brightness",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-101-19",
+   "text": "把上面的光收掉一些，低音照旧。",
+   "gold": [
+    "brightness",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-101-29",
+   "text": "录书的声音太单薄，想明显厚一档。",
+   "gold": [
+    "warmth",
+    "more"
+   ],
+   "rule": [
+    "warmth",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-101-30",
+   "text": "听着干巴巴，加些暖意，中间别动。",
+   "gold": [
+    "warmth",
+    "more"
+   ],
+   "rule": [
+    "warmth",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-101-34",
+   "text": "像纸片一样薄，得彻底烘出暖意。",
+   "gold": [
+    "warmth",
+    "more"
+   ],
+   "rule": [
+    "warmth",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-101-39",
+   "text": "收一点暖，中间别碰。",
+   "gold": [
+    "warmth",
+    "less"
+   ],
+   "rule": [
+    "warmth",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-101-41",
+   "text": "口播的声音闷得发黏，要清爽一档，中频别动。",
+   "gold": [
+    "warmth",
+    "less"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-101-42",
+   "text": "太厚了，把人声的边角露出来些。",
+   "gold": [
+    "warmth",
+    "less"
+   ],
+   "rule": [
+    "warmth",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-101-44",
+   "text": "去掉一层暖，中间那块不用改。",
+   "gold": [
+    "warmth",
+    "less"
+   ],
+   "rule": [
+    "warmth",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-101-51",
+   "text": "底子厚一点点就行，上面那层保持原样。",
+   "gold": [
+    "lowEnd",
+    "more"
+   ],
+   "rule": [
+    "warmth",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-101-53",
+   "text": "解说听着太单薄，底下要多一档，高频别动。",
+   "gold": [
+    "lowEnd",
+    "more"
+   ],
+   "rule": [
+    "warmth",
+    "less"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-101-61",
+   "text": "睡前电台低音有点多，收一点，高频别动。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-101-62",
+   "text": "底下有点轰，稍微清一清。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-101-63",
+   "text": "略微减点低音，上面保持原样。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-101-65",
+   "text": "户外风一吹低音就轰，想收一档，高频别动。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-101-66",
+   "text": "底下太轰了，收掉一些。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-101-67",
+   "text": "明显少些低音，顶上保持原样。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-101-69",
+   "text": "厨房直播底下轰成一片，要狠狠收低音，高频别动。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-101-70",
+   "text": "像在鼓里说话，把底部清干净。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "warmth",
+    "less"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-101-72",
+   "text": "低音要收得彻底，高音不用碰。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-101-73",
+   "text": "答疑想稍微蒙一点点，低音别动。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-101-82",
+   "text": "像闷在箱子里，越是裹着越好。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-101-86",
+   "text": "声音蒙着一层，稍微擦干净。",
+   "gold": [
+    "muddiness",
+    "less"
+   ],
+   "rule": [
+    "warmth",
+    "less"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-101-94",
+   "text": "像从纸箱里传出来，得通透到底。",
+   "gold": [
+    "muddiness",
+    "less"
+   ],
+   "rule": [
+    "brightness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-101-99",
+   "text": "略微贴耳一点，低频保持原样。",
+   "gold": [
+    "clarity",
+    "more"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-03",
+   "text": "明显贴耳些，低频保持原样。",
+   "gold": [
+    "clarity",
+    "more"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-07",
+   "text": "整体大幅前推人声，低频保持原样。",
+   "gold": [
+    "clarity",
+    "more"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-08",
+   "text": "要够贴耳，低音这块不用改。",
+   "gold": [
+    "clarity",
+    "more"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-09",
+   "text": "录书人声有点贴脸，退一点点，低音别动。",
+   "gold": [
+    "clarity",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-10",
+   "text": "声音太靠前，稍微往后放。",
+   "gold": [
+    "clarity",
+    "less"
+   ],
+   "rule": [
+    "clarity",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-102-100",
+   "text": "要有肉感，声音大小还是原来的样子。",
+   "gold": [
+    "warmth",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-11",
+   "text": "略微退后，低频保持原样。",
+   "gold": [
+    "clarity",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-12",
+   "text": "不用退太多，远一丁点，低音这块不用改。",
+   "gold": [
+    "clarity",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-13",
+   "text": "轻声段落人声太近，要退一档，低音别动。",
+   "gold": [
+    "clarity",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-15",
+   "text": "明显退后，低频保持原样。",
+   "gold": [
+    "clarity",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-16",
+   "text": "人声别那么前，低音别跟着动。",
+   "gold": [
+    "clarity",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-17",
+   "text": "试麦人声快怼脸上了，要退很远，低音别动。",
+   "gold": [
+    "clarity",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-19",
+   "text": "整体大幅后撤，低频保持原样。",
+   "gold": [
+    "clarity",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-20",
+   "text": "要明显退远，低音这块不用改。",
+   "gold": [
+    "clarity",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-23",
+   "text": "略微多一点呲呲的声，低频保持原样。",
+   "gold": [
+    "sibilance",
+    "more"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-26",
+   "text": "声音缺尖角，加些呲呲的碎屑。",
+   "gold": [
+    "sibilance",
+    "more"
+   ],
+   "rule": [
+    "sibilance",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-102-28",
+   "text": "要听得出呲声，低音别跟着动。",
+   "gold": [
+    "sibilance",
+    "more"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-30",
+   "text": "字尾一点毛都没有，得狠狠加尖。",
+   "gold": [
+    "sibilance",
+    "more"
+   ],
+   "rule": [
+    "sibilance",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-102-40",
+   "text": "别那么呲，低音别跟着动。",
+   "gold": [
+    "sibilance",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-41",
+   "text": "睡前电台呲得睁不开眼，要削到底，低音别动。",
+   "gold": [
+    "sibilance",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-45",
+   "text": "户外想声音带一点点棱角，低音别动。",
+   "gold": [
+    "harshness",
+    "more"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-46",
+   "text": "现在太软了，稍微加些毛刺。",
+   "gold": [
+    "harshness",
+    "more"
+   ],
+   "rule": [
+    "harshness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-102-47",
+   "text": "略微硬一点，低频保持原样。",
+   "gold": [
+    "harshness",
+    "more"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-48",
+   "text": "不用太狠，扎一点点就好，低音这块不用改。",
+   "gold": [
+    "harshness",
+    "more"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-49",
+   "text": "厨房直播声音太面，要硬一档，低音别动。",
+   "gold": [
+    "harshness",
+    "more"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-52",
+   "text": "要有点冲，低音别跟着动。",
+   "gold": [
+    "harshness",
+    "more"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-53",
+   "text": "答疑声音软得没脾气，要很硬，低音别动。",
+   "gold": [
+    "harshness",
+    "more"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-55",
+   "text": "整体大幅加刺，低频保持原样。",
+   "gold": [
+    "harshness",
+    "more"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-56",
+   "text": "要够硬够冲，低音这块不用改。",
+   "gold": [
+    "harshness",
+    "more"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-57",
+   "text": "语音日记有点扎耳，稍微磨一点，低音别动。",
+   "gold": [
+    "harshness",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-59",
+   "text": "略微收刺，低频保持原样。",
+   "gold": [
+    "harshness",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-60",
+   "text": "不用磨平，顺一点就好，低音这块不用改。",
+   "gold": [
+    "harshness",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-63",
+   "text": "明显顺耳些，低频保持原样。",
+   "gold": [
+    "harshness",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-64",
+   "text": "别那么硬，低音别跟着动。",
+   "gold": [
+    "harshness",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-67",
+   "text": "整体大幅去刺，低频保持原样。",
+   "gold": [
+    "harshness",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-68",
+   "text": "要顺到没棱角，低音这块不用改。",
+   "gold": [
+    "harshness",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-74",
+   "text": "现在听着发闷，把上面打开一些。",
+   "gold": [
+    "brightness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-81",
+   "text": "配旁白有点过亮，稍微收一点，中频别动。",
+   "gold": [
+    "brightness",
+    "less"
+   ],
+   "rule": [
+    "brightness",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-102-83",
+   "text": "听着偏尖，压一点点光就好。",
+   "gold": [
+    "brightness",
+    "less"
+   ],
+   "rule": [
+    "sibilance",
+    "less"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-90",
+   "text": "像嘶嘶地冒光，收到底，中间别动。",
+   "gold": [
+    "brightness",
+    "less"
+   ],
+   "rule": [
+    "sibilance",
+    "less"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-102-94",
+   "text": "声音有点冷，稍微加点厚度。",
+   "gold": [
+    "warmth",
+    "more"
+   ],
+   "rule": [
+    "warmth",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-102-98",
+   "text": "人声太干，加些暖意和磁性。",
+   "gold": [
+    "warmth",
+    "more"
+   ],
+   "rule": [
+    "warmth",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-103-01",
+   "text": "电话会的声音薄得发飘，我要厚很多。",
+   "gold": [
+    "warmth",
+    "more"
+   ],
+   "rule": [
+    "warmth",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-103-10",
+   "text": "去掉一些厚度，让字头利落些。",
+   "gold": [
+    "warmth",
+    "less"
+   ],
+   "rule": [
+    "warmth",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-103-100",
+   "text": "要尖得够狠，中频保持原样。",
+   "gold": [
+    "sibilance",
+    "more"
+   ],
+   "rule": [
+    "sibilance",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-103-11",
+   "text": "明显瘦一点，音量保持原样。",
+   "gold": [
+    "warmth",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-12",
+   "text": "别那么黏，声音大小照旧。",
+   "gold": [
+    "warmth",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-16",
+   "text": "要很清爽，声音大小别跟着变。",
+   "gold": [
+    "warmth",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-17",
+   "text": "睡前电台想底下暖一点，中频别动。",
+   "gold": [
+    "lowEnd",
+    "more"
+   ],
+   "rule": [
+    "warmth",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-23",
+   "text": "明显厚底些，中间保持原样。",
+   "gold": [
+    "lowEnd",
+    "more"
+   ],
+   "rule": [
+    "warmth",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-26",
+   "text": "像敲纸盒子，把底部填厚实。",
+   "gold": [
+    "lowEnd",
+    "more"
+   ],
+   "rule": [
+    "warmth",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-33",
+   "text": "语音日记低音轰，想清一档，中频别动。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-103-34",
+   "text": "底下糊成一团，收掉些。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-35",
+   "text": "明显少些低音，中间保持原样。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-103-37",
+   "text": "带货直播低音太重，要狠狠收，中频别动。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-103-44",
+   "text": "不用明显，蒙一点点，声音大小别动。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-62",
+   "text": "像捂着嘴说话，得通透到底。",
+   "gold": [
+    "muddiness",
+    "less"
+   ],
+   "rule": [
+    "brightness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-67",
+   "text": "略微突出人声，音量保持原样。",
+   "gold": [
+    "clarity",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-68",
+   "text": "不用太多，贴耳一点点，声音大小别动。",
+   "gold": [
+    "clarity",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-69",
+   "text": "轻声的段落人声偏后，要往前一档，音量别变。",
+   "gold": [
+    "clarity",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-71",
+   "text": "明显贴耳，音量保持原样。",
+   "gold": [
+    "clarity",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-72",
+   "text": "人声要突出，声音大小别跟着动。",
+   "gold": [
+    "clarity",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-75",
+   "text": "整体大幅前推，音量保持原样。",
+   "gold": [
+    "clarity",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-76",
+   "text": "要非常贴耳，声音大小别跟着变。",
+   "gold": [
+    "clarity",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-77",
+   "text": "口播人声有点贴，退一点点，音量别变。",
+   "gold": [
+    "clarity",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-79",
+   "text": "略微退后，音量保持原样。",
+   "gold": [
+    "clarity",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-80",
+   "text": "远一丁点就好，声音大小别动。",
+   "gold": [
+    "clarity",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-81",
+   "text": "电话会人声太冲前，退一档，音量别变。",
+   "gold": [
+    "clarity",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-83",
+   "text": "明显退后，音量保持原样。",
+   "gold": [
+    "clarity",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-84",
+   "text": "人声别那么前，声音大小别跟着动。",
+   "gold": [
+    "clarity",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-85",
+   "text": "采访人声太怼，要退很远，音量别变。",
+   "gold": [
+    "clarity",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-87",
+   "text": "整体大幅后撤，音量保持原样。",
+   "gold": [
+    "clarity",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-88",
+   "text": "要明显退远，声音大小别跟着变。",
+   "gold": [
+    "clarity",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-103-89",
+   "text": "解说想嘶声稍微多一点，中频别动。",
+   "gold": [
+    "sibilance",
+    "more"
+   ],
+   "rule": [
+    "sibilance",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-103-90",
+   "text": "字头有点钝，加点尖气。",
+   "gold": [
+    "sibilance",
+    "more"
+   ],
+   "rule": [
+    "sibilance",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-103-92",
+   "text": "不用多，尖一丁点，中频保持原样。",
+   "gold": [
+    "sibilance",
+    "more"
+   ],
+   "rule": [
+    "sibilance",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-103-93",
+   "text": "播新闻字头太软，嘶声要多一档，中频别动。",
+   "gold": [
+    "sibilance",
+    "more"
+   ],
+   "rule": [
+    "sibilance",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-103-95",
+   "text": "明显多些尖，中间保持原样。",
+   "gold": [
+    "sibilance",
+    "more"
+   ],
+   "rule": [
+    "sibilance",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-103-98",
+   "text": "像蒙着布念词，得彻底加尖。",
+   "gold": [
+    "sibilance",
+    "more"
+   ],
+   "rule": [
+    "sibilance",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-103-99",
+   "text": "整体大幅加嘶，中间别碰。",
+   "gold": [
+    "sibilance",
+    "more"
+   ],
+   "rule": [
+    "sibilance",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-104-12",
+   "text": "要削干净，中频保持原样。",
+   "gold": [
+    "sibilance",
+    "less"
+   ],
+   "rule": [
+    "warmth",
+    "less"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-13",
+   "text": "语音日记想稍微带点棱角，音量别变。",
+   "gold": [
+    "harshness",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-14",
+   "text": "声音太绵，加一丁点毛刺。",
+   "gold": [
+    "harshness",
+    "more"
+   ],
+   "rule": [
+    "harshness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-104-15",
+   "text": "略微硬一点，音量保持原样。",
+   "gold": [
+    "harshness",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-16",
+   "text": "不用多，扎一丁点，声音大小别动。",
+   "gold": [
+    "harshness",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-17",
+   "text": "带货直播声音太软，要硬一档，音量别变。",
+   "gold": [
+    "harshness",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-20",
+   "text": "要冲一点，声音大小别跟着动。",
+   "gold": [
+    "harshness",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-21",
+   "text": "播客里声音太温，我要很扎耳，音量别变。",
+   "gold": [
+    "harshness",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-23",
+   "text": "整体大幅加硬，音量保持原样。",
+   "gold": [
+    "harshness",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-24",
+   "text": "要够冲够硬，声音大小别跟着变。",
+   "gold": [
+    "harshness",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-25",
+   "text": "开会听着有点扎，稍微磨一点，音量别变。",
+   "gold": [
+    "harshness",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-27",
+   "text": "略微收刺，音量保持原样。",
+   "gold": [
+    "harshness",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-28",
+   "text": "顺一点就好，声音大小别动。",
+   "gold": [
+    "harshness",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-31",
+   "text": "明显顺耳，音量保持原样。",
+   "gold": [
+    "harshness",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-32",
+   "text": "别那么扎，声音大小别跟着动。",
+   "gold": [
+    "harshness",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-33",
+   "text": "唱歌的高处太扎，要彻底磨平，音量别变。",
+   "gold": [
+    "harshness",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-35",
+   "text": "整体大幅去刺，音量保持原样。",
+   "gold": [
+    "harshness",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-38",
+   "text": "现在稍微闷了点，透一点就行。",
+   "gold": [
+    "brightness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-39",
+   "text": "顶上轻轻开一点，音量别跟着变。",
+   "gold": [
+    "brightness",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-45",
+   "text": "轻声的段落太暗了，我要亮很多。",
+   "gold": [
+    "brightness",
+    "more"
+   ],
+   "rule": [
+    "brightness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-104-51",
+   "text": "听着偏硬，压一点点光，声音大小保持原样。",
+   "gold": [
+    "brightness",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-56",
+   "text": "整体收一档，音量不要跟着一起动。",
+   "gold": [
+    "brightness",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-58",
+   "text": "像隔着喇叭喊，收得干净些。",
+   "gold": [
+    "brightness",
+    "less"
+   ],
+   "rule": [
+    "warmth",
+    "less"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-62",
+   "text": "声音稍微干瘪，加点厚度就好。",
+   "gold": [
+    "warmth",
+    "more"
+   ],
+   "rule": [
+    "warmth",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-104-65",
+   "text": "解说听着太薄，想厚一档，降噪别碰。",
+   "gold": [
+    "warmth",
+    "more"
+   ],
+   "rule": [
+    "warmth",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-104-69",
+   "text": "播新闻的声音太单薄，我要厚很多，降噪别改。",
+   "gold": [
+    "warmth",
+    "more"
+   ],
+   "rule": [
+    "warmth",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-104-74",
+   "text": "声音有点闷黏，清爽一丁点。",
+   "gold": [
+    "warmth",
+    "less"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-75",
+   "text": "略微收暖，降噪保持现在这样。",
+   "gold": [
+    "warmth",
+    "less"
+   ],
+   "rule": [
+    "warmth",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-104-77",
+   "text": "户外录回来声音厚，要清爽一档，降噪别碰。",
+   "gold": [
+    "warmth",
+    "less"
+   ],
+   "rule": [
+    "warmth",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-104-81",
+   "text": "厨房直播声音糊得不行，要瘦很多，降噪别改。",
+   "gold": [
+    "warmth",
+    "less"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-82",
+   "text": "像闷在锅里，得彻底清爽。",
+   "gold": [
+    "warmth",
+    "less"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-87",
+   "text": "略微垫底，音量保持原样。",
+   "gold": [
+    "lowEnd",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-92",
+   "text": "底下垫起来，声音大小别跟着动。",
+   "gold": [
+    "lowEnd",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-95",
+   "text": "整体大幅垫底，音量保持原样。",
+   "gold": [
+    "lowEnd",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-104-99",
+   "text": "略微减底，音量保持原样。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-105-01",
+   "text": "开会的时候低音老压着人声，往下收一点。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-105-11",
+   "text": "那点糊味多留一丝，不用太分明。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-105-12",
+   "text": "只要闷一丁点就好，环境降噪不用调。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-105-14",
+   "text": "现在这版太干净了，反而想蒙上一层。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "warmth",
+    "less"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-105-15",
+   "text": "中低那块再添点鼻音，闷劲儿足些。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-105-16",
+   "text": "闷一些就好，降噪那块先维持现状。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-105-17",
+   "text": "这段旁白想要很闷的质感，像隔着棉被说。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-105-18",
+   "text": "现在声音太利落，得压成糊糊一团，降噪先放着。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-105-19",
+   "text": "箱音和鼻音一起上，闷到底也没关系。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-105-20",
+   "text": "闷得重一点我认，降噪千万别跟着改。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-105-49",
+   "text": "播报时人声太靠前了，融进背景一些，降噪别动。",
+   "gold": [
+    "clarity",
+    "less"
+   ],
+   "rule": [
+    "clarity",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-105-57",
+   "text": "户外录的想知道齿音多一丝会怎样。",
+   "gold": [
+    "sibilance",
+    "more"
+   ],
+   "rule": [
+    "sibilance",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-105-65",
+   "text": "答疑这边要很明显的齿音，听得见气息。",
+   "gold": [
+    "sibilance",
+    "more"
+   ],
+   "rule": [
+    "sibilance",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-105-66",
+   "text": "嘶声全被抹平了，得提回来一大截。",
+   "gold": [
+    "sibilance",
+    "more"
+   ],
+   "rule": [
+    "sibilance",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-105-67",
+   "text": "沙沙的毛边要粗，音量别跟着涨，这才像真人说话。",
+   "gold": [
+    "sibilance",
+    "more"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-105-71",
+   "text": "沙沙声别那么明显，磨个边。",
+   "gold": [
+    "sibilance",
+    "less"
+   ],
+   "rule": [
+    "noiseFloor",
+    "less"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-105-74",
+   "text": "每次说这个字都嗞一下，压下去，音量别动。",
+   "gold": [
+    "sibilance",
+    "less"
+   ],
+   "rule": [
+    "loudness",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-105-83",
+   "text": "毛刺留一点点，显得有劲。",
+   "gold": [
+    "harshness",
+    "more"
+   ],
+   "rule": [
+    "harshness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-105-86",
+   "text": "现在太圆润了，加点扎手的边，降噪别碰。",
+   "gold": [
+    "harshness",
+    "more"
+   ],
+   "rule": [
+    "warmth",
+    "more"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-105-90",
+   "text": "现在太温和，得把毛刺全放出来。",
+   "gold": [
+    "harshness",
+    "more"
+   ],
+   "rule": [
+    "harshness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-04",
+   "text": "刺感清干净，环境降噪原样保留。",
+   "gold": [
+    "harshness",
+    "less"
+   ],
+   "rule": [
+    "warmth",
+    "less"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-106-06",
+   "text": "现在有点发暗，往上透一点点，降噪别动。",
+   "gold": [
+    "brightness",
+    "more"
+   ],
+   "rule": [
+    "brightness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-13",
+   "text": "电话会里声音太暗，得明显亮起来，降噪别动。",
+   "gold": [
+    "brightness",
+    "more"
+   ],
+   "rule": [
+    "brightness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-31",
+   "text": "低中那块暖一暖，别那么干脆。",
+   "gold": [
+    "warmth",
+    "more"
+   ],
+   "rule": [
+    "warmth",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-33",
+   "text": "户外录回来冷，想暖一些，门控别动。",
+   "gold": [
+    "warmth",
+    "more"
+   ],
+   "rule": [
+    "warmth",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-38",
+   "text": "现在人声太单薄，得狠狠加肉，门控别动。",
+   "gold": [
+    "warmth",
+    "more"
+   ],
+   "rule": [
+    "warmth",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-42",
+   "text": "低中太厚了，稍微清瘦一点。",
+   "gold": [
+    "warmth",
+    "less"
+   ],
+   "rule": [
+    "warmth",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-45",
+   "text": "日记里人声太厚，想瘦一些。",
+   "gold": [
+    "warmth",
+    "less"
+   ],
+   "rule": [
+    "warmth",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-46",
+   "text": "低中厚得发腻，减点肉，噪声门别碰。",
+   "gold": [
+    "warmth",
+    "less"
+   ],
+   "rule": [
+    "warmth",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-50",
+   "text": "人声太肥厚，彻底清掉。",
+   "gold": [
+    "warmth",
+    "less"
+   ],
+   "rule": [
+    "warmth",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-51",
+   "text": "把饱满全拿走，要清瘦疏朗，门控别动。",
+   "gold": [
+    "warmth",
+    "less"
+   ],
+   "rule": [
+    "warmth",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-65",
+   "text": "唱歌时低音有点顶，收一丝，降噪别动。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-67",
+   "text": "想让低频往后让一让。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-69",
+   "text": "开黑时炮声太轰，低音收一些。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-71",
+   "text": "低频压一压，降噪别碰，人声才出得来。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-73",
+   "text": "旁白低音太重，像压着地毯，全收，降噪别动。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-74",
+   "text": "底下这层太肥，清干净。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "warmth",
+    "less"
+   ],
+   "kind": "target"
+  },
+  {
+   "id": "T01-train-106-76",
+   "text": "低频收到最少，降噪千万别改。",
+   "gold": [
+    "lowEnd",
+    "less"
+   ],
+   "rule": [
+    "lowEnd",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-77",
+   "text": "有声书想加一层淡淡的闷，别太多。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-79",
+   "text": "那点箱音留一丝，更耐听，门控别动。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-80",
+   "text": "闷一丁点就行，噪声门维持原样。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-81",
+   "text": "轻声想要裹着棉花的闷感。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-83",
+   "text": "糊一些没关系，软一点更好，门控别动。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-84",
+   "text": "闷一些就好，门控那边不要改。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-85",
+   "text": "试音要很重的箱音，闷得彻底。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-86",
+   "text": "现在不够糊，雾再压重些，门控别碰。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-87",
+   "text": "鼻音全出来，越闷越对味。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-106-88",
+   "text": "闷到最重，门控千万别改。",
+   "gold": [
+    "muddiness",
+    "more"
+   ],
+   "rule": [
+    "muddiness",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-107-22",
+   "text": "现在太近太清楚，全推远，门控别碰。",
+   "gold": [
+    "clarity",
+    "less"
+   ],
+   "rule": [
+    "clarity",
+    "more"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-107-25",
+   "text": "日记想留一点嘶声，像真在耳边说。",
+   "gold": [
+    "sibilance",
+    "more"
+   ],
+   "rule": [
+    "sibilance",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-107-28",
+   "text": "齿音多一丝就好，环境降噪维持原样。",
+   "gold": [
+    "sibilance",
+    "more"
+   ],
+   "rule": [
+    "sibilance",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-107-30",
+   "text": "现在齿音被修太滑，补回来，降噪别碰。",
+   "gold": [
+    "sibilance",
+    "more"
+   ],
+   "rule": [
+    "sibilance",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-107-32",
+   "text": "嘶声多一些没事，环境降噪保持原样。",
+   "gold": [
+    "sibilance",
+    "more"
+   ],
+   "rule": [
+    "sibilance",
+    "less"
+   ],
+   "kind": "direction"
+  },
+  {
+   "id": "T01-train-107-33",
+   "text": "播客要齿音很足，能听见换气。",
+   "gold": [
+    "sibilance",
+    "more"
+   ],
+   "rule": [
+    "sibilance",
+    "less"
+   ],
+   "kind": "direction"
+  }
+ ]
+}
