@@ -6,20 +6,18 @@ MIC STUDIO 是 M001 麦克风的 Electron + WebHID 调音工作台。小唐是�
 
 已在 Windows x64、Python 3.12、RTX 4070 SUPER（12 GB 显存）上启动过四期训练。需要支持 CUDA 和 BF16 的 NVIDIA GPU。建议给克隆、Python 依赖、约 4 GB 基座权重和续训检查点预留 **20 GB 可用磁盘空间**。训练只用文本语料，无需连接麦克风或启动工作台。
 
-先安装 [Git for Windows](https://gitforwindows.org/)、[Git LFS](https://git-lfs.com/)、[Python 3.12 x64](https://www.python.org/downloads/windows/) 和 [NVIDIA 驱动](https://www.nvidia.com/en-us/drivers/)。在 PowerShell 中确认 `git lfs version`、`python --version` 和 `nvidia-smi` 可用。
+先安装 [Git for Windows](https://gitforwindows.org/)、[Python 3.12 x64](https://www.python.org/downloads/windows/) 和 [NVIDIA 驱动](https://www.nvidia.com/en-us/drivers/)。在 PowerShell 中确认 `git --version`、`python --version` 和 `nvidia-smi` 可用。
 
-### 1. 克隆并取回语料和父适配器
+### 1. 克隆并取回语料
 
 ```powershell
-git lfs install
 git clone --recurse-submodules https://github.com/LeventureQys/MicroPhone_WebHIDInterface.git
 cd MicroPhone_WebHIDInterface
-git lfs pull
 ```
 
-已有工作区执行 `git pull --ff-only`、`git submodule update --init --recursive` 和 `git lfs pull`。四期 r2 的大语料以 gzip 文件随 Git 分发，M4 父适配器权重通过 Git LFS 分发。完整的文件 SHA-256 和配额见[冻结清单](tools/voice/语料补充计划/四期修订/版本/c5cae8dc7bfa901a/manifest.json)。
+已有工作区执行 `git pull --ff-only` 和 `git submodule update --init --recursive`。四期 r2 的语料分片随普通 Git 一起拉取。
 
-### 2. 安装训练环境和下载基座
+### 2. 安装训练环境并准备输入
 
 下面的命令均在仓库根目录执行。若 PATH 中有多个 Python，可先设置 `$env:MICSTUDIO_PYTHON` 为 Python 3.12 的 `python.exe` 绝对路径。
 
@@ -31,7 +29,7 @@ $env:PYTHONUTF8 = '1'
 & $python tools/voice/train/prepare_phase4.py
 ```
 
-安装脚本创建 `tools/voice/.venv-train`，安装 PyTorch 2.6.0 + CUDA 12.4 和[锁定的训练依赖](tools/voice/train/requirements-train.txt)。`prepare_phase4.py` 会先解压训练与审校 JSONL，再校验语料、提示词和父适配器，从[指定的 Qwen3-1.7B 官方快照](https://huggingface.co/Qwen/Qwen3-1.7B/tree/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e)下载基座到 `tools/voice/models/base-hf/Qwen3-1.7B`，校验 SHA-256，并准备训练目录。已有完整基座文件时可加 `--offline`。
+安装脚本创建 `tools/voice/.venv-train`，安装 PyTorch 2.6.0 + CUDA 12.4 和[锁定的训练依赖](tools/voice/train/requirements-train.txt)。`prepare_phase4.py` 会合并训练与审校分片，从[固定的 Qwen3-1.7B 官方快照](https://huggingface.co/Qwen/Qwen3-1.7B/tree/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e)下载基座，再通过 HTTPS 下载约 67 MiB 的 M4 父适配器。脚本会校验 SHA-256 并复用已校验的本地输入。基座和父适配器都已下载时，可加 `--offline`。普通 Git 和 HTTPS 即可准备训练输入。
 
 若默认 pip 镜像不可达，可改用官方索引安装同一套依赖：
 
@@ -62,12 +60,30 @@ Get-Content tools/voice/train/out/m001-phase4-c5cae8dc7bfa901a/progress.jsonl -T
 
 | 现象 | 处理 |
 |---|---|
-| 父适配器只有几行文字、校验失败 | 在仓库根目录执行 `git lfs pull`，再运行准备脚本。 |
+| M4 父适配器下载失败 | 重新运行准备脚本，或将[固定版本的适配器](https://media.githubusercontent.com/media/LeventureQys/MicroPhone_WebHIDInterface/72c89c4da7bce80bbe4d0de760ac5dd13e060ed8/tools/voice/train/phase4-parent/adapter/adapter_model.safetensors)下载到 `tools/voice/train/phase4-parent/adapter/adapter_model.safetensors`，再运行脚本校验。 |
 | 官方基座下载失败 | 重新运行准备脚本，或从上述固定快照下载到指定基座目录，再用 `--offline` 校验。 |
 | CUDA 或 BF16 自检失败 | 核对 NVIDIA 驱动、GPU 型号和虚拟环境内的 CUDA 版 PyTorch。 |
 | CUDA 显存不足 | 关闭占用 GPU 的程序后再启动，或改用显存更大的 GPU。 |
 
 四期 r2 已做文本规范化、哈希校验和执行器重放，目前仍待独立语义审校和独立命题。已知升降方向问题记录在[四期方向修复任务书](tools/voice/语料补充计划/小唐四期指令方向修复任务书.md)。这里的训练入口用于复现 r2 候选。
+
+## 语料分片格式
+
+| 四期 r2 数据 | 行数 | 仓库中的路径 |
+|---|---:|---|
+| 训练 | 120,000 | `sft/train.parts/` 的 12 片 |
+| 训练审校记录 | 120,000 | `review/train.parts/` 的 12 片，与训练集逐 ID 对应 |
+| 开发 | 2,400 | `sft/holdout.jsonl` |
+| 预留评测 | 3,600 | `sealed/test.jsonl` |
+
+路径相对于[冻结版本目录](tools/voice/语料补充计划/四期修订/版本/c5cae8dc7bfa901a)。两份大文件展开合计约 472 MiB，24 片压缩后约 25 MiB，最大一片约 1.3 MB。
+
+[分片脚本](tools/voice/train/phase4_corpus.py)保留原始 JSONL 字节、行顺序和换行。沿原顺序每 10,000 行生成一个 gzip，按 `part-001.jsonl.gz` 至 `part-012.jsonl.gz` 编号。恢复时按编号解压拼接，并用[冻结清单](tools/voice/语料补充计划/四期修订/版本/c5cae8dc7bfa901a/manifest.json)的 SHA-256 校验还原文件。审校记录与训练行共享 ID，因此样本数按训练、开发和预留评测合计为 126,000。
+
+```powershell
+python tools/voice/train/phase4_corpus.py restore  # 单独恢复语料
+python tools/voice/train/phase4_corpus.py split    # 从已恢复的 JSONL 重建同一批分片
+```
 
 ## 启动工作台
 

@@ -4,7 +4,6 @@ tools/voice/语料补充计划/四期修订/设计.py -text
 tools/voice/语料补充计划/四期修订/生成.py -text
 tools/voice/语料补充计划/四期修订/验算.mjs -text
 tools/voice/train/phase4-parent/** -text
-tools/voice/train/phase4-parent/adapter/adapter_model.safetensors filter=lfs diff=lfs merge=lfs -text
 tools/voice/train/qlora.py -text
 tools/voice/llm.py -text
 tools/voice/normalize.py -text

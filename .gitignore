@@ -35,6 +35,9 @@ tools/voice/.venv-train/
 tools/voice/train/out/
 artifacts/voice/
 
-# Expanded frozen training and review files. Git stores their gzip archives.
+# Expanded frozen training and review JSONL. Git stores their gzip shards.
 /tools/voice/语料补充计划/四期修订/版本/c5cae8dc7bfa901a/sft/train.jsonl
 /tools/voice/语料补充计划/四期修订/版本/c5cae8dc7bfa901a/review/train.jsonl
+
+# Optional offline copy of the pinned M4 adapter.
+/tools/voice/train/phase4-parent/adapter/adapter_model.safetensors

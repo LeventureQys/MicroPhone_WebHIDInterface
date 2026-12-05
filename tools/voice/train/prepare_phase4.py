@@ -1,16 +1,24 @@
 """Install the exact inputs for local phase-four LoRA training."""
 import argparse
-import gzip
 import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from urllib.request import urlopen
 
+from phase4_corpus import process_corpus, restore
 from train_phase4 import DATA, M4, VOICE, read_json, sha256
 
 MODEL = "Qwen/Qwen3-1.7B"
 REVISION = "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e"
 BASE = VOICE / "models/base-hf/Qwen3-1.7B"
 PARENT = VOICE / "train/phase4-parent"
+ADAPTER = "adapter/adapter_model.safetensors"
+ADAPTER_SHA = "76afbe617226009ddb8dd085cb34bc57b75ee626899a21c4949e9e5bb33ca1c4"
+ADAPTER_URL = (
+    "https://media.githubusercontent.com/media/LeventureQys/MicroPhone_WebHIDInterface/"
+    "72c89c4da7bce80bbe4d0de760ac5dd13e060ed8/tools/voice/train/phase4-parent/"
+    + ADAPTER
+)
 MODEL_FILES = {
     "config.json": "1ddb5b89ebc90dcb417a45c213d818577e65976454d29385c8f6140771d95197",
     "generation_config.json": "2325da0f15bb848e018c5ae071b7943332e9f871d6b60e2ed22ca97d4cb993d2",
@@ -28,7 +36,6 @@ PARENT_FILES = {
     "train_suffix.py": "86fad407f7b49fd922c0c36358d1d7f5463f98cde3b6cbebe4335b5d3683b57a",
     "common.py": "5ec12f6fa8e52deade5ac0024c1133f60bd48716e0217d1fb62079beafb8e146",
     "adapter/adapter_config.json": "4a64e35fba3da3b038d08f7336a065089ad8d6a4990cf8b39a29e225003e9571",
-    "adapter/adapter_model.safetensors": "76afbe617226009ddb8dd085cb34bc57b75ee626899a21c4949e9e5bb33ca1c4",
 }
 
 
@@ -39,24 +46,35 @@ def verify_files(root, files):
             raise ValueError(f"Missing file or SHA-256 mismatch: {path}")
 
 
-def install_file(source, destination, expected, open_file):
+def install_file(source, destination, expected, open_source):
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=destination.parent) as directory:
         temporary = Path(directory) / destination.name
-        with open_file(source, "rb") as data, temporary.open("wb") as output:
+        with open_source(source) as data, temporary.open("wb") as output:
             shutil.copyfileobj(data, output)
         if sha256(temporary) != expected:
             raise ValueError(f"SHA-256 mismatch: {source}")
         temporary.replace(destination)
 
 
+def install_adapter(offline):
+    destination = M4 / ADAPTER
+    if destination.exists():
+        verify_files(M4, {ADAPTER: ADAPTER_SHA})
+        return
+    source = PARENT / ADAPTER
+    if source.is_file():
+        install_file(source, destination, ADAPTER_SHA, lambda path: path.open("rb"))
+        return
+    if offline:
+        raise FileNotFoundError(f"Missing offline M4 adapter: {destination}")
+    print("Downloading the frozen M4 adapter from GitHub.")
+    install_file(ADAPTER_URL, destination, ADAPTER_SHA, lambda url: urlopen(url, timeout=60))
+
+
 def prepare(offline):
     manifest = read_json(DATA / "manifest.json")
-    for name, expected in manifest["files"].items():
-        destination = DATA / name
-        archive = destination.with_suffix(destination.suffix + ".gz")
-        if not destination.is_file() and archive.is_file():
-            install_file(archive, destination, expected, gzip.open)
+    process_corpus(restore, DATA, manifest)
     verify_files(DATA, manifest["files"])
     verify_files(PARENT, PARENT_FILES)
     verify_files(VOICE / "prompts", {
@@ -64,7 +82,7 @@ def prepare(offline):
     })
     if not read_json(DATA / "复验结果.json")["machinePass"]:
         raise ValueError("Missing corpus execution verification")
-    print("Verified corpus, production prompt and M4 parent.")
+    print("Verified corpus and production prompt.")
 
     missing = [name for name in MODEL_FILES if not (BASE / name).is_file()]
     if missing and not offline:
@@ -79,18 +97,19 @@ def prepare(offline):
         if destination.exists():
             verify_files(M4, {name: expected})
             continue
-        install_file(PARENT / name, destination, expected, open)
+        install_file(PARENT / name, destination, expected, lambda path: path.open("rb"))
+    install_adapter(offline)
     print(f"Phase-four input files are ready in {DATA}.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--offline", action="store_true", help="Use a previously downloaded base model.")
+    parser.add_argument("--offline", action="store_true", help="Use a previously downloaded base model and M4 adapter.")
     args = parser.parse_args()
     try:
         prepare(args.offline)
-    except (OSError, ValueError) as error:
-        parser.exit(1, f"{error}\nCheck git lfs pull and the pinned model files before retrying.\n")
+    except (OSError, EOFError, ValueError) as error:
+        parser.exit(1, f"{error}\nCheck the corpus parts and pinned model files before retrying.\n")
 
 
 if __name__ == "__main__":
