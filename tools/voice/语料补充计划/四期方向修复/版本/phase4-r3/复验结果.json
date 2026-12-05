@@ -1,0 +1,34 @@
+{
+  "version": "phase4-r3",
+  "stats": {
+    "train": {
+      "rows": 144000
+    },
+    "dev": {
+      "rows": 3600
+    },
+    "test": {
+      "rows": 1800
+    }
+  },
+  "idCount": 149400,
+  "decisions": {
+    "保留": 122396,
+    "改标": 4
+  },
+  "mutations": {
+    "方向反向": 40,
+    "强档写回原值": 40,
+    "动了禁改项": 40,
+    "可执行答成不支持": 40,
+    "少做一个模块": 40,
+    "误用Hz代替dB": 40,
+    "Q收窄写反": 40,
+    "漏掉四字段之一": 40,
+    "未确认先写": 40
+  },
+  "reviewSample": 7200,
+  "reviewShards": 144,
+  "errors": {},
+  "machinePass": true
+}

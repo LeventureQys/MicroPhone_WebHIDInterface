@@ -13,3 +13,7 @@ tools/voice/schema/voice-plan.schema.json -text
 tools/voice/contract/canonicalize.ts -text
 tools/voice/contract/kb.ts -text
 src/renderer/src/eq/curve.ts -text
+
+# r3 的清单按字节哈希检出，禁止换行转换
+tools/voice/语料补充计划/四期方向修复/版本/** -text
+tools/voice/语料补充计划/四期方向修复/工具/** -text

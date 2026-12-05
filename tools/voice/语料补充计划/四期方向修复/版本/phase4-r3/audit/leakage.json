@@ -1,0 +1,14 @@
+{
+  "textOverlap": {
+    "trainDev": 0,
+    "trainTest": 0,
+    "devTest": 0
+  },
+  "coreOverlap": {
+    "trainDev": 0,
+    "trainTest": 0,
+    "devTest": 0
+  },
+  "unresolved": 0,
+  "method": "规范化文本指纹 + 去场景前缀的核心句指纹，跨区一律判泄漏并在生成时拒绝"
+}

@@ -41,3 +41,9 @@ artifacts/voice/
 
 # Optional offline copy of the pinned M4 adapter.
 /tools/voice/train/phase4-parent/adapter/adapter_model.safetensors
+
+# r3 冻结语料的展开文件：仓库只存 .parts 分片，用 tools/voice/语料补充计划/四期方向修复/工具/打包.py --unpack 还原
+/tools/voice/语料补充计划/四期方向修复/版本/phase4-r3/sft/train.jsonl
+/tools/voice/语料补充计划/四期方向修复/版本/phase4-r3/review/train.jsonl
+/tools/voice/语料补充计划/四期方向修复/版本/phase4-r3/audit/expected.jsonl
+/tools/voice/语料补充计划/四期方向修复/临时/
