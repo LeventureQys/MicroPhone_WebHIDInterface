@@ -187,6 +187,8 @@ describe('kb.ts 知识本体', () => {
       'rgbMode',
       'mute',
       'monitor',
+      'multiband',
+      'signalMute',
     ]);
     expect(TOGGLE_TARGET_IDS).toEqual(TOGGLE_TARGETS);
     for (const dimension of DIMENSIONS) {
@@ -332,10 +334,16 @@ describe('kb.ts 知识本体', () => {
     expectSchemaWalkableKeys(command, 'command');
     expect(JSON.stringify(voicePlanSchema())).toBe(JSON.stringify(plan));
     expect(JSON.stringify(voiceCommandSchema())).toBe(JSON.stringify(command));
-    const properties = plan.properties as Record<string, Record<string, unknown>>;
-    expect(properties.confidence.enum).toEqual([0, 0.25, 0.5, 0.75, 1]);
-    const ops = properties.ops as { items: { oneOf: unknown[] } };
-    expect(ops.items.oneOf).toHaveLength(8);
+    const [ok, clarify, unsupported] = plan.oneOf as {
+      required: string[];
+      properties: { ops: { maxItems: number; items: { oneOf?: unknown[] } }; confidence: { enum: number[] } };
+    }[];
+    expect(ok.properties.confidence.enum).toEqual([0, 0.25, 0.5, 0.75, 1]);
+    expect(ok.properties.ops.items.oneOf).toHaveLength(9);
+    expect(ok.properties.ops).toMatchObject({ minItems: 1, maxItems: 4 });
+    expect(clarify.required).toContain('question');
+    expect(clarify.properties.ops.maxItems).toBe(0);
+    expect(unsupported.properties.ops.maxItems).toBe(0);
     expect(PARAMS.length).toBe(46);
     expect(PARAM_IDS).toContain('eq.band7.q');
     expect(TARGET_WRITABLE.brightness).toEqual(['eq.band6.gain', 'eq.band7.gain']);

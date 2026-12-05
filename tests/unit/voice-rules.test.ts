@@ -239,6 +239,8 @@ describe('7 个开关的 on/off', () => {
     compression: { on: [ps('comp.Enable', 1)], off: [ps('comp.Enable', 0)] },
     rgbMode: { on: [ps('rgb.OnOff', 1)], off: [ps('rgb.OnOff', 0)] },
     mute: { on: [ps('mic.mute', 1)], off: [ps('mic.mute', 0)] },
+    multiband: { on: [ps('drc3.Enable', 1)], off: [ps('drc3.Enable', 0)] },
+    signalMute: { on: [ps('mic.sigMute', 1)], off: [ps('mic.sigMute', 0)] },
     monitor: { on: [ps('hp.OnOff', 1)], off: [ps('hp.OnOff', 0)] },
   };
 

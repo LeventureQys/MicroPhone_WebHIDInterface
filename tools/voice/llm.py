@@ -54,6 +54,7 @@ WARMUP_TEXT = "把声音调亮一点"
 MAX_TOKENS = 96
 MAX_SAY_CHARS = 30
 MAX_OPS = 4
+MAX_QUESTION_CHARS = 20
 CONFIDENCE_VALUES = (0.0, 0.25, 0.5, 0.75, 1.0)
 PLAN_KEYS = ("v", "status", "ops", "say", "confidence")
 PLAN_STATUSES = ("ok", "clarify", "unsupported")
@@ -78,7 +79,9 @@ OP_KEYS: dict[str, frozenset[str]] = {
     "tune": frozenset({"kind", "target", "direction", "strength"}),
     "eq": frozenset({"kind", "band", "centerHz", "direction", "strength", "field"}),
     "toggle": frozenset({"kind", "target", "on"}),
+    "recipe": frozenset({"kind", "recipe"}),
     "set": frozenset({"kind", "param", "value"}),
+    "offset": frozenset({"kind", "param", "value"}),
     "scene": frozenset({"kind", "scene"}),
     "tone": frozenset({"kind", "tone"}),
     "undo": frozenset({"kind"}),
@@ -120,6 +123,7 @@ class Whitelist:
     tones: tuple[str, ...]
     directions: tuple[str, ...]
     strengths: tuple[str, ...]
+    recipes: tuple[str, ...] = ()
 
 
 def load_whitelist(path: str | Path = DEFAULT_TARGETS_PATH) -> Whitelist:
@@ -136,6 +140,7 @@ def _load_whitelist_cached(resolved: str) -> Whitelist:
         if not key in raw:
             raise ValueError(f"{resolved} 缺少字段 {key}")
     return Whitelist(
+        recipes=tuple(raw.get("recipes", [])),
         tune=tuple(str(v) for v in raw["tuneTargets"]),
         toggle=tuple(str(v) for v in raw["toggleTargets"]),
         param_ids=frozenset(str(v) for v in raw["paramIds"]),
@@ -175,6 +180,22 @@ def snapshot_line(state: dict[str, Any] | None = None) -> str:
         f"噪声门阈值={_fmt_number(merged['noisegate.threshold_db'])}dB，"
         f"增益=[{gains}]dB"
     )
+
+
+def full_snapshot_line(state: dict, allowed, text: str = "") -> str:
+    switches = {"降噪": "enc.OnOff", "压缩": "comp.Enable", "限幅": "limit.Enable", "噪声门": "noisegate.Enable"}
+    current = snapshot_line({**dict.fromkeys(DEFAULT_SNAPSHOT, "未知"), **state})
+    known = [name + ("=开" if state[key] else "=关") for name, key in switches.items() if key in state]
+    if known:
+        current += "\n当前开关：" + "，".join(known)
+    extra = {key: state[key] for key in sorted(state) if key in allowed and key not in DEFAULT_SNAPSHOT}
+    if extra:
+        current += "\n其它当前参数（工程量）：" + json.dumps(extra, separators=(",", ":"))
+    focus = [name + ("已打开" if state[key] else "已关闭") for name, key in switches.items()
+             if name in text and key in state]
+    if focus:
+        current += "\n本句涉及的模块：" + "，".join(focus)
+    return current
 
 
 # ---------------------------------------------------------------------------
@@ -236,6 +257,8 @@ def _check_op(raw: Any, index: int, whitelist: Whitelist) -> str | None:
     extra = sorted(set(raw) - allowed)
     if extra:
         return f"ops[{index}] 出现不该有的字段 {extra}"
+    if kind == "recipe":
+        return None if raw.get("recipe") in whitelist.recipes else f"ops[{index}] 未知配方"
     if kind == "undo":
         return None
     if kind in ("tune", "toggle"):
@@ -275,7 +298,7 @@ def _check_op(raw: Any, index: int, whitelist: Whitelist) -> str | None:
         if not isinstance(raw.get("on"), bool):
             return f"ops[{index}].on 必须是布尔"
         return None
-    if kind == "set":
+    if kind in ("set", "offset"):
         if "param" not in raw:
             return f"ops[{index}] 缺少 param"
         if raw["param"] not in whitelist.param_ids:
@@ -299,10 +322,7 @@ def validate_plan(plan: Any, *, whitelist: Whitelist) -> tuple[dict[str, Any] | 
 
     判据见任务书 §4.3；其中两条按 `contract/canonicalize.ts#validatePlan`（4.1 已落地）
     对齐，否则下游会硬失败：`clarify` 必须带非空 `question`、`eq` 必须带 `strength`。
-    另有一处**归一化**：schema 把 `question` 声明成可选属性，1.7B 会在 `ok`/`unsupported`
-    的输出末尾惯性补一个 `question`（空串，或把用户原话抄进去）。`question` 在非 `clarify`
-    输出里没有任何语义（4.1 的 validatePlan 也只读它来判 clarify），所以这里丢弃并记 warn，
-    保证**返回对象**的键集合严格等于 §4.3 规则 1 的形状；`clarify` 缺 question 仍然判非法。
+    兼容使用旧 JSON Schema 的模型服务，非 clarify 状态下的多余 question 会丢弃并记告警。
     """
 
     if not isinstance(plan, dict):
@@ -329,6 +349,8 @@ def validate_plan(plan: Any, *, whitelist: Whitelist) -> tuple[dict[str, Any] | 
         question = plan.get("question")
         if not isinstance(question, str) or not question.strip():
             return None, ["status=clarify 必须带非空 question"]
+        if len(question) > MAX_QUESTION_CHARS:
+            return None, [f"question 超出 {MAX_QUESTION_CHARS} 字"]
     ops = plan["ops"]
     if not isinstance(ops, list):
         return None, ["ops 必须是数组"]
@@ -336,6 +358,8 @@ def validate_plan(plan: Any, *, whitelist: Whitelist) -> tuple[dict[str, Any] | 
         return None, [f"ops 最多 {MAX_OPS} 项，实际 {len(ops)}"]
     if status == "ok" and not ops:
         return None, ["status=ok 但 ops 为空"]
+    if status != "ok" and ops:
+        return None, [f"status={status} 时 ops 必须为空"]
     say = plan.get("say")
     if not isinstance(say, str):
         return None, ["say 必须是字符串"]
@@ -387,7 +411,7 @@ def _scalar_equal(left: Any, right: Any) -> bool:
 
 
 def schema_errors(value: Any, schema: dict[str, Any], path: str = "$") -> list[str]:
-    """`schema/*.json` 只用了 type/enum/const/oneOf/properties/required/additionalProperties/items/minimum/maximum。"""
+    """检查 VoicePlan 使用的 JSON Schema 子集。"""
 
     errors: list[str] = []
     if "const" in schema and not _scalar_equal(value, schema["const"]):
@@ -410,9 +434,15 @@ def schema_errors(value: Any, schema: dict[str, Any], path: str = "$") -> list[s
         for key, sub in properties.items():
             if key in value:
                 errors.extend(schema_errors(value[key], sub, f"{path}.{key}"))
-    if isinstance(value, list) and isinstance(schema.get("items"), dict):
-        for index, item in enumerate(value):
-            errors.extend(schema_errors(item, schema["items"], f"{path}[{index}]"))
+    if isinstance(value, (list, str)):
+        kind = "Items" if isinstance(value, list) else "Length"
+        if f"min{kind}" in schema and len(value) < schema[f"min{kind}"]:
+            errors.append(f"{path} 长度少于 {schema[f'min{kind}']}")
+        if f"max{kind}" in schema and len(value) > schema[f"max{kind}"]:
+            errors.append(f"{path} 长度超过 {schema[f'max{kind}']}")
+        if isinstance(value, list) and isinstance(schema.get("items"), dict):
+            for index, item in enumerate(value):
+                errors.extend(schema_errors(item, schema["items"], f"{path}[{index}]"))
     if _is_number(value):
         if "minimum" in schema and float(value) < float(schema["minimum"]):
             errors.append(f"{path} 小于 {schema['minimum']}")
@@ -472,10 +502,13 @@ class PlanClient:
         timeout_s: float = 8.0,
         max_tokens: int = MAX_TOKENS,
         targets_path: str = DEFAULT_TARGETS_PATH,
+        prompt_mode: str = "fewshot",
+        include_full_snapshot: bool = False,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.timeout_s = float(timeout_s)
         self.max_tokens = int(max_tokens)
+        self.include_full_snapshot = include_full_snapshot
 
         self.schema_path = _resolve(schema_path, DEFAULT_SCHEMA_PATH, "schema/voice-plan.schema.json")
         # schema 缺失要在构造时炸（任务书 §5），所以直接 read_text，不做兜底。
@@ -486,8 +519,10 @@ class PlanClient:
         )
         system_text = Path(self.system_prompt_path).read_text(encoding="utf-8")
         self.fewshot_path = _resolve(fewshot_path, DEFAULT_FEWSHOT_PATH, "prompts/fewshot.zh.jsonl")
-        self.fewshots = _load_fewshots(self.fewshot_path)
-        self.system_message = compose_system_message(system_text, self.fewshots)
+        if prompt_mode not in ("system", "fewshot"):
+            raise ValueError(f"未知提示词模式：{prompt_mode}")
+        self.fewshots = _load_fewshots(self.fewshot_path) if prompt_mode == "fewshot" else []
+        self.system_message = compose_system_message(system_text, self.fewshots) if self.fewshots else system_text
         self.system_sha256 = hashlib.sha256(self.system_message.encode("utf-8")).hexdigest()
         self.whitelist = load_whitelist(targets_path)
         self.last_stats = RequestStats()
@@ -495,9 +530,12 @@ class PlanClient:
     # -- 请求体 -------------------------------------------------------------
 
     def build_messages(self, text: str, state: dict[str, Any] | None = None) -> list[dict[str, str]]:
+        current = snapshot_line(state)
+        if self.include_full_snapshot:
+            current = full_snapshot_line(state or {}, self.whitelist.param_ids, text)
         return [
             {"role": "system", "content": self.system_message},
-            {"role": "user", "content": f"{snapshot_line(state)}\n{text}"},
+            {"role": "user", "content": f"{current}\n{text}"},
         ]
 
     def build_request(self, text: str, state: dict[str, Any] | None = None) -> dict[str, Any]:

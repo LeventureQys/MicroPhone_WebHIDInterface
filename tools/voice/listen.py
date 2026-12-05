@@ -162,12 +162,16 @@ def listen_once(
     *,
     timeout_s: float = 6.0,
     on_event=None,
+    on_level=None,
     beep: bool = True,
+    require_wake: bool = True,
+    continuous_wake: bool = False,
 ) -> 'bytes | None':
     """阻塞直到：①命中唤醒词且 VAD 判 end/overflow → 返回 wav 字节；②`timeout_s` 内没唤醒/没说话 → None。
 
     `on_event(name, **fields)` 埋点：`wake` / `speech` / `end` / `overflow` / `timeout`。
     `beep=False` 供回放模式用（不占墙钟、不污染自动化环境）；实时模式必须为 True。
+    `require_wake=False` 供确认窗口用，直接等用户开口并跳过应答音。
 
     计时按**音频时长**而不是墙钟：回放模式下 4 s 音频才可能远快于 4 s 墙钟。
     `timeout_s` 在两处生效：等唤醒的窗口，以及唤醒之后等第一句话的窗口（任务书 §5：
@@ -178,38 +182,52 @@ def listen_once(
     gate.reset()
     spotter.reset()
 
-    # 相位一：等唤醒
+    def read_frame():
+        frame = _read_frame(stream)
+        if on_level is not None:
+            rms = float(np.sqrt(np.mean(np.square(frame)))) if frame.size else 0.0
+            on_level(round(max(0.0, min(1.0, (_dbfs(rms) + 60) / 60)), 3))
+        return frame
+
+    # 常驻监听不截断正在说的四个音节。唤醒后的指令和确认仍有独立超时。
+    wake_timeout = None if continuous_wake else timeout_s
+    if require_wake and not _wait_for_wake(spotter, stream, rate, wake_timeout, emit, read_frame):
+        return None
+    if require_wake and beep:
+        play_beep()
+
+    return _record_phrase(gate, stream, rate, timeout_s, emit, read_frame)
+
+
+def _wait_for_wake(spotter, stream, rate, timeout_s, emit, read_frame) -> bool:
     heard_ms = 0.0
     while True:
         started = time.perf_counter()
-        frame = _read_frame(stream)
+        frame = read_frame()
         if frame.size == 0:
             if _stream_finished(stream):
                 emit('timeout', phase='wake', audio_ms=round(heard_ms, 1), reason='eof')
-                return None
+                return False
             # 实时流偶尔读不到整帧（有界阻塞超时返回空）：按墙钟记作"这段时间没听到"
             heard_ms += (time.perf_counter() - started) * 1000.0
         else:
             heard_ms += frame.size * 1000.0 / rate
             if spotter.matches(frame):
                 break
-        if heard_ms >= timeout_s * 1000.0:
+        if timeout_s is not None and heard_ms >= timeout_s * 1000.0:
             emit('timeout', phase='wake', audio_ms=round(heard_ms, 1))
-            return None
+            return False
     emit('wake', wake_ms=round(heard_ms, 1))
     spotter.reset()
+    return True
 
-    # 半双工：播放期间不读麦克风、不喂 KWS（设计文档 §3.7 第 2 条）
-    if beep:
-        play_beep()
-        spotter.reset()
 
-    # 相位二：录到端点
+def _record_phrase(gate, stream, rate, timeout_s, emit, read_frame) -> bytes | None:
     listened_ms = 0.0
     spoke = False
     while True:
         started = time.perf_counter()
-        frame = _read_frame(stream)
+        frame = read_frame()
         if frame.size == 0:
             if _stream_finished(stream):
                 state = gate.flush()  # 1.2 的 VadGate：残余尾巴收尾（不 flush 拿不到 END）

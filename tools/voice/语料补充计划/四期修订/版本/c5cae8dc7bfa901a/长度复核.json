@@ -1,0 +1,20 @@
+{
+  "stats": {
+    "train": {
+      "rows": 120000,
+      "maxFullSequence": 2819,
+      "over3072": {},
+      "maxAnswerIncludingEOS": 101,
+      "over128": {}
+    },
+    "holdout": {
+      "rows": 2400,
+      "maxFullSequence": 2830,
+      "over3072": {},
+      "maxAnswerIncludingEOS": 94,
+      "over128": {}
+    }
+  },
+  "prodPromptSHA256": "4dd7e085ef33b3ebd936c458214af891a50965c239d2c605372d72ed6c432064",
+  "tokenizerSHA256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+}

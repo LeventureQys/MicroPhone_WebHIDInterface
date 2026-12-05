@@ -48,12 +48,12 @@ export function parseHoldout(text, source = '<memory>') {
  * 返回 `{rows, all, limit, sha256, path, count, kbKeys}`；`sha256` 是**文件**的哈希，
  * `compare.mjs` 用它判断三档是不是跑的同一份数据。
  */
-export function loadHoldout({ file = DEFAULT_HOLDOUT, limit = null } = {}) {
+export function loadHoldout({ file = DEFAULT_HOLDOUT, limit = null, minimum = MIN_HOLDOUT_ROWS } = {}) {
   if (!fs.existsSync(file)) throw new Error(`找不到 holdout：${file}`);
   const text = fs.readFileSync(file, 'utf8');
   const all = parseHoldout(text, file);
-  if (all.length < MIN_HOLDOUT_ROWS) {
-    const error = new Error(`holdout 只有 ${all.length} 条（< ${MIN_HOLDOUT_ROWS}，数据不对）`);
+  if (all.length < minimum) {
+    const error = new Error(`holdout 只有 ${all.length} 条（< ${minimum}）`);
     error.code = 'E_HOLDOUT_TOO_SMALL';
     throw error;
   }

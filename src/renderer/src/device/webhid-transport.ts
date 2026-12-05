@@ -404,6 +404,20 @@ export class WebHidTransport implements DeviceBoundTransport {
     return this._readAll(session);
   }
 
+  async verifyParameterWrites(addresses: readonly number[]): Promise<ReadonlyMap<number, number>> {
+    const session = this._session;
+    if (session === null || this._resetting || this._suspended || session.phase() !== 'ready') {
+      throw new Error('设备参数通道尚未就绪');
+    }
+    const { entries } = await session.read(addresses, { settleWrites: true });
+    if (this._session !== session || this._resetting || this._suspended || session.phase() !== 'ready') {
+      throw new Error('设备参数通道已切换');
+    }
+    const values = new Map(entries.map(({ addr, raw }) => [addr, raw]));
+    if (addresses.some((addr) => !values.has(addr))) throw new Error('设备回读缺少参数');
+    return values;
+  }
+
   async factoryReset(): Promise<ParamReadResult> {
     const session = this._session;
     if (

@@ -42,6 +42,27 @@ function writeOf(result: CanonResult, param: string): number | undefined {
 
 const TURN = { turnId: 't-0001' };
 
+describe('阴沉听感的实际频段与用户保留项', () => {
+  it('在历史增益上只收第 6、7 段', () => {
+    const result = planToCommand(plan([tune('brightness', 'less', 'slight')]),
+      state({}, [0, 0, -3.5, 1, 0, 0, 6.5]), { ...TURN, utterance: '把我的声音调的阴沉一点' });
+    expect(result.bandWrites).toEqual([{ band: 7, field: 'gain', value: 5 }, { band: 6, field: 'gain', value: -1 }]);
+    expect(result.writes).toEqual([]);
+  });
+
+  it.each([
+    ['这段旁白想阴沉一点，低音保持现在这样', 'brightness', { 'eq.band6.freq': 125 }],
+    ['旁白想阴沉一点', 'brightness', { 'eq.band7.type': 3 }],
+    ['低频别动，调暗一点', 'brightness', { 'eq.band7.type': 1 }],
+    ['低音别动，只想暗一点', 'lowEnd', {}],
+    ['高音别动', 'brightness', {}],
+  ] as const)('保护要求或滤波器不兼容时整轮不写 %s', (text, target, params) => {
+    const result = planToCommand(plan([tune(target, 'less', 'slight')]), state(params), { ...TURN, utterance: text });
+    expect([result.tier, result.writes, result.bandWrites]).toEqual(['excluded', [], []]);
+    expect(result.rejectionMessage).toBeTruthy();
+  });
+});
+
 describe('规则表落地：样例 1（设计文档 §3.2 / 验收 7.1）', () => {
   it('"亮一点" → band7.gain 0→1.5、band6.gain 0→1', () => {
     const result = planToCommand(
@@ -61,6 +82,49 @@ describe('规则表落地：样例 1（设计文档 §3.2 / 验收 7.1）', () =
 
 describe('1c 数字接地（`set` 的数值必须在用户原话里出现）', () => {
   const setOp = { kind: 'set', param: 'eq.band6.gain', value: 3 };
+
+  it('精确增量连续累加，在寄存器边界停止；同一句不能当作绝对值', () => {
+    const run = (before: number, kind: string, value = 3) => planToCommand(
+      plan([{ ...setOp, kind, value }]), state({}, [0, 0, 0, 0, 0, before, 0]),
+      { ...TURN, utterance: '第6段增益再加3dB' });
+    expect(run(-4, 'offset').bandWrites[0].value).toBe(-1);
+    expect(run(-1, 'offset').bandWrites[0].value).toBe(2);
+    expect(run(11, 'offset').bandWrites[0].value).toBe(12);
+    expect(run(12, 'offset').bandWrites).toEqual([]);
+    expect(run(2, 'offset', -3).bandWrites).toEqual([]);
+    expect(run(2, 'set').bandWrites).toEqual([]);
+  });
+
+  it('保留句尾按现有门限与释放时间微调，保留用户其他设置', () => {
+    const run = (threshold: number, release: number) => planToCommand(
+      plan([{kind: 'recipe', recipe: 'quietTail'}]),
+      state({'noisegate.Enable': 1, 'noisegate.threshold_db': threshold, 'noisegate.release_ms': release}),
+      { ...TURN, utterance: '小声的尾字想保留得更完整' });
+    expect(run(-40, 60).writes).toEqual([
+      {param: 'noisegate.threshold_db', value: -42}, {param: 'noisegate.release_ms', value: 85}]);
+    expect(run(-55, 190).writes).toEqual([
+      {param: 'noisegate.threshold_db', value: -57}, {param: 'noisegate.release_ms', value: 215}]);
+  });
+
+  it('按目标参数工程单位核对秒、毫秒与千赫，拒绝照抄数值但单位不匹配的计划', () => {
+    const apply = (param: string, value: number, utterance: string) =>
+      planToCommand(plan([{ kind: 'set', param, value }]), state(), { ...TURN, utterance });
+    expect(writeOf(apply('comp.Attack', 0.012, '压缩器启动设为12ms'), 'comp.Attack')).toBe(0.012);
+    expect(apply('comp.Attack', 12, '压缩器启动设为12ms').writes).toEqual([]);
+    expect(writeOf(apply('noisegate.release_ms', 200, '噪声门释放0.2秒'), 'noisegate.release_ms')).toBe(200);
+    expect(writeOf(apply('drc3.fc2', 5000, '中高分频点5kHz'), 'drc3.fc2')).toBe(5000);
+    expect(numberGrounded('把drc3.fc1调到300Hz', 1)).toBe(false);
+  });
+
+  it('低频动态配方同一轮写入使能、分界及低区动态，保留其它两区参数', () => {
+    const result = planToCommand(plan([{ kind: 'recipe', recipe: 'lowBoom' }]), state(), { ...TURN, utterance: '应用低频动态收轰配方' });
+    expect(result.danger).toEqual([]);
+    expect(writeOf(result, 'drc3.Enable')).toBe(1);
+    expect(writeOf(result, 'drc3.fc1')).toBe(200);
+    expect(writeOf(result, 'drc3.low.ratio')).toBe(2.5);
+    expect(result.writes.every(w => !w.param.startsWith('drc3.mid.') && !w.param.startsWith('drc3.high.'))).toBe(true);
+    expect(result.bandWrites).toEqual([]);
+  });
 
   it('原话里能找到 3 → 保留写入', () => {
     const result = planToCommand(plan([setOp]), state(), {
@@ -85,6 +149,9 @@ describe('1c 数字接地（`set` 的数值必须在用户原话里出现）', (
     expect(numberGrounded('把第四段调到4.5', 4.5)).toBe(true);
     expect(numberGrounded('把第四段调到4.5', 4)).toBe(false);
     expect(numberGrounded('13dB', 3)).toBe(false);
+    expect(numberGrounded('第3段增益调到负 3', 3)).toBe(false);
+    expect(numberGrounded('第3段增益调到负 3', -3)).toBe(true);
+    expect(numberGrounded('第3段提高一些', 3)).toBe(false);
   });
 });
 
@@ -147,6 +214,18 @@ describe('1f eq 占位段号必须替换成真实段号', () => {
     expect(result.bandWrites).toEqual([{ band: 4, field: 'gain', value: 2 }]);
     expect(result.preview.join('|')).not.toContain('band0');
     expect(result.writes.some((write) => write.param.includes('band0'))).toBe(false);
+  });
+
+  it.each(['那一小条', '那1小条', '这1小段', '就1小块'])('窄频描述 %s 按目标频点调整频点和 Q', (feature) => {
+    const result = planToCommand(
+      plan([{ kind: 'eq', field: 'gain', centerHz: 1250, direction: 'less', strength: 'slight' }]),
+      state({ 'eq.band5.freq': 1000, 'eq.band5.q': 0.7, 'eq.band5.type': 0 }),
+      { ...TURN, utterance: `1250 Hz ${feature}鼓起来，旁边保持` },
+    );
+    expect(result.bandWrites).toEqual(expect.arrayContaining([
+      { band: 5, field: 'freq', value: 1250 },
+      { band: 5, field: 'q', value: 3 },
+    ]));
   });
 
   it('eq centerHz=3000 → band6；centerHz=250 → band4', () => {

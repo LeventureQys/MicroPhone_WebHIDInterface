@@ -862,6 +862,39 @@ describe('DeviceLink', () => {
 
   // ---- 音频输入自愈：拔插 / 驱动重载后不能停在"没电平" ---------------------------
 
+  it('keeps the hidden studio off the recording endpoint and HID polling', async () => {
+    const audio = new FakeAudio();
+    const { link, transport } = setupReal({ audio, audioWatchMs: 20, audioRetryMs: 20 });
+    link.setMeterVisible(false);
+    await link.attach('vdevice');
+    await delay(60);
+    expect(audio.started).toBe(0);
+    expect(transport.levelPolling()).toBe(false);
+    link.setMeterVisible(true);
+    await delay(0);
+    expect(audio.started).toBe(1);
+    link.setMeterVisible(false);
+    expect(audio.healthy()).toBe(false);
+    expect(transport.levelPolling()).toBe(false);
+  });
+
+  it('pauses repeated short-lived captures until the audio device list changes', async () => {
+    const audio = new FakeAudio();
+    const { link, transport } = setupReal({ audio, audioWatchMs: 20, audioRetryMs: 20 });
+    await link.attach('vdevice');
+    for (let i = 0; i < 3; i++) {
+      audio.loseCapture();
+      await delay(65);
+    }
+    expect(audio.started).toBe(3);
+    expect(link.getState().audio?.source).toBe('unstable');
+    expect(transport.levelPolling()).toBe(false);
+    audio.emitDeviceChange();
+    await delay(350);
+    expect(audio.started).toBe(4);
+    expect(link.getState().audio?.source).toBe('audio');
+  });
+
   it('reopens the audio input when the capture dies but the device is still connected', async () => {
     const audio = new FakeAudio();
     const { link, channel, transport } = setupReal({ audio, audioWatchMs: 10, audioRetryMs: 10 });

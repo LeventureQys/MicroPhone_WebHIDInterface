@@ -62,15 +62,17 @@ export function createVDeviceSink(options = {}) {
   return {
     name: 'vdevice',
 
-    /** 回读 72 个 paramId 的工程量；寄存器缺项按寄存器表的默认原始值兜底 */
+    /** 回读必须来自设备快照，缺项会使撤销前值和写后校验都不可信。 */
     async readState() {
       const payload = await requestJson(`${base}/control/registers`, { method: 'GET' }, 'GET');
       const registers = payload.registers ?? {};
       const params = {};
       for (const id of PARAM_IDS) {
         const spec = specOrThrow(id);
-        const raw = registers[registerKey(spec.addr)];
-        params[id] = fromRawById(id, typeof raw === 'number' ? raw : spec.defaultRaw);
+        const key = registerKey(spec.addr);
+        const raw = registers[key];
+        if (!Number.isInteger(raw)) throw new Error(`E_SINK_UNAVAILABLE: 设备回读缺少有效的 ${key}`);
+        params[id] = fromRawById(id, raw);
       }
       const bands = [];
       for (let band = 1; band <= BAND_COUNT; band += 1) bands.push(params[`eq.band${band}.gain`] ?? 0);

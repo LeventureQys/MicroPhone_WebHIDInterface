@@ -16,6 +16,7 @@
 # sentencepiece 是 gguf.vocab 的硬依赖（Windows py3.12 有轮子）。
 torch==2.6.0+cu124
 transformers==4.51.3
+huggingface-hub==0.36.2
 peft==0.15.2
 trl==0.17.0
 datasets==3.6.0

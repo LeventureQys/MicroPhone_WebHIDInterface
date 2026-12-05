@@ -145,6 +145,16 @@ test('2c 分母为 0 时返回 0，不是 NaN', () => {
   assert.equal(empty.actionSetF1, 0);
 });
 
+test('范围外空动作不会抬高调参样本的动作 F1', () => {
+  const refusal = { v: 1, status: 'unsupported', ops: [], say: '', confidence: 1 };
+  const result = summarize([
+    row({ actual: null }),
+    row({ id: 'h2', expected: refusal, actual: refusal }),
+  ]);
+  assert.equal(result.actionSetF1, 0);
+  assert.equal(result.refusalRecall, 1);
+});
+
 // ---------------------------------------------------------------------------
 // 3. value 容差
 // ---------------------------------------------------------------------------
@@ -291,7 +301,7 @@ test('5d refusalRecall 不可测时门禁记 null（不算通过也不算不通�
   const gate = tierGate(metrics({ refusalSamples: 0, refusalMeasurable: false, refusalRecall: 0 }));
   assert.equal(gate.refusalRecall, null);
   assert.equal(gate.measurable.refusalRecall, false);
-  assert.equal(gate.qualified, true);
+  assert.equal(gate.qualified, false);
 });
 
 test('5e 全员不达标时仍然给出一个档，并说明"相对最好"', () => {
@@ -378,13 +388,15 @@ test('6a config.json：tier 仍是三值，evalTier 记四选一，model 是对�
     assert.equal(config.model, modelFileName(tier));
     assert.equal(config.model, path.basename(TIERS[tier].gguf));
   }
-  assert.equal(buildConfig('ft').model, 'Qwen3-1.7B-ft-Q4_K_M.gguf');
-  assert.equal(buildConfig('ft-fs').model, 'Qwen3-1.7B-ft-Q4_K_M.gguf');
+  const student = JSON.parse(fs.readFileSync(new URL('../data/manifest.json', import.meta.url), 'utf8')).student.file;
+  assert.equal(buildConfig('ft').model, student);
+  assert.equal(buildConfig('ft-fs').model, student);
   assert.equal(buildConfig('base-fs').model, 'Qwen3-1.7B-Q4_K_M.gguf');
   assert.equal(buildConfig('base-fs').tier, 'fewshot');
   assert.equal(buildConfig('ft-fs').tier, 'ft');
   // 纯 system 的两档落地后形态等价于带 few-shot 的那档（生产 llm.py 恒带 few-shot）
-  assert.match(buildConfig('ft').servingNote, /ft-fs/);
+  assert.equal(buildConfig('ft').promptMode, 'system');
+  assert.equal(buildConfig('ft-fs').promptMode, 'fewshot');
 });
 
 test('6b config.json：写入磁盘后能读回，非法 tier 被拒绝', () => {
@@ -471,20 +483,23 @@ test('解析：pipeline 输出的最后一行 JSON 与 eval-shim 自述行', () 
   assert.equal(parseShimLine('nothing'), null);
 });
 
-test('audio：e2eSuccess 要求 applied 且动作集完全一致', () => {
+test('audio：e2eSuccess 要求 applied、回读成功、动作集完全一致', () => {
   const expectedById = new Map([['h000001', { plan: row().expected, kb: 'muddiness:less:medium' }]]);
   const applied = scoreCases([{
-    id: 'h000001', status: 'applied', plan: row().actual, segments: { total: 30, asr: 20 }, hMs: 10,
+    id: 'h000001', status: 'applied', readbackOk: true, plan: row().actual,
+    segments: { total: 30, asr: 20 }, hMs: 10,
   }], expectedById);
   assert.equal(applied.e2eSuccess, 1);
   const mismatch = scoreCases([{
-    id: 'h000001', status: 'applied', plan: { ...row().actual, ops: [tune('muddiness', 'more', 'medium')] }, segments: {}, hMs: null,
+    id: 'h000001', status: 'applied', readbackOk: true,
+    plan: { ...row().actual, ops: [tune('muddiness', 'more', 'medium')] }, segments: {}, hMs: null,
   }], expectedById);
   assert.equal(mismatch.e2eSuccess, 0);
   const notApplied = scoreCases([{
     id: 'h000001', status: 'needs_confirm', plan: row().actual, segments: {}, hMs: null,
   }], expectedById);
   assert.equal(notApplied.e2eSuccess, 0);
+  assert.equal(scoreCases([{ id: 'h000001', status: 'applied', readbackOk: false, plan: row().actual }], expectedById).e2eSuccess, 0);
 });
 
 test('audio：没给 --tier 时读 tools/voice/config.json', () => {

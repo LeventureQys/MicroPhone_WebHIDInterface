@@ -229,6 +229,15 @@ class RequestBodyTest(unittest.TestCase):
         self.assertTrue(fmt["json_schema"]["strict"])
         self.assertEqual(fmt["json_schema"]["schema"], client.schema)
 
+    def test_studio_live_snapshot_includes_other_writable_parameters(self) -> None:
+        client = _client(self.stub, include_full_snapshot=True)
+        client.plan("把监听打开", {"enc.Level": 3, "hp.OnOff": 0, "eq.band1.freq": 120, "gain.Hp": 49})
+        system, user = self.stub.chat_requests()[0]["messages"]
+        self.assertNotIn("其它当前参数", system["content"])
+        self.assertEqual(user["content"].splitlines()[1],
+                         '其它当前参数（工程量）：{"eq.band1.freq":120,"hp.OnOff":0}')
+        self.assertIn("压缩阈值=未知", user["content"])
+
     def test_default_snapshot_line_matches_contract(self) -> None:
         expected = (
             "当前：降噪档位=1，压缩阈值=-18dB，限制器阈值=-2.0dB，噪声门阈值=-41dB，"
@@ -349,6 +358,20 @@ class ContractAssetTest(unittest.TestCase):
         self.assertEqual(vl.schema_errors(_TUNE_PLAN, self.client.schema), [])
         broken = {**_TUNE_PLAN, "ops": [{"kind": "tune", "target": "nope", "direction": "less", "strength": "slight"}]}
         self.assertTrue(vl.schema_errors(broken, self.client.schema))
+
+    def test_schema_branches_enforce_clarification_and_action_limits(self) -> None:
+        question = {"v": 1, "status": "clarify", "ops": [], "question": "具体想怎么调？", "say": "", "confidence": 0.5}
+        self.assertEqual(vl.schema_errors(question, self.client.schema), [])
+        for invalid in (
+            {**question, "question": ""},
+            {**question, "question": "改" * 21},
+            {**question, "ops": _TUNE_PLAN["ops"]},
+            {**_TUNE_PLAN, "ops": []},
+            {**_TUNE_PLAN, "ops": _TUNE_PLAN["ops"] * 5},
+            {**_TUNE_PLAN, "status": "unsupported"},
+        ):
+            with self.subTest(plan=invalid):
+                self.assertTrue(vl.schema_errors(invalid, self.client.schema))
 
     def test_validate_plan_requires_strength_for_eq(self) -> None:
         plan = {

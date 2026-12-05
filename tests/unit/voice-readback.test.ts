@@ -67,6 +67,7 @@ function request(
   method: string,
   pathname: string,
   body?: unknown,
+  requestId?: string,
 ): Promise<{ status: number; json: Json }> {
   return new Promise((resolve, reject) => {
     const payload = body === undefined ? null : Buffer.from(JSON.stringify(body), 'utf8');
@@ -76,9 +77,10 @@ function request(
         port,
         method,
         path: pathname,
-        headers: payload
-          ? { 'Content-Type': 'application/json', 'Content-Length': payload.length }
-          : {},
+        headers: {
+          ...(payload ? { 'Content-Type': 'application/json', 'Content-Length': payload.length } : {}),
+          ...(requestId ? { 'Idempotency-Key': requestId } : {}),
+        },
       },
       (res) => {
         const chunks: Buffer[] = [];
@@ -208,6 +210,84 @@ describe('dry sink 的 72 项与 bands 同源（4.1 §10 第 5 条）', () => {
 });
 
 describe('9. 回读被篡改 → 409 E_READBACK_MISMATCH 且已回滚', () => {
+  it('开关自模型读取后已改变时作废条件计划，保留新值', async () => {
+    const { createDrySink } = await loadDrySink();
+    const sink = createDrySink();
+    await sink.write({ writes: [{param: 'enc.OnOff', value: 0}, {param: 'enc.Level', value: 1}], bandWrites: [] });
+    const { port } = await startExecutor({ sinkInstance: sink });
+    const result = await request(port, 'POST', '/apply', {
+      ...plan([{kind: 'tune', target: 'noiseFloor', direction: 'less', strength: 'slight'}], '降噪开着才加一点'),
+      stateBasis: {'enc.OnOff': 1},
+    });
+    expect(result.status).toBe(409);
+    expect(result.json.error.code).toBe('E_STATE_CHANGED');
+    const {params} = await sink.readState();
+    expect(params['enc.OnOff']).toBe(0);
+    expect(params['enc.Level']).toBe(1);
+  });
+  const bright = plan([{ kind: 'tune', target: 'brightness', direction: 'more', strength: 'slight' }]);
+
+  it('并发调整逐轮累加，重发同一请求只改一次，撤销重发也只弹一条', async () => {
+    const { port } = await startExecutor();
+    const [first, retry, second] = await Promise.all([
+      request(port, 'POST', '/apply', bright, 'a'.repeat(32)),
+      request(port, 'POST', '/apply', bright, 'a'.repeat(32)),
+      request(port, 'POST', '/apply', bright, 'b'.repeat(32)),
+    ]);
+    expect(retry.json.command.turn).toBe(first.json.command.turn);
+    expect(second.json.command.turn).not.toBe(first.json.command.turn);
+    expect((await request(port, 'GET', '/state')).json.params['eq.band7.gain']).toBe(3);
+    expect((await request(port, 'POST', '/undo', {}, 'a'.repeat(32))).status).toBe(409);
+    const undone = await request(port, 'POST', '/undo', {}, 'c'.repeat(32));
+    expect((await request(port, 'POST', '/undo', {}, 'c'.repeat(32))).json).toEqual(undone.json);
+    expect((await request(port, 'GET', '/state')).json.params['eq.band7.gain']).toBe(1.5);
+    expect((await request(port, 'GET', '/health')).json.undoDepth).toBe(1);
+  });
+
+  it('写成功但读取超时时恢复前值，保留原有撤销记录', async () => {
+    const { createDrySink } = await loadDrySink();
+    const backing = createDrySink();
+    let failNextRead = false;
+    let failAfterWrite = false;
+    const sink: DrySink = {
+      name: 'dry',
+      async readState() {
+        if (failNextRead) {
+          failNextRead = false;
+          throw new Error('E_SINK_UNAVAILABLE: 假回读超时');
+        }
+        return backing.readState();
+      },
+      async write(command) {
+        await backing.write(command);
+        failNextRead = failAfterWrite;
+        failAfterWrite = false;
+      },
+    };
+    const { port } = await startExecutor({ sinkInstance: sink, undoDepth: 1 });
+    expect((await request(port, 'POST', '/apply', bright)).status).toBe(200);
+    failAfterWrite = true;
+    expect((await request(port, 'POST', '/apply', bright)).status).toBe(502);
+    expect((await backing.readState()).params['eq.band7.gain']).toBe(1.5);
+    expect((await request(port, 'GET', '/health')).json.undoDepth).toBe(1);
+    expect((await request(port, 'POST', '/undo', {})).status).toBe(200);
+    expect((await backing.readState()).params['eq.band7.gain']).toBe(0);
+  });
+
+  it('范围外、澄清和重复设置不占撤销栈', async () => {
+    const { port } = await startExecutor();
+    const unsupported = await request(port, 'POST', '/apply', { ...plan([]), status: 'unsupported' });
+    expect(unsupported.json.command.status).toBe('rejected');
+    const question = '你想调整哪个参数？';
+    const clarify = await request(port, 'POST', '/apply', { ...plan([]), status: 'clarify', question });
+    expect(clarify.json.command).toMatchObject({ status: 'rejected', say: question });
+    const set = { ...plan([{ kind: 'set', param: 'eq.band7.gain', value: -3 }]), text: '第七段设为-3dB' };
+    expect((await request(port, 'POST', '/apply', set)).status).toBe(200);
+    const repeated = await request(port, 'POST', '/apply', set);
+    expect(repeated.json.command).toMatchObject({ status: 'applied', bandWrites: [], undoTurn: null });
+    expect((await request(port, 'GET', '/health')).json.undoDepth).toBe(1);
+  });
+
   it('写后回读与期望差 1 dB → 409，sink 里的值回到前值，栈不残留', async () => {
     const tampered = 'eq.band7.gain';
     const params: Record<string, number> = { 'eq.band7.gain': 0, 'eq.band6.gain': 0 };

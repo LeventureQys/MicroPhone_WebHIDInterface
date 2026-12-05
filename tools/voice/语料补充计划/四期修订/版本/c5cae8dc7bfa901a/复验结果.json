@@ -1,0 +1,47 @@
+{
+  "verifiedVersion": "c5cae8dc7bfa901a",
+  "stats": {
+    "train": {
+      "rows": 120000,
+      "distinctNormalizedText": 117773,
+      "distinctRecordedSeeds": 95738,
+      "maxRowsPerRecordedSeed": 4
+    },
+    "dev": {
+      "rows": 2400,
+      "distinctNormalizedText": 1992,
+      "distinctRecordedSeeds": 1801,
+      "maxRowsPerRecordedSeed": 6
+    },
+    "test": {
+      "rows": 3600,
+      "distinctNormalizedText": 2985,
+      "distinctRecordedSeeds": 2508,
+      "maxRowsPerRecordedSeed": 12
+    }
+  },
+  "overlap": {
+    "train/dev": 0,
+    "train/test": 0,
+    "dev/test": 0
+  },
+  "coreOverlap": {
+    "train/dev": 0,
+    "train/test": 0,
+    "dev/test": 0
+  },
+  "sampleShards": 120,
+  "sampleRows": 6000,
+  "mutationCounts": {
+    "漏掉第二模块": 128,
+    "夹带静音": 117,
+    "漏开旁路模块": 129,
+    "窄频方向颠倒": 102,
+    "漏掉有差分的四字段之一": 123,
+    "歧义或移调时擅自调音": 158,
+    "丢掉确认请求": 143,
+    "丢掉撤销历史": 104
+  },
+  "errors": {},
+  "machinePass": true
+}

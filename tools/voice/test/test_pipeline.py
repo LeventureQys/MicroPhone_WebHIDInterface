@@ -22,6 +22,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest.mock import Mock, patch
 from contextlib import redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -360,8 +361,7 @@ class PipelineContractTest(PipelineTestBase):
         record = pipeline.last_record
         self.assertEqual(record['route'], 'fallback')
         self.assertEqual(record['llm_ms'], 0.0)
-        # LLM 没起时按设计文档 §3.9 追加一句提示
-        self.assertIn('模型没起来', record['plan']['say'])
+        self.assertIn('只支持调整麦克风', record['plan']['say'])
 
     # 3. needs_confirm → 存 pending；下一句"确认"带 token 重提交
     def test_3_needs_confirm_then_confirm_with_token(self) -> None:
@@ -502,6 +502,115 @@ class PipelineContractTest(PipelineTestBase):
 
 
 class PipelineRobustnessTest(PipelineTestBase):
+    def test_hold_and_unresolved_intents_are_checked_before_sound_keywords(self) -> None:
+        llm = FakeLlm(plan_result={'status': 'ok'})
+        pipeline = self.make_pipeline(llm=llm)
+        pipeline.llm_available = True
+        for text, status in (
+            ('小唐小唐，先不执行，我只想问人声为什么会有齿音', 'unsupported'),
+            ('暂时不调整音量，帮我听听', 'unsupported'),
+            ('等我确认了再改低频', 'unsupported'),
+            ('是调亮度还是调响度，我还没决定', 'clarify'),
+        ):
+            with self.subTest(text=text):
+                pipeline.run_turn(text=text)
+                plan = self.executor.posts()[-1]
+                self.assertEqual(plan['status'], status)
+                self.assertEqual(plan['ops'], [])
+                if status == 'clarify':
+                    self.assertTrue(plan['question'])
+        self.assertFalse(llm.plan_calls)
+
+    def test_simple_style_request_and_light_metaphors_do_not_change_unrelated_targets(self) -> None:
+        pipeline = self.make_pipeline()
+        for text, target in (
+            ('小唐小唐，声音调性感一点', 'warmth'),
+            ('把我的嗓音调得微微性感一些', 'warmth'),
+            ('像开了一盏冷白灯的这个声音，微微提一点亮度', 'brightness'),
+        ):
+            with self.subTest(text=text):
+                pipeline.run_turn(text=text)
+                self.assertEqual(self.executor.posts()[-1]['ops'], [
+                    {'kind': 'tune', 'target': target, 'direction': 'more', 'strength': 'slight'}
+                ])
+
+    def test_pitch_shift_is_out_of_scope_even_if_the_model_can_emit_an_eq_action(self) -> None:
+        llm = FakeLlm(plan_result={'status': 'ok'})
+        pipeline = self.make_pipeline(llm=llm)
+        pipeline.llm_available = True
+        for text in ('给我做实时变声，让人声高一点', '把我的音高升两个半音'):
+            with self.subTest(text=text):
+                pipeline.run_turn(text=text)
+                plan = self.executor.posts()[-1]
+                self.assertEqual(plan['status'], 'unsupported')
+                self.assertEqual(plan['ops'], [])
+        self.assertFalse(llm.plan_calls)
+
+    def test_colloquial_relative_eq_and_light_switch(self) -> None:
+        pipeline = self.make_pipeline()
+        for text, op in (
+            ('第六段增益往下挪一丝', {'kind': 'eq', 'band': 6, 'field': 'gain', 'direction': 'less', 'strength': 'slight'}),
+            ('第五段的频点想往右挪一丝', {'kind': 'eq', 'band': 5, 'field': 'freq', 'direction': 'more', 'strength': 'slight'}),
+            ('把麦上的氛围灯关掉', {'kind': 'toggle', 'target': 'rgbMode', 'on': False}),
+        ):
+            with self.subTest(text=text):
+                pipeline.run_turn(text=text)
+                self.assertEqual(self.executor.posts()[-1]['ops'], [op])
+
+    def test_flat_dynamics_and_uneven_levels_move_compression_in_opposite_directions(self) -> None:
+        pipeline = self.make_pipeline()
+        for text, direction in (('人声听起来被压扁了', 'less'), ('我讲话老是忽大忽小', 'more')):
+            with self.subTest(text=text):
+                pipeline.run_turn(text=text)
+                self.assertEqual(self.executor.posts()[-1]['ops'], [
+                    {'kind': 'tune', 'target': 'compression', 'direction': direction, 'strength': 'medium'}
+                ])
+
+    def test_scope_guard_skips_even_an_available_model(self) -> None:
+        llm = FakeLlm(plan_result={'status': 'ok'})
+        pipeline = self.make_pipeline(llm=llm)
+        pipeline.llm_available = True
+        pipeline.run_turn(text='恢复出厂设置，然后关掉压缩')
+        self.assertFalse(llm.plan_calls)
+        self.assertEqual(self.executor.posts()[-1]['ops'], [])
+
+    def test_model_cannot_switch_preset_without_a_reference_in_the_transcript(self) -> None:
+        llm = FakeLlm(plan_result={'v': 1, 'status': 'ok', 'confidence': 1, 'say': '切换场景',
+                                   'ops': [{'kind': 'scene', 'scene': 'quiet'}]})
+        pipeline = self.make_pipeline(llm=llm)
+        pipeline.llm_available = True
+        pipeline.run_turn(text='很方案')
+        plan = self.executor.posts()[-1]
+        self.assertEqual(plan['status'], 'clarify')
+        self.assertEqual(plan['ops'], [])
+
+    def test_model_light_switch_needs_a_device_light_reference(self) -> None:
+        llm = FakeLlm(plan_result={'v': 1, 'status': 'ok', 'confidence': 1, 'say': '开灯',
+                                   'ops': [{'kind': 'toggle', 'target': 'rgbMode', 'on': True}]})
+        pipeline = self.make_pipeline(llm=llm)
+        pipeline.llm_available = True
+        pipeline.run_turn(text='想要像开了一盏冷白灯那样的听感')
+        plan = self.executor.posts()[-1]
+        self.assertEqual(plan['status'], 'clarify')
+        self.assertEqual(plan['ops'], [])
+
+    def test_confirmation_window_accepts_only_an_explicit_reply(self) -> None:
+        speaker = RecordingSpeaker()
+        asr = FakeAsr('我觉得还行，别静音')
+        pipeline = self.make_pipeline(speaker=speaker, asr=asr)
+        pipeline.pending = ({'v': 1, 'ops': []}, 'waiting')
+        pipeline.listen = lambda: (b'fake wav', {'confirmation_only': True})
+        pipeline.run_turn()
+        self.assertIsNone(pipeline.pending)
+        self.assertEqual(self.executor.posts(), [])
+        self.assertEqual(speaker.said[-1], '已取消这次调整')
+
+    def test_dry_run_never_uses_the_vdevice_executor(self) -> None:
+        self.executor.health_payload['sink'] = 'vdevice'
+        pipeline = self.make_pipeline()
+        self.assertEqual(pipeline.prepare(), pipeline_mod.EXIT_EXECUTOR)
+        self.assertEqual(self.executor.posts(), [])
+
     def test_5xx_retries_once_then_succeeds(self) -> None:
         pipeline = self.make_pipeline()
         self.executor.push(500, {'ok': False, 'error': {'code': 'E_INTERNAL', 'message': '炸了'}})
@@ -713,6 +822,29 @@ class SpeakerContractTest(unittest.TestCase):
         self.assertEqual(len(spawned), 1)  # 第一次失败后不再重试
         self.assertTrue(speaker.tts_disabled)
         self.assertIn('播报不可用', stderr.getvalue())
+
+
+class CaptureRecoveryTest(unittest.TestCase):
+    def test_stalled_m001_reopens_after_reenumeration_without_switching_mics(self):
+        pipeline = Mock()
+        pipeline.pending = {'old': 'confirm'}
+        pipeline.run_turn.side_effect = [pipeline_mod.AudioUnavailable('busy', 'stalled'), KeyboardInterrupt()]
+        options = pipeline_mod.Options(sink='studio')
+        first, second = Mock(), Mock()
+        with patch.object(pipeline_mod, '_build_wake_stack', return_value=(Mock(), Mock(), None)), \
+             patch.object(pipeline_mod, '_build_asr', return_value=(Mock(), None)), \
+             patch.object(pipeline_mod, 'studio_input_device', side_effect=[18, None, 23]), \
+             patch.object(pipeline_mod, 'refresh_input_devices') as refresh, \
+             patch.object(pipeline_mod, 'open_stream', side_effect=[first, second]) as opened, \
+             patch.object(pipeline_mod.time, 'sleep') as sleep:
+            self.assertEqual(pipeline_mod.run_loop_mode(pipeline, options), pipeline_mod.EXIT_OK)
+        self.assertEqual([c.args[0] for c in opened.call_args_list], [18, 23])
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], [1, 2])
+        self.assertEqual(refresh.call_count, 2)
+        self.assertIsNone(pipeline.pending)
+        for stream in (first, second):
+            stream.wait_for_audio.assert_called_once()
+            stream.close.assert_called_once()
 
 
 if __name__ == '__main__':

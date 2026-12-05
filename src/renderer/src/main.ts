@@ -4,6 +4,7 @@ import './styles/layout.css';
 import './styles/components.css';
 
 import { createShell, type Shell } from './app/shell';
+import { installVoiceControl } from './app/voice-control';
 import { AudioLevelMeter } from './device/audio-meter';
 import { AutoConnector } from './device/auto-connect';
 import { ChannelTransport } from './device/channel-transport';
@@ -52,6 +53,7 @@ async function boot(): Promise<void> {
     audioLevels: audioMeter,
     onEvent: (message) => console.log('[audio-level]', message),
   });
+  window.micstudio?.onStudioVisibility(visible => link.setMeterVisible(visible));
   await channel.open();
 
   // 后台自动连接（默认开）：系统里插着 M001（VID 0x0A67 / PID 0x0010）但上位机还没连上时
@@ -105,6 +107,7 @@ async function boot(): Promise<void> {
   });
   shellRef = shell;
   mount.replaceChildren(shell.root);
+  if (window.micstudio) installVoiceControl(window.micstudio, store, link);
 
   // 验收截图脚本用它打开指定抽屉
   (window as Window & { __micstudioGo?: (panel: string) => void }).__micstudioGo = (panel) => {

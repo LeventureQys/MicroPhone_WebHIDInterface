@@ -166,8 +166,21 @@ for (const row of final.train) {
   const param = row.plan.ops[0]?.param;
   if (param) t03PerField[param] = (t03PerField[param] ?? 0) + 1;
 }
-const DARK_WORDS = ['暗', '阴沉', '闷', '糊', '厚', '薄', '亮', '轰', '刺', '齿', '浑浊', '箱音', '磁性'];
-const darkCount = (split) => final[split].filter((r) => DARK_WORDS.some((w) => r.text.includes(w))).length;
+// 任务书的总配额含近邻词；另外交叉统计原词与唯一动作，才能看出方向和强度缺项。
+const darkCount = (split) => final[split].filter(r => /暗|阴沉|闷|糊|厚|薄|亮|轰|刺|齿|浑浊|箱音|磁性/.test(r.text)).length;
+function darkLabels(rows) {
+  const counts = { mentions: 0, 'less.slight': 0, 'less.medium': 0, 'less.strong': 0,
+    'more.slight': 0, 'more.medium': 0, 'more.strong': 0, other: 0 };
+  for (const { text, plan } of rows) {
+    if (!text.includes('阴沉')) continue;
+    counts.mentions++;
+    const [op] = plan.ops;
+    const key = plan.status === 'ok' && plan.ops.length === 1 && op.kind === 'tune' && op.target === 'brightness'
+      ? `${op.direction}.${op.strength}` : 'other';
+    counts[key]++;
+  }
+  return counts;
+}
 
 const gap = {};
 for (const [pkg, q] of Object.entries(QUOTA)) {
@@ -232,6 +245,7 @@ const manifest = {
     t03PerField: Object.fromEntries(T03_FIELDS.map((f) => [f, t03PerField[f] ?? 0])),
     t03Under120: T03_FIELDS.filter((f) => (t03PerField[f] ?? 0) < 120),
     darkThemed: { train: darkCount('train'), dev: darkCount('dev'), test: darkCount('test') },
+    literalDarkByBrightness: Object.fromEntries(['train', 'dev', 'test'].map(s => [s, darkLabels(final[s])])),
     darkTarget: { train: 1800, dev: 60, test: 80 },
   },
   duplicates: stats.duplicates.length,
@@ -269,7 +283,10 @@ lines.push('');
 lines.push('## 覆盖', '');
 lines.push(`- 训练不同口令：${manifest.distinct.trainTexts}（目标 ≥90,000）`);
 lines.push(`- 训练种子：${manifest.distinct.trainSeeds}（目标 ≥30,000）；开发 ${manifest.distinct.devSeeds}（≥600）；测试 ${manifest.distinct.testSeeds}（≥900）`);
-lines.push(`- 暗色专题：训练 ${darkCount('train')}（≥1,800）、开发 ${darkCount('dev')}（≥60）、测试 ${darkCount('test')}（≥80）`);
+lines.push(`- 暗色及近邻词总量：训练 ${darkCount('train')}（≥1,800）、开发 ${darkCount('dev')}（≥60）、测试 ${darkCount('test')}（≥80）`);
+for (const [split, counts] of Object.entries(manifest.coverage.literalDarkByBrightness)) {
+  lines.push(`- ${split} 中原词「阴沉」共 ${counts.mentions} 条，其中单动作轻收亮度 ${counts['less.slight']} 条`);
+}
 lines.push(`- T03 字段点名覆盖：${72 - manifest.coverage.t03Under120.length}/72 达到 120 条；未达标 ${manifest.coverage.t03Under120.join('、') || '无'}`);
 lines.push('');
 lines.push('## 知识库', '');

@@ -40,6 +40,55 @@ class _DocMixin(unittest.TestCase):
         cls.lexicon = vp.load_lexicon()
 
 
+class ListeningGoalTest(_DocMixin):
+    def run_text(self, text):
+        norm = vp.normalize_speech(text)
+        return vp.preflight(norm, targets=self.targets) or vp.parse(norm, targets=self.targets)
+
+    def test_explicit_bass_direction(self):
+        for text, direction in (
+            ("请你把低音调低一点。", "less"), ("请你把低音调高一点。", "more"),
+            ("帮我下调一点低频", "less"), ("帮我上调一点低频", "more"),
+            ("重低音再稍微降低一点", "less"), ("低频段的增益稍微提高一点", "more"),
+            ("低音少了，低音调高一点", "more"),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(self.run_text(text)["ops"], [
+                    dict(kind="tune", target="lowEnd", direction=direction, strength="slight")])
+        mixed = self.run_text("请把低频调低一点，人声再清楚一点")
+        self.assertEqual([(op["target"], op["direction"]) for op in mixed["ops"]],
+                         [("lowEnd", "less"), ("clarity", "more")])
+
+    def test_bass_direction_without_permission_to_write(self):
+        for text in ("先别把低音调低一点", "低音调高一点还是调低一点", "低音调低一点会怎样",
+                     "为什么要调高低频", "低音别动"):
+            with self.subTest(text=text):
+                self.assertEqual(self.run_text(text)["ops"], [])
+
+    def test_direction_and_strength_follow_requested_change(self):
+        for text, target, direction in [
+            ("把我的声音调的阴沉一点", "brightness", "less"),
+            ("这段旁白想阴沉一点，低音保持现在这样", "brightness", "less"),
+            ("低频别动，把高频轻轻收一点", "brightness", "less"),
+            ("低音已经合适，只想暗一点", "brightness", "less"),
+            ("把人声调得阴沉一些", "brightness", "less"),
+            ("声音现在太阴沉了，想亮一点", "brightness", "more"),
+            ("不要调阴沉，只想提亮一点", "brightness", "more"),
+            ("不想变暗，我想更厚一点", "warmth", "more"),
+            ("我想要声音变闷一点", "muddiness", "more"),
+        ]:
+            with self.subTest(text=text):
+                self.assertEqual(self.run_text(text)["ops"], [
+                    dict(kind="tune", target=target, direction=direction, strength="slight")])
+
+    def test_non_actions_and_conflicting_goals(self):
+        for text in ("低音保持现在这样", "为什么要把音色调阴沉", "我想把音高降低两个半音",
+                     "先别调，声音想阴沉一点", "不想更阴沉", "灯光调暗一点",
+                     "我想暗一点但要更亮一点", "阴沉还是厚一点比较好"):
+            with self.subTest(text=text):
+                self.assertEqual(self.run_text(text)["ops"], [])
+
+
 class LexiconContractTest(_DocMixin):
     def test_01_lexicon_counts(self) -> None:
         """§6.1：词表条目数。
@@ -51,7 +100,7 @@ class LexiconContractTest(_DocMixin):
 
         counts = vp._lexicon_counts(self.lexicon)
         self.assertEqual(counts["entries"], 26)
-        self.assertEqual(counts["switches"], 14)
+        self.assertEqual(counts["switches"], 18)
         self.assertEqual(counts["scenes"], 5)
         self.assertEqual(counts["scenarios"], 8)
         self.assertEqual(counts["tones"], 5)
@@ -77,7 +126,7 @@ class LexiconContractTest(_DocMixin):
         """3.1 §10 回填：paramIds 是 72（不是 74），tones 是 5。"""
 
         self.assertEqual(len(self.targets.tune), 13)
-        self.assertEqual(len(self.targets.toggle), 7)
+        self.assertEqual(len(self.targets.toggle), 9)
         self.assertEqual(len(self.targets.param_ids), 72)
         self.assertEqual(len(self.targets.tones), 5)
         self.assertEqual(len(self.targets.bands), 7)
@@ -106,10 +155,11 @@ class SelftestTableTest(_DocMixin):
         self.assertEqual(failures, [])
 
     def test_11_extra_table(self) -> None:
-        """补充分组 8 条：eq 3 / 多意图 2 / explainOnly 2 / 未命中 1。"""
+        """补充分组含 EQ、多意图、开关、解释和未命中。"""
 
-        self.assertEqual(len(vp.SELFTEST_EXTRA), 8)
+        self.assertEqual(len(vp.SELFTEST_EXTRA), 10)
         groups = [case.group for case in vp.SELFTEST_EXTRA]
+        self.assertEqual(groups.count("toggle"), 2)
         self.assertEqual(groups.count("eq"), 3)
         self.assertEqual(groups.count("multi"), 2)
         self.assertEqual(groups.count("explainOnly"), 2)
@@ -122,7 +172,7 @@ class SelftestTableTest(_DocMixin):
         self.assertEqual(failures, [])
 
     def test_12_table_covers_every_dimension(self) -> None:
-        """自检表不能悄悄丢覆盖：13 tune / 7 toggle / 5 scene / ≥4 tone。"""
+        """自检表不能悄悄丢覆盖：13 tune / 9 toggle / 5 scene / ≥4 tone。"""
 
         tune: set[str] = set()
         toggle: set[str] = set()
@@ -158,6 +208,39 @@ class SelftestTableTest(_DocMixin):
         self.assertEqual(multi_count, 2)
         self.assertEqual(explain_count, 2)
         self.assertEqual(miss_count, 2)
+
+
+class TuningPriorTest(_DocMixin):
+    def test_exact_control_units_and_ratio(self):
+        for text, param, value in [
+            ("把comp.Release改成0.13秒", "comp.Release", 0.13),
+            ("压缩器启动时间设为12ms", "comp.Attack", 0.012),
+            ("噪声门释放时间设为0.2秒", "noisegate.release_ms", 200),
+            ("限制器攻击时间用0.0005秒", "limit.Attack", 0.0005),
+            ("把压缩比设为3:1", "comp.Rate", 3),
+            ("把第5段滤波器类型设为2", "eq.band5.type", 2),
+        ]:
+            with self.subTest(text=text):
+                actual = vp.parse(text, targets=self.targets)
+                self.assertEqual(actual["ops"], [{"kind": "set", "param": param, "value": value}])
+
+    def test_gate_recipe_preserves_tails_and_asks_about_competing_goals(self):
+        text = "轻声句尾被门切掉，帮我配一套门控保住尾音"
+        self.assertEqual(vp.parse(text, targets=self.targets)["ops"], [{"kind": "recipe", "recipe": "quietTail"}])
+        self.assertEqual(vp.parse(text + "同时收掉键盘声", targets=self.targets)["status"], "clarify")
+
+    def test_multiband_bypass_polarity(self):
+        for text, on in [("旁路三分频动态处理", False), ("把3段压缩暂时旁路掉", False),
+                         ("请取消旁路3分频动态", True)]:
+            actual = vp.parse(text, targets=self.targets)
+            self.assertEqual(actual["ops"], [{"kind": "toggle", "target": "multiband", "on": on}])
+
+    def test_recipe_and_individual_parameter_requests(self):
+        self.assertEqual(vp.parse("应用轻声留尾配方", targets=self.targets)["ops"],
+                         [{"kind": "recipe", "recipe": "quietTail"}])
+        self.assertIsNone(vp.parse("给我一套压缩加限幅的参数", targets=self.targets))
+        self.assertEqual(vp.parse("把压缩器释放设为80dB", targets=self.targets)["status"], "clarify")
+        self.assertEqual(vp.preflight("把话筒增益改成30", targets=self.targets)["status"], "unsupported")
 
 
 class AmbiguityTest(_DocMixin):
@@ -321,12 +404,47 @@ class WakeWordAndControlTest(_DocMixin):
 
         self.assertEqual(vp.parse_control("好，撤销"), "undo")
 
+    def test_control_words_must_be_the_whole_response(self) -> None:
+        self.assertEqual(vp.parse_control("小唐小唐，确认"), "confirm")
+        for text in ("不要确认", "我觉得还行", "别撤销", "把声音调好一点"):
+            self.assertIsNone(vp.parse_control(text), text)
+
+    def test_mixed_command_retains_both_actions(self) -> None:
+        plan = vp.parse("静音，然后把声音调亮一点", targets=self.targets)
+        self.assertEqual([op["kind"] for op in plan["ops"]], ["toggle", "tune"])
+
+    def test_relative_number_does_not_become_absolute_value(self) -> None:
+        plan = vp.parse("第六段增益提高3dB", targets=self.targets)
+        self.assertEqual(plan["ops"], [{"kind": "offset", "param": "eq.band6.gain", "value": 3}])
+
+    def test_noise_reduction_and_gate_do_not_trigger_unrequested_modules(self) -> None:
+        for text, targets in (
+            ("把风扇底噪再压一点", ["noiseFloor"]),
+            ("请再压一点风扇声", ["noiseFloor"]),
+            ("把噪声门放松一点", ["gate"]),
+            ("压缩再压一点", ["compression"]),
+            ("底噪再压一点，还要加强压缩", ["noiseFloor", "compression"]),
+        ):
+            with self.subTest(text=text):
+                plan = vp.parse(text, targets=self.targets)
+                self.assertEqual([op["target"] for op in plan["ops"]], targets)
+
+    def test_level_difference_and_excess_low_frequency_are_adjusted_in_the_right_direction(self) -> None:
+        cases = (
+            ("轻声和大声的音量差太大", "compression", "more"),
+            ("录出来的低音轰隆隆，低频收一收", "lowEnd", "less"),
+        )
+        for text, target, direction in cases:
+            with self.subTest(text=text):
+                plan = vp.parse(text, targets=self.targets)
+                self.assertEqual([(op["target"], op["direction"]) for op in plan["ops"]], [(target, direction)])
+
 
 class InlinePunctuationTest(_DocMixin):
     """ASR 会在词中间插逗号（2.2 实测 `第六段，增益提高3dB`）；本层负责句中清洗。"""
 
     def test_44_mid_sentence_comma_keeps_band_addressing(self) -> None:
-        plan = vp.parse("第六段，增益提高3dB", targets=self.targets)
+        plan = vp.parse("第六段，增益提高到3dB", targets=self.targets)
         assert plan is not None
         self.assertEqual(plan["ops"], [{"kind": "set", "param": "eq.band6.gain", "value": 3}])
         self.assertEqual(plan["say"], "第六段增益设为 3dB")

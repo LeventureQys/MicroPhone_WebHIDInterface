@@ -125,6 +125,8 @@ function buildTargetsJson(kb, targets) {
     scenes: [...kb.SCENE_IDS],
     tones: [...kb.TONE_IDS],
     paramIds: [...targets.PARAM_IDS],
+    paramSpecs: targets.PARAM_SPECS,
+    recipes: [...targets.RECIPES.keys()],
     aliases: buildAliasMap(kb),
     wakePrefixes: [...kb.WAKE_PREFIXES],
     bands: buildBandsJson(kb),

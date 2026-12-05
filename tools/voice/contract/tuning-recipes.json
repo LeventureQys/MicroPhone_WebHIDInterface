@@ -1,0 +1,272 @@
+[
+  {
+    "id": "speechLevel",
+    "name": "口播稳音",
+    "knowledge": "讲话随距离变化而忽大忽小时，以温和压缩收住重音，保留字头。先用平常和最响的两句对比。",
+    "writes": {
+      "comp.Enable": 1,
+      "comp.Threshold": -18,
+      "comp.Rate": 2.5,
+      "comp.Attack": 0.012,
+      "comp.Release": 0.15,
+      "comp.KneeWidth": 6,
+      "comp.MakeUpGain": 0
+    },
+    "utterances": [
+      "讲课走来走去声音一会大一会小，给我一套温和的压缩",
+      "录播客想稳住重读，开口的字头要清楚",
+      "口播有轻有重，帮我先配一组稳音参数"
+    ],
+    "deltas": {
+      "comp.Threshold": -2,
+      "comp.Rate": 0.3
+    }
+  },
+  {
+    "id": "singDynamics",
+    "name": "歌声保留起伏",
+    "knowledge": "唱歌需要保留强弱反差，用较低压缩比、较慢启动，让起音通过；用副歌最响的一句检查。",
+    "writes": {
+      "comp.Enable": 1,
+      "comp.Threshold": -14,
+      "comp.Rate": 1.6,
+      "comp.Attack": 0.025,
+      "comp.Release": 0.2,
+      "comp.KneeWidth": 8,
+      "comp.MakeUpGain": 0
+    },
+    "utterances": [
+      "唱副歌想收一点大声，保留起音和感情",
+      "给演唱配个轻压缩，让主歌副歌还有对比",
+      "给歌声一组保留起伏的动态参数"
+    ],
+    "deltas": {
+      "comp.Rate": -0.2,
+      "comp.Attack": 0.003
+    }
+  },
+  {
+    "id": "peakGuard",
+    "name": "喊声护峰",
+    "knowledge": "突然欢呼或重读时用快速限幅收住录音链路中的峰值；若输入已削波，应先降低硬件增益。",
+    "writes": {
+      "limit.Enable": 1,
+      "limit.Threshold": -3,
+      "limit.Attack": 0.0005,
+      "limit.Release": 0.08
+    },
+    "utterances": [
+      "打游戏突然欢呼很响，给喊声留一点峰值余量",
+      "想限制偶尔的重音尖峰，平时讲话别都压住",
+      "给我一套防突然喊叫的限幅设置"
+    ],
+    "deltas": {
+      "limit.Threshold": -1
+    }
+  },
+  {
+    "id": "quietTail",
+    "name": "轻声留尾",
+    "knowledge": "轻声和尾音容易落到门限以下，门限放低，释放放慢。用最轻的一句检查开头和结尾是否完整。",
+    "writes": {
+      "noisegate.Enable": 1,
+      "noisegate.threshold_db": -58,
+      "noisegate.attack_ms": 5,
+      "noisegate.release_ms": 220,
+      "noisegate.knee_width_db": 9
+    },
+    "utterances": [
+      "录轻声旁白时门把尾音吃掉了，用一套留尾设置",
+      "门一关句子就没尾巴，帮我给轻声留完整",
+      "轻声录课，保留句尾，给我配一下门限和释放"
+    ],
+    "deltas": {
+      "noisegate.threshold_db": -2,
+      "noisegate.release_ms": 25
+    }
+  },
+  {
+    "id": "keyboardGap",
+    "name": "停顿收键盘",
+    "knowledge": "键盘主要出现在停顿时，可尝试略高的门限和适中的释放；边说边打时，开门后的键盘声仍会进入。",
+    "writes": {
+      "noisegate.Enable": 1,
+      "noisegate.threshold_db": -43,
+      "noisegate.attack_ms": 5,
+      "noisegate.release_ms": 120,
+      "noisegate.hp_freq": 90
+    },
+    "utterances": [
+      "我不说话的时候键盘很响，给停顿配个门",
+      "开黑停顿时收掉键盘声，开始说话要开得快",
+      "给讲话间隙的打字声配个门控起点"
+    ],
+    "deltas": {
+      "noisegate.threshold_db": 2,
+      "noisegate.release_ms": -10
+    }
+  },
+  {
+    "id": "fanNoise",
+    "name": "风扇轻降噪",
+    "knowledge": "稳定的风扇底噪可从一档环境降噪开始。边说边听擦音是否出现水声，再决定是否提高一档。",
+    "writes": {
+      "enc.OnOff": 1,
+      "enc.Level": 1
+    },
+    "utterances": [
+      "一直有风扇声，开一组轻量的环境降噪",
+      "机箱风噪持续不断，先帮我上一档柔和降噪",
+      "想给连续的空调底声配个轻降噪方案"
+    ],
+    "deltas": {
+      "enc.Level": 1
+    }
+  },
+  {
+    "id": "lowBoom",
+    "name": "低频动态收轰",
+    "knowledge": "贴麦时只在重音上冒出的轰鸣可试低区压缩。分频点划定低区，检查远离麦克风时是否仍有厚度。",
+    "writes": {
+      "drc3.Enable": 1,
+      "drc3.fc1": 200,
+      "drc3.fc2": 3500,
+      "drc3.low.preGain": 1,
+      "drc3.low.threshold": -22,
+      "drc3.low.ratio": 2.5,
+      "drc3.low.attackTime": 15,
+      "drc3.low.releaseTime": 160
+    },
+    "utterances": [
+      "靠近麦克风重读才轰，给低频配动态压缩",
+      "用三分频帮我收住突出的低音重读",
+      "低区只在大声时隆起来，给它一套动态参数"
+    ],
+    "deltas": {
+      "drc3.low.threshold": -2,
+      "drc3.low.ratio": 0.3
+    }
+  },
+  {
+    "id": "midForward",
+    "name": "中频动态稳声",
+    "knowledge": "中区重音突出而低高频已有平衡时，给中区温和压缩，比较元音音量和字头清晰度。",
+    "writes": {
+      "drc3.Enable": 1,
+      "drc3.fc1": 300,
+      "drc3.fc2": 3200,
+      "drc3.mid.preGain": 1,
+      "drc3.mid.threshold": -18,
+      "drc3.mid.ratio": 1.8,
+      "drc3.mid.attackTime": 12,
+      "drc3.mid.releaseTime": 130
+    },
+    "utterances": [
+      "元音一重读中区就冲出来，给我配中频动态",
+      "说话中频时不时顶出来，按三分频稳一稳",
+      "给中段凸出的元音配一组动态起点"
+    ],
+    "deltas": {
+      "drc3.mid.threshold": -1.5,
+      "drc3.mid.ratio": 0.2
+    }
+  },
+  {
+    "id": "highEss",
+    "name": "高频动态收齿音",
+    "knowledge": "只有擦音发尖时，从较高的第二分频点、较快的高区启动和短释放起步；用连续的 s 声与普通元音比较。",
+    "writes": {
+      "drc3.Enable": 1,
+      "drc3.fc1": 250,
+      "drc3.fc2": 5500,
+      "drc3.high.preGain": 1,
+      "drc3.high.threshold": -24,
+      "drc3.high.ratio": 2.2,
+      "drc3.high.attackTime": 3,
+      "drc3.high.releaseTime": 75
+    },
+    "utterances": [
+      "只有丝丝声会冲，给我配一个高频动态去齿音",
+      "请用三分频压齿音，正常说话还要有空气感",
+      "齿音尖峰想用动态控制，帮我配高区"
+    ],
+    "deltas": {
+      "drc3.high.threshold": -2,
+      "drc3.high.ratio": 0.3
+    }
+  },
+  {
+    "id": "gentleGate",
+    "name": "自然停顿",
+    "knowledge": "房间较安静，门控用于整理停顿时，从低门限与软过渡起步。听停顿是否自然，底噪是否反复开合。",
+    "writes": {
+      "noisegate.Enable": 1,
+      "noisegate.threshold_db": -52,
+      "noisegate.attack_ms": 8,
+      "noisegate.release_ms": 160,
+      "noisegate.knee_width_db": 10
+    },
+    "utterances": [
+      "给安静房间的朗读做自然一点的门控",
+      "录书停顿要自然，配个柔和的门",
+      "讲故事停顿时想轻轻收底，不要突然掐断"
+    ],
+    "deltas": {
+      "noisegate.threshold_db": -1,
+      "noisegate.release_ms": 15,
+      "noisegate.knee_width_db": 1
+    }
+  },
+  {
+    "id": "meeting",
+    "name": "会议稳声降噪",
+    "knowledge": "有持续环境声且发言强弱不均时，从一档降噪配合轻压缩起步；确认远一点说话也能听清。",
+    "writes": {
+      "enc.OnOff": 1,
+      "enc.Level": 1,
+      "comp.Enable": 1,
+      "comp.Threshold": -18,
+      "comp.Rate": 2,
+      "comp.Attack": 0.012,
+      "comp.Release": 0.16,
+      "comp.MakeUpGain": 0
+    },
+    "utterances": [
+      "开会有空调声，我讲话也忽远忽近，两个一起配",
+      "线上会议想稳住说话音量，顺便轻降环境底噪",
+      "网课请给我一套轻降噪加稳音的组合"
+    ],
+    "deltas": {
+      "enc.Level": 1,
+      "comp.Threshold": -1,
+      "comp.Rate": 0.2
+    }
+  },
+  {
+    "id": "liveGuard",
+    "name": "直播双级动态",
+    "knowledge": "平时的强弱变化交给压缩，偶发大笑用限幅。先把补偿增益置零，再用最响的一句试听。",
+    "writes": {
+      "comp.Enable": 1,
+      "comp.Threshold": -16,
+      "comp.Rate": 2.5,
+      "comp.Attack": 0.012,
+      "comp.Release": 0.14,
+      "comp.MakeUpGain": 0,
+      "limit.Enable": 1,
+      "limit.Threshold": -3,
+      "limit.Attack": 0.001,
+      "limit.Release": 0.08
+    },
+    "utterances": [
+      "直播聊天要稳，忽然大笑也要兜住峰值，配一下",
+      "给直播来一套压缩加限幅的双级动态",
+      "聊天有轻重还有偶发喊叫，帮我一起配动态"
+    ],
+    "deltas": {
+      "comp.Threshold": -1.5,
+      "comp.Rate": 0.2,
+      "limit.Threshold": -1
+    }
+  }
+]

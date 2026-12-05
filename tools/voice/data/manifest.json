@@ -348,10 +348,10 @@
     }
   },
   "student": {
-    "file": "Qwen3-1.7B-ft-Q4_K_M.gguf",
-    "path": "tools\\voice\\models\\student\\Qwen3-1.7B-ft-Q4_K_M.gguf",
-    "size": 1107408608,
-    "sha256": "1d71cbb5202a5469fb031a2368449c95900146f266c311b7ee49bc307547b04c",
+    "file": "Qwen3-1.7B-m001-relative-Q4_K_M.gguf",
+    "path": "tools\\voice\\models\\student\\Qwen3-1.7B-m001-relative-Q4_K_M.gguf",
+    "size": 1107408704,
+    "sha256": "6187d2fc1d58025d22dbc57e3f74be5aa6dbde70a1eae31ef3399202033b6937",
     "quant": "Q4_K_M",
     "base": "Qwen/Qwen3-1.7B（HF bf16，models/base-hf/Qwen3-1.7B）",
     "lora": {
@@ -369,33 +369,42 @@
       ]
     },
     "train": {
-      "epochs": 3,
-      "batchSize": 4,
+      "epochs": 1,
+      "batchSize": 1,
       "gradAccum": 4,
-      "lr": 0.0002,
-      "maxLen": 2048,
+      "lr": 0.0001,
+      "maxLen": 3584,
       "warmupRatio": 0.03,
-      "seed": 20261124
+      "seed": 20261201
     },
     "metrics": {
-      "steps": 285,
-      "train_loss": 0.07325416702058232,
-      "eval_loss": 0.00761426186384212,
-      "tokens_per_s": 2274.6,
-      "peak_mem_mb": 19156.1,
-      "elapsed_s": 3863.6
+      "steps": 84,
+      "train_loss": 0.1744935760895411,
+      "eval_loss": 0.13964418267837542,
+      "tokens_per_s": 1023.8,
+      "peak_mem_mb": 9014.0,
+      "elapsed_s": 897.6
     },
     "run": {
-      "runSteps": 285,
+      "runSteps": null,
       "effectiveEpochs": 1.0,
+      "initialAdapter": "tools/voice/train/out/qwen3-1.7b-lora-tuning",
       "baseDtype": "bf16",
-      "effectiveBatch": 16,
+      "effectiveBatch": 4,
       "batchSize": 1,
-      "gradAccum": 16,
-      "maxLen": 2048,
-      "lr": 0.0002,
-      "seed": 20261124
+      "gradAccum": 4,
+      "maxLen": 3584,
+      "lr": 0.0001,
+      "seed": 20261201
     },
-    "recordedAt": "2026-11-24T07:42:39+00:00"
+    "recordedAt": "2026-12-01T02:37:38+00:00",
+    "trainingInputs": {
+      "config": "tools\\voice\\train\\config-relative.json",
+      "data": "tools\\voice\\train\\out\\relative-v1-data\\train.jsonl",
+      "rows": 337,
+      "dataSha256": "361b0246f1affba5d6831f629ca54f5e41639affb5027093c4feb79a7f4c0b62",
+      "initialAdapterSha256": "9ec86e6f51a12c59efa416b3ebcde2c1c823abcc9f504b28ddb654947575a11c",
+      "systemPromptSha256": "4dd7e085ef33b3ebd936c458214af891a50965c239d2c605372d72ed6c432064"
+    }
   }
 }

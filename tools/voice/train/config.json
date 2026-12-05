@@ -4,7 +4,7 @@
   "data": "tools/voice/data/train.jsonl",
   "out": "tools/voice/train/out/qwen3-1.7b-lora",
   "lora": { "r": 16, "alpha": 32, "dropout": 0.05, "target_modules": ["q_proj","k_proj","v_proj","o_proj","gate_proj","up_proj","down_proj"] },
-  "train": { "epochs": 3, "batchSize": 4, "gradAccum": 4, "lr": 0.0002, "maxLen": 2048, "warmupRatio": 0.03, "seed": 20261124 },
+  "train": { "epochs": 3, "batchSize": 4, "gradAccum": 4, "lr": 0.0002, "maxLen": 2304, "warmupRatio": 0.03, "seed": 20261124 },
   "quant": { "bits": 4, "type": "Q4_K_M" },
   "runtime": {
     "dtype": "bf16",

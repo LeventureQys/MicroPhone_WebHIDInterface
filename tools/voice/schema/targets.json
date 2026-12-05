@@ -22,7 +22,9 @@
     "compression",
     "rgbMode",
     "mute",
-    "monitor"
+    "monitor",
+    "multiband",
+    "signalMute"
   ],
   "strengths": [
     "slight",
@@ -121,6 +123,526 @@
     "eq.band7.gain",
     "eq.band7.q"
   ],
+  "paramSpecs": {
+    "mic.mute": {
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "unit": "",
+      "default": 0
+    },
+    "mic.sigMute": {
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "unit": "",
+      "default": 0
+    },
+    "hp.OnOff": {
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "unit": "",
+      "default": 1
+    },
+    "enc.OnOff": {
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "unit": "",
+      "default": 0
+    },
+    "enc.Level": {
+      "min": 0,
+      "max": 3,
+      "step": 1,
+      "unit": "",
+      "default": 0
+    },
+    "eq.mode": {
+      "min": 0,
+      "max": 5,
+      "step": 1,
+      "unit": "",
+      "default": 5
+    },
+    "comp.Enable": {
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "unit": "",
+      "default": 0
+    },
+    "comp.MakeUpGain": {
+      "min": 0,
+      "max": 60,
+      "step": 0.1,
+      "unit": "dB",
+      "default": 0
+    },
+    "comp.Threshold": {
+      "min": -60,
+      "max": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "default": -2
+    },
+    "comp.Attack": {
+      "min": 0.0001,
+      "max": 0.2,
+      "step": 0.0001,
+      "unit": "s",
+      "default": 0.0005
+    },
+    "comp.Release": {
+      "min": 0.005,
+      "max": 2,
+      "step": 0.0001,
+      "unit": "s",
+      "default": 0.1
+    },
+    "comp.Rate": {
+      "min": 1,
+      "max": 100,
+      "step": 0.1,
+      "unit": "",
+      "default": 6
+    },
+    "comp.KneeWidth": {
+      "min": 0,
+      "max": 60,
+      "step": 0.1,
+      "unit": "dB",
+      "default": 1
+    },
+    "limit.Enable": {
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "unit": "",
+      "default": 0
+    },
+    "limit.Threshold": {
+      "min": -60,
+      "max": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "default": -2
+    },
+    "limit.Attack": {
+      "min": 0.0001,
+      "max": 0.2,
+      "step": 0.0001,
+      "unit": "s",
+      "default": 0.0005
+    },
+    "limit.Release": {
+      "min": 0.005,
+      "max": 2,
+      "step": 0.0001,
+      "unit": "s",
+      "default": 0.05
+    },
+    "noisegate.Enable": {
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "unit": "",
+      "default": 1
+    },
+    "noisegate.threshold_db": {
+      "min": -91,
+      "max": 0,
+      "step": 1,
+      "unit": "dB",
+      "default": -91
+    },
+    "noisegate.ratio": {
+      "min": 0.05,
+      "max": 0.999,
+      "step": 0.001,
+      "unit": "",
+      "default": 0.05
+    },
+    "noisegate.attack_ms": {
+      "min": 5,
+      "max": 500,
+      "step": 1,
+      "unit": "ms",
+      "default": 5
+    },
+    "noisegate.release_ms": {
+      "min": 5,
+      "max": 500,
+      "step": 1,
+      "unit": "ms",
+      "default": 5
+    },
+    "noisegate.knee_width_db": {
+      "min": 6,
+      "max": 12,
+      "step": 1,
+      "unit": "dB",
+      "default": 6
+    },
+    "noisegate.hp_freq": {
+      "min": 60,
+      "max": 200,
+      "step": 1,
+      "unit": "Hz",
+      "default": 60
+    },
+    "drc3.Enable": {
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "unit": "",
+      "default": 0
+    },
+    "drc3.fc1": {
+      "min": 50,
+      "max": 10000,
+      "step": 1,
+      "unit": "Hz",
+      "default": 1000
+    },
+    "drc3.fc2": {
+      "min": 50,
+      "max": 10000,
+      "step": 1,
+      "unit": "Hz",
+      "default": 3000
+    },
+    "drc3.low.preGain": {
+      "min": 0,
+      "max": 4,
+      "step": 0.01,
+      "unit": "",
+      "default": 1.28
+    },
+    "drc3.low.threshold": {
+      "min": -80,
+      "max": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "default": -80
+    },
+    "drc3.low.attackTime": {
+      "min": 1,
+      "max": 400,
+      "step": 1,
+      "unit": "ms",
+      "default": 1
+    },
+    "drc3.low.releaseTime": {
+      "min": 5,
+      "max": 680,
+      "step": 1,
+      "unit": "ms",
+      "default": 5
+    },
+    "drc3.low.ratio": {
+      "min": 1,
+      "max": 20,
+      "step": 0.1,
+      "unit": "",
+      "default": 1
+    },
+    "drc3.high.preGain": {
+      "min": 0,
+      "max": 4,
+      "step": 0.01,
+      "unit": "",
+      "default": 1.28
+    },
+    "drc3.high.threshold": {
+      "min": -80,
+      "max": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "default": -80
+    },
+    "drc3.high.attackTime": {
+      "min": 1,
+      "max": 400,
+      "step": 1,
+      "unit": "ms",
+      "default": 1
+    },
+    "drc3.high.releaseTime": {
+      "min": 5,
+      "max": 680,
+      "step": 1,
+      "unit": "ms",
+      "default": 5
+    },
+    "drc3.high.ratio": {
+      "min": 1,
+      "max": 20,
+      "step": 0.1,
+      "unit": "",
+      "default": 1
+    },
+    "drc3.mid.preGain": {
+      "min": 0,
+      "max": 4,
+      "step": 0.01,
+      "unit": "",
+      "default": 1.28
+    },
+    "drc3.mid.threshold": {
+      "min": -80,
+      "max": 0,
+      "step": 0.1,
+      "unit": "dB",
+      "default": -80
+    },
+    "drc3.mid.attackTime": {
+      "min": 1,
+      "max": 400,
+      "step": 1,
+      "unit": "ms",
+      "default": 1
+    },
+    "drc3.mid.releaseTime": {
+      "min": 5,
+      "max": 680,
+      "step": 1,
+      "unit": "ms",
+      "default": 5
+    },
+    "drc3.mid.ratio": {
+      "min": 1,
+      "max": 20,
+      "step": 0.1,
+      "unit": "",
+      "default": 1
+    },
+    "rgb.OnOff": {
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "unit": "",
+      "default": 1
+    },
+    "rgb.Mode": {
+      "min": 0,
+      "max": 6,
+      "step": 1,
+      "unit": "",
+      "default": 0
+    },
+    "eq.band1.type": {
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "unit": "",
+      "default": 4
+    },
+    "eq.band1.freq": {
+      "min": 20,
+      "max": 20000,
+      "step": 1,
+      "unit": "Hz",
+      "default": 50
+    },
+    "eq.band1.gain": {
+      "min": -32,
+      "max": 12,
+      "step": 0.1,
+      "unit": "dB",
+      "default": 0
+    },
+    "eq.band1.q": {
+      "min": 0.1,
+      "max": 12,
+      "step": 0.1,
+      "unit": "",
+      "default": 0.7
+    },
+    "eq.band2.type": {
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "unit": "",
+      "default": 3
+    },
+    "eq.band2.freq": {
+      "min": 20,
+      "max": 20000,
+      "step": 1,
+      "unit": "Hz",
+      "default": 20000
+    },
+    "eq.band2.gain": {
+      "min": -32,
+      "max": 12,
+      "step": 0.1,
+      "unit": "dB",
+      "default": 0
+    },
+    "eq.band2.q": {
+      "min": 0.1,
+      "max": 12,
+      "step": 0.1,
+      "unit": "",
+      "default": 0.7
+    },
+    "eq.band3.type": {
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "unit": "",
+      "default": 0
+    },
+    "eq.band3.freq": {
+      "min": 20,
+      "max": 20000,
+      "step": 1,
+      "unit": "Hz",
+      "default": 63
+    },
+    "eq.band3.gain": {
+      "min": -32,
+      "max": 12,
+      "step": 0.1,
+      "unit": "dB",
+      "default": -3.5
+    },
+    "eq.band3.q": {
+      "min": 0.1,
+      "max": 12,
+      "step": 0.1,
+      "unit": "",
+      "default": 0.7
+    },
+    "eq.band4.type": {
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "unit": "",
+      "default": 0
+    },
+    "eq.band4.freq": {
+      "min": 20,
+      "max": 20000,
+      "step": 1,
+      "unit": "Hz",
+      "default": 250
+    },
+    "eq.band4.gain": {
+      "min": -32,
+      "max": 12,
+      "step": 0.1,
+      "unit": "dB",
+      "default": 0
+    },
+    "eq.band4.q": {
+      "min": 0.1,
+      "max": 12,
+      "step": 0.1,
+      "unit": "",
+      "default": 0.7
+    },
+    "eq.band5.type": {
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "unit": "",
+      "default": 0
+    },
+    "eq.band5.freq": {
+      "min": 20,
+      "max": 20000,
+      "step": 1,
+      "unit": "Hz",
+      "default": 1000
+    },
+    "eq.band5.gain": {
+      "min": -32,
+      "max": 12,
+      "step": 0.1,
+      "unit": "dB",
+      "default": 0
+    },
+    "eq.band5.q": {
+      "min": 0.1,
+      "max": 12,
+      "step": 0.1,
+      "unit": "",
+      "default": 0.7
+    },
+    "eq.band6.type": {
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "unit": "",
+      "default": 0
+    },
+    "eq.band6.freq": {
+      "min": 20,
+      "max": 20000,
+      "step": 1,
+      "unit": "Hz",
+      "default": 4000
+    },
+    "eq.band6.gain": {
+      "min": -32,
+      "max": 12,
+      "step": 0.1,
+      "unit": "dB",
+      "default": 0
+    },
+    "eq.band6.q": {
+      "min": 0.1,
+      "max": 12,
+      "step": 0.1,
+      "unit": "",
+      "default": 0.7
+    },
+    "eq.band7.type": {
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "unit": "",
+      "default": 0
+    },
+    "eq.band7.freq": {
+      "min": 20,
+      "max": 20000,
+      "step": 1,
+      "unit": "Hz",
+      "default": 12500
+    },
+    "eq.band7.gain": {
+      "min": -32,
+      "max": 12,
+      "step": 0.1,
+      "unit": "dB",
+      "default": 0
+    },
+    "eq.band7.q": {
+      "min": 0.1,
+      "max": 12,
+      "step": 0.1,
+      "unit": "",
+      "default": 0.7
+    }
+  },
+  "recipes": [
+    "speechLevel",
+    "singDynamics",
+    "peakGuard",
+    "quietTail",
+    "keyboardGap",
+    "fanNoise",
+    "lowBoom",
+    "midForward",
+    "highEss",
+    "gentleGate",
+    "meeting",
+    "liveGuard"
+  ],
   "aliases": {
     "brightness": [
       "亮",
@@ -162,15 +684,21 @@
       "厚一点",
       "加一点厚度",
       "暖和点",
-      "冷",
-      "发冷",
       "薄",
       "单薄",
+      "太薄了",
+      "声音太薄了",
+      "别那么薄",
       "干",
       "干瘪",
-      "声音太薄了",
       "声音发干",
-      "太冷了"
+      "发干",
+      "冷",
+      "发冷",
+      "再冷一点",
+      "冷一点",
+      "别那么暖",
+      "太暖了"
     ],
     "lowEnd": [
       "低音",
@@ -191,6 +719,13 @@
       "低频少",
       "不够低",
       "把低音收一收",
+      "低频收一收",
+      "低音压一点",
+      "低频压一点",
+      "低音往回收",
+      "低频往回收",
+      "低音收一点",
+      "低频收一点",
       "别那么轰"
     ],
     "muddiness": [
@@ -238,7 +773,14 @@
       "不清楚",
       "人声太靠后",
       "细节不够",
-      "声音不实"
+      "声音不实",
+      "字不实",
+      "字头不实",
+      "人声太靠前",
+      "太突出",
+      "太顶",
+      "解析力过头",
+      "太扎耳朵"
     ],
     "sibilance": [
       "齿音",
@@ -293,6 +835,13 @@
       "环境声",
       "底噪大",
       "背景噪音",
+      "风扇声",
+      "空调底声",
+      "风扇底声",
+      "底声",
+      "风扇盖字",
+      "盖字",
+      "风扇盖住",
       "沙沙声",
       "噪声大",
       "底噪明显",
@@ -300,11 +849,18 @@
       "别降那么狠",
       "降噪弱一点",
       "让环境声进来",
+      "环境声多留",
+      "降噪稍微减弱",
+      "降噪再弱",
+      "降噪减弱",
       "降噪强一点",
       "把底噪压下去",
       "安静一点",
       "噪音小一点",
-      "降噪开大"
+      "降噪开大",
+      "降噪再强",
+      "降噪再加强",
+      "降噪加强"
     ],
     "compression": [
       "压缩",
@@ -321,11 +877,25 @@
       "再压一点",
       "压得更平",
       "动态再小一点",
+      "音量差太大",
+      "音量差太多",
+      "响度差太大",
+      "音量起伏太大",
+      "缩小音量差",
+      "响度拉近",
+      "音量拉齐",
+      "音量落差太大",
+      "响度落差太大",
+      "动态压稳",
       "压缩轻一点",
+      "压缩松一点",
+      "压缩稍微松",
+      "放松压缩",
       "别压那么狠",
       "动态大一点",
       "别压得太死",
-      "起伏多一点"
+      "起伏多一点",
+      "压得太死"
     ],
     "loudness": [
       "声音小",
@@ -348,7 +918,6 @@
       "再响一点",
       "声音大一点",
       "声音小一点",
-      "轻一点",
       "音量降一点",
       "别那么大声",
       "小声点",
@@ -373,6 +942,9 @@
       "弱声切掉",
       "门限高一点",
       "门松一点",
+      "门放松一点",
+      "放松噪声门",
+      "尾音被切掉",
       "别切那么狠",
       "保留气口",
       "门限低一点",

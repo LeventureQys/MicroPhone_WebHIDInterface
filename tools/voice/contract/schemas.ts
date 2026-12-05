@@ -6,12 +6,12 @@
  * 模型于是能吐出任意字段）。所以这里只用：
  *
  *   type / properties / required / additionalProperties / items / enum / const / oneOf
+ *   minimum / maximum / minItems / maxItems / minLength / maxLength
  *
- * 再补两个数值边界 `minimum` / `maximum`（band 号、centerHz）。**不用 `pattern`**，
- * 也不用 `type: array` 形式的可空写法之外的花样；每个 object 都写 `additionalProperties: false`。
+ * 每个 object 都写 `additionalProperties: false`。L1 以 status 分支约束字段和动作数。
  *
- * `ops` 的 8 种 `kind` 用**扁平 `oneOf`**（8 个并列分支，靠 `const` 判别的近似）：
- * tune / eq(band) / eq(centerHz) / toggle / set / scene / tone / undo。
+ * `ops` 用**扁平 `oneOf`**（9 个并列分支，靠 `const` 判别的近似）：
+ * tune / eq(band) / eq(centerHz) / toggle / set / scene / tone / recipe / undo。
  * 判别不严（`eq` 的两个分支只能靠 required 字段区分）是刻意的：GBNF 不支持 if/then，
  * 真正的校验在 `canonicalize.ts` 里做（非法 op 丢弃并记 `danger`）。
  *
@@ -19,7 +19,7 @@
  */
 
 import { SCENE_IDS, TONE_IDS } from './kb';
-import { PARAM_IDS, STRENGTH_IDS, TOGGLE_TARGETS, TUNE_TARGETS } from './targets';
+import { MAX_VOICE_OPS, MAX_VOICE_QUESTION, PARAM_IDS, RECIPES, STRENGTH_IDS, TOGGLE_TARGETS, TUNE_TARGETS } from './targets';
 
 export type JsonSchema = Readonly<Record<string, unknown>>;
 
@@ -50,7 +50,7 @@ function arrayOf(items: JsonSchema): JsonSchema {
   return { type: 'array', items };
 }
 
-/** 8 种 op 的扁平 oneOf（顺序即设计文档 §3.2 的列举顺序） */
+/** 两种 EQ 寻址方式各占一个分支。 */
 export function voiceOpVariants(): readonly JsonSchema[] {
   const direction = stringEnum(['more', 'less']);
   const strength = stringEnum(STRENGTH_IDS);
@@ -67,12 +67,12 @@ export function voiceOpVariants(): readonly JsonSchema[] {
     objectSchema(
       {
         kind: { const: 'eq' },
-        band: { type: 'number', minimum: 1, maximum: 7 },
+        band: { type: 'integer', minimum: 1, maximum: 7 },
         direction,
         strength,
         field: stringEnum(EQ_OP_FIELDS),
       },
-      ['kind', 'band', 'direction', 'field'],
+      ['kind', 'band', 'direction', 'strength', 'field'],
     ),
     objectSchema(
       {
@@ -82,7 +82,7 @@ export function voiceOpVariants(): readonly JsonSchema[] {
         strength,
         field: stringEnum(EQ_OP_FIELDS),
       },
-      ['kind', 'centerHz', 'direction', 'field'],
+      ['kind', 'centerHz', 'direction', 'strength', 'field'],
     ),
     objectSchema(
       {
@@ -94,7 +94,7 @@ export function voiceOpVariants(): readonly JsonSchema[] {
     ),
     objectSchema(
       {
-        kind: { const: 'set' },
+        kind: stringEnum(['set', 'offset']),
         param: stringEnum(PARAM_IDS),
         value: { type: 'number' },
       },
@@ -114,25 +114,33 @@ export function voiceOpVariants(): readonly JsonSchema[] {
       },
       ['kind', 'tone'],
     ),
+    objectSchema({ kind: { const: 'recipe' }, recipe: stringEnum([...RECIPES.keys()]) }, ['kind', 'recipe']),
     objectSchema({ kind: { const: 'undo' } }, ['kind']),
   ];
 }
 
 /** L1 `VoicePlan`（设计文档 §3.2 的字段表） */
 export function voicePlanSchema(): JsonSchema {
+  const version = { const: 1 };
+  const confidence = enumOf([0, 0.25, 0.5, 0.75, 1]);
+  const say = { type: 'string', maxLength: 30 };
+  const noOps = { type: 'array', items: {}, maxItems: 0 };
   return {
-    type: 'object',
-    additionalProperties: false,
-    required: ['v', 'status', 'ops', 'say', 'confidence'],
-    properties: {
-      v: { const: 1 },
-      status: stringEnum(['ok', 'clarify', 'unsupported']),
-      // `ops` 的 1..4 项上限不受 GBNF 约束（没有 minItems/maxItems），由 canonicalize 校验
-      ops: arrayOf({ oneOf: [...voiceOpVariants()] }),
-      question: { type: 'string' },
-      say: { type: 'string' },
-      confidence: enumOf([0, 0.25, 0.5, 0.75, 1]),
-    },
+    oneOf: [
+      objectSchema({
+        v: version, status: { const: 'ok' },
+        ops: { ...arrayOf({ oneOf: [...voiceOpVariants()] }), minItems: 1, maxItems: MAX_VOICE_OPS },
+        say, confidence,
+      }, ['v', 'status', 'ops', 'say', 'confidence']),
+      objectSchema({
+        v: version, status: { const: 'clarify' }, ops: noOps,
+        question: { type: 'string', minLength: 1, maxLength: MAX_VOICE_QUESTION },
+        say: { const: '' }, confidence,
+      }, ['v', 'status', 'ops', 'question', 'say', 'confidence']),
+      objectSchema({
+        v: version, status: { const: 'unsupported' }, ops: noOps, say, confidence,
+      }, ['v', 'status', 'ops', 'say', 'confidence']),
+    ],
   };
 }
 

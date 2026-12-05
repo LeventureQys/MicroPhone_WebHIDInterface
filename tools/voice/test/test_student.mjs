@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { STUDENT_GGUF } from '../eval/server.mjs';
 import { loadArtifacts, validatePlan } from '../datagen/templates.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -36,7 +37,7 @@ const REPO_ROOT = path.resolve(VOICE_DIR, '..', '..');
 
 export const DEFAULT_PORT = 8769;
 export const DEFAULT_LIMIT = 10;
-export const DEFAULT_GGUF = path.join(VOICE_DIR, 'models', 'student', 'Qwen3-1.7B-ft-Q4_K_M.gguf');
+export const DEFAULT_GGUF = STUDENT_GGUF;
 export const SERVER_EXE = path.join(VOICE_DIR, 'models', 'llama', 'llama-server.exe');
 export const HOLDOUT_PATH = path.join(VOICE_DIR, 'data', 'holdout.jsonl');
 export const SCHEMA_PATH = path.join(VOICE_DIR, 'schema', 'voice-plan.schema.json');

@@ -1,15 +1,8 @@
-"""SubStage 5.3：评测用的 `pipeline.py` 入口（**不改** `pipeline.py` / `llm.py`）。
-
-为什么需要这一层
-----------------
-`pipeline.py` 里写的是 `llm_module.PlanClient(base_url=...)`，提示词路径全用默认值，
-没有命令行开关能换 system 消息；而任务书的三档定义要求 `base` 档是"不带 few-shot（纯 system）"。
-本文件在 import 之后替换 `llm.PlanClient`（`pipeline` 在**调用时**取 `llm_module.PlanClient`，
-所以替换会生效），再原样调用 `pipeline.main()`：
+"""SubStage 5.3：调用 pipeline 的提示词选项并记录实际提示词摘要。
 
     python tools/voice/eval/prompt_shim.py --eval-prompt system --text "高音少" --sink dry --no-tts
 
-- `--eval-prompt fewshot`：与直接跑 `pipeline.py` **逐字节相同**（只加一行 stderr 自述）；
+- `--eval-prompt fewshot`：system 正文加示例；
 - `--eval-prompt system`：system 消息 = `prompts/system.zh.txt` 全文，不拼 few-shot。
 
 退出码与 `pipeline.py` 完全一致（本文件不新增任何退出码）。
@@ -20,10 +13,8 @@ stdout 仍只有一行 JSON（`pipeline.py` 的约定），自述走 stderr：
 
 from __future__ import annotations
 
-import hashlib
 import os
 import sys
-from pathlib import Path
 
 _VOICE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _VOICE_DIR not in sys.path:
@@ -73,14 +64,9 @@ def make_client_class(prompt_mode: str):
 
     class EvalPlanClient(llm_module.PlanClient):  # type: ignore[misc, valid-type]
         def __init__(self, *args, **kwargs):  # noqa: ANN002, ANN003 - 透传给父类
+            kwargs['prompt_mode'] = prompt_mode
             super().__init__(*args, **kwargs)
             self.prompt_mode = prompt_mode
-            if prompt_mode == 'system':
-                # 任务书三档定义：base 档"不带 few-shot（纯 system）"——不拼"参考示例"抬头
-                system_text = Path(self.system_prompt_path).read_text(encoding='utf-8')
-                self.fewshots = []
-                self.system_message = system_text
-                self.system_sha256 = hashlib.sha256(system_text.encode('utf-8')).hexdigest()
 
     return EvalPlanClient
 
@@ -93,8 +79,6 @@ def main(argv: list[str] | None = None) -> int:
         print(f'--eval-prompt 只能是 {"|".join(PROMPT_MODES)}，收到 {prompt_mode}', file=sys.stderr)
         return pipeline.EXIT_ARGS
 
-    llm_module.PlanClient = make_client_class(prompt_mode)
-    # pipeline.prepare_llm 里还会用 llm_module.LlmUnavailable，保持模块本身不变即可
     probe = make_client_class(prompt_mode)  # 只为打印自述，不发起请求
     try:
         described = probe(base_url='http://127.0.0.1:9')  # 端口不监听无所谓：构造不发请求
@@ -106,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as exc:  # noqa: BLE001 - 自述失败不该拦住评测
         print(f'[eval-shim] 提示词自述失败（不影响评测）：{exc}', file=sys.stderr)
 
-    return pipeline.main(rest)
+    return pipeline.main([*rest, '--prompt-mode', prompt_mode])
 
 
 if __name__ == '__main__':

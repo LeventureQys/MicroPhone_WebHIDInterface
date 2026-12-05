@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   IPC_DFU_CLOSE_BLOCKED,
+  IPC_STUDIO_VISIBILITY,
   IPC_GET_PLATFORM_INFO,
   IPC_REQUEST_HID_DEVICE,
   IPC_SET_DFU_ACTIVE,
@@ -14,6 +15,7 @@ import { DEFAULT_HID_WHITELIST, normalizeWhitelist } from '../shared/webhid-whit
 import { captureAndExit } from './screenshot';
 import { installWebHidHandlers } from './webhid';
 import { applyWindowMenu, createMainWindow } from './window';
+import { parseVoiceLaunch, VoiceAssistant } from './voice-assistant';
 
 // 本机沙箱环境下 Chromium 无法在默认 userData 上初始化（0xC0000005），
 // 开发态一律落到项目内 .userdata；打包产物默认交给用户机默认路径。
@@ -156,16 +158,30 @@ function readArg(name: string): string | undefined {
   return hit ? hit.slice(prefix.length) : undefined;
 }
 
-function focusExistingWindow(): void {
-  const [win] = BrowserWindow.getAllWindows();
-  if (!win) return;
-  if (win.isMinimized()) win.restore();
-  win.focus();
+let studio: BrowserWindow | null = null;
+let voice: VoiceAssistant | null = null;
+let quitting = false;
+let queuedVoice = parseVoiceLaunch(process.argv);
+
+app.on('second-instance', (_event, argv) => {
+  const launch = parseVoiceLaunch(argv);
+  if (!studio) {
+    queuedVoice = launch ?? queuedVoice;
+    return;
+  }
+  if (launch) voice?.show(launch);
+  else showStudio();
+});
+
+function showStudio(): void {
+  if (!studio) return;
+  if (studio.isMinimized()) studio.restore();
+  studio.show();
+  studio.focus();
 }
 
-app.on('second-instance', focusExistingWindow);
-
 app.whenReady().then(() => {
+  if (!hasLock) return;
   logLine('ready');
   applyWindowMenu();
 
@@ -201,12 +217,35 @@ app.whenReady().then(() => {
     return undefined;
   });
 
-  const win = createMainWindow({
-    width: Number(readArg('width') ?? 0) || undefined,
-    height: Number(readArg('height') ?? 0) || undefined,
-    additionalArguments: [platformInfoArg],
-  });
-  installDfuCloseGuard(win);
+  voice = new VoiceAssistant(() => studio, showStudio);
+  function createStudio(visible: boolean): BrowserWindow {
+    const win = createMainWindow({
+      width: Number(readArg('width') ?? 0) || undefined,
+      height: Number(readArg('height') ?? 0) || undefined,
+      additionalArguments: [platformInfoArg],
+      visible,
+    });
+    studio = win;
+    const publishVisibility = (): void => {
+      if (!win.isDestroyed()) win.webContents.send(IPC_STUDIO_VISIBILITY, win.isVisible() && !win.isMinimized());
+    };
+    win.webContents.on('did-finish-load', publishVisibility);
+    win.on('show', publishVisibility).on('hide', publishVisibility)
+      .on('minimize', publishVisibility).on('restore', publishVisibility);
+    installDfuCloseGuard(win);
+    win.on('close', (event) => {
+      if (quitting || dfuActive || !voice?.isOpen()) return;
+      event.preventDefault();
+      win.hide();
+    });
+    win.on('closed', () => { studio = null; });
+    return win;
+  }
+  const win = createStudio(queuedVoice === null);
+  if (queuedVoice) {
+    voice.show(queuedVoice);
+    queuedVoice = null;
+  }
   logLine(`window-created`);
 
   win.webContents.on('did-fail-load', (_event, code, description) => {
@@ -240,7 +279,7 @@ app.whenReady().then(() => {
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
-      installDfuCloseGuard(createMainWindow({ additionalArguments: [platformInfoArg] }));
+      createStudio(true);
     }
   });
 });
@@ -257,5 +296,7 @@ app.on('before-quit', (event) => {
     notifyDfuCloseBlocked();
     return;
   }
+  quitting = true;
+  voice?.stop();
   logLine('before-quit');
 });

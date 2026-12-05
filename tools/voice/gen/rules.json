@@ -1140,6 +1140,38 @@
           "value": 0
         }
       ]
+    },
+    "multiband": {
+      "on": [
+        {
+          "kind": "paramSet",
+          "id": "drc3.Enable",
+          "value": 1
+        }
+      ],
+      "off": [
+        {
+          "kind": "paramSet",
+          "id": "drc3.Enable",
+          "value": 0
+        }
+      ]
+    },
+    "signalMute": {
+      "on": [
+        {
+          "kind": "paramSet",
+          "id": "mic.sigMute",
+          "value": 1
+        }
+      ],
+      "off": [
+        {
+          "kind": "paramSet",
+          "id": "mic.sigMute",
+          "value": 0
+        }
+      ]
     }
   },
   "eqDeltas": {

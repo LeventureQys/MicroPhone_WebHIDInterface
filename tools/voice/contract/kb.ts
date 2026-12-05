@@ -69,6 +69,8 @@ export const TOGGLE_TARGET_IDS = [
   'rgbMode',
   'mute',
   'monitor',
+  'multiband',
+  'signalMute',
 ] as const;
 export type ToggleTarget = (typeof TOGGLE_TARGET_IDS)[number];
 
@@ -188,6 +190,8 @@ export const TOGGLE_RULES: Readonly<
   rgbMode: Object.freeze({ on: [paramSet('rgb.OnOff', 1)], off: [paramSet('rgb.OnOff', 0)] }),
   mute: Object.freeze({ on: [paramSet('mic.mute', 1)], off: [paramSet('mic.mute', 0)] }),
   monitor: Object.freeze({ on: [paramSet('hp.OnOff', 1)], off: [paramSet('hp.OnOff', 0)] }),
+  multiband: Object.freeze({ on: [paramSet('drc3.Enable', 1)], off: [paramSet('drc3.Enable', 0)] }),
+  signalMute: Object.freeze({ on: [paramSet('mic.sigMute', 1)], off: [paramSet('mic.sigMute', 0)] }),
 });
 
 // ---------------------------------------------------------------------------
@@ -279,8 +283,11 @@ const DIMENSION_SEEDS: readonly Omit<KbDimension, 'writable'>[] = [
     nameZh: '温暖度',
     aliases: ['暖', '温暖', '厚', '厚实', '圆润', '饱满', '醇厚', '有厚度', '声音发暖', '不够厚'],
     directionWord: {
-      more: ['再暖一点', '暖一些', '厚一点', '加一点厚度', '暖和点'],
-      less: ['冷', '发冷', '薄', '单薄', '干', '干瘪', '声音太薄了', '声音发干', '太冷了'],
+      more: ['再暖一点', '暖一些', '厚一点', '加一点厚度', '暖和点',
+        '薄', '单薄', '太薄了', '声音太薄了', '别那么薄', '干', '干瘪', '声音发干', '发干'],
+      // 三期（方向语义）：薄/单薄/干 是**缺陷描述**——用户说「别那么薄」是要加厚，不是要更薄。
+      // 所以它们从 less 移到 more 侧；less 只留真正的「想要更冷/更薄」。
+      less: ['冷', '发冷', '再冷一点', '冷一点', '别那么暖', '太暖了'],
     },
     rules: {
       // band3.gain +1.5/+3/+4.5；band7.gain −1/−2/−3
@@ -301,7 +308,8 @@ const DIMENSION_SEEDS: readonly Omit<KbDimension, 'writable'>[] = [
     aliases: ['低音', '低频', '重低音', '下潜', '轰', '发轰', '低频足', '低音多', '隆隆的', '低音轰隆'],
     directionWord: {
       more: ['再加点低音', '低音多一点', '低频再足一点', '轰鸣一点'],
-      less: ['低音少', '低频少', '不够低', '把低音收一收', '别那么轰'],
+      less: ['低音少', '低频少', '不够低', '把低音收一收', '低频收一收', '低音压一点', '低频压一点',
+        '低音往回收', '低频往回收', '低音收一点', '低频收一点', '别那么轰'],
     },
     rules: {
       // band3.gain +2/+4/+6
@@ -360,8 +368,11 @@ const DIMENSION_SEEDS: readonly Omit<KbDimension, 'writable'>[] = [
       '人声不够靠前',
     ],
     directionWord: {
-      more: ['再清楚一点', '清楚一点', '人声靠前', '多一点清晰度', '声音再实一点'],
-      less: ['发虚', '不清楚', '人声太靠后', '细节不够', '声音不实'],
+      more: ['再清楚一点', '清楚一点', '人声靠前', '多一点清晰度', '声音再实一点',
+        '发虚', '不清楚', '人声太靠后', '细节不够', '声音不实', '字不实', '字头不实'],
+      // 三期（方向语义）：发虚/不清楚/人声太靠后 都是「要更清楚」的抱怨，移到 more 侧；
+      // less 只留真正的「过量」（太靠前/太突出）。
+      less: ['人声太靠前', '太突出', '太顶', '解析力过头', '太扎耳朵'],
     },
     rules: {
       // band5.gain +1/+2/+3；band6.gain +1/+1.5/+2
@@ -460,13 +471,21 @@ const DIMENSION_SEEDS: readonly Omit<KbDimension, 'writable'>[] = [
       '环境声',
       '底噪大',
       '背景噪音',
+      '风扇声',
+      '空调底声',
+      // 三期：DEMO-2/3 的原话用词（风扇底声、风扇盖字）。业主实测这两句以前被判成降响度/提亮。
+      '风扇底声',
+      '底声',
+      '风扇盖字',
+      '盖字',
+      '风扇盖住',
       '沙沙声',
       '噪声大',
       '底噪明显',
     ],
     directionWord: {
-      more: ['底噪多一点', '别降那么狠', '降噪弱一点', '让环境声进来'],
-      less: ['降噪强一点', '把底噪压下去', '安静一点', '噪音小一点', '降噪开大'],
+      more: ['底噪多一点', '别降那么狠', '降噪弱一点', '让环境声进来', '环境声多留', '降噪稍微减弱', '降噪再弱', '降噪减弱'],
+      less: ['降噪强一点', '把底噪压下去', '安静一点', '噪音小一点', '降噪开大', '降噪再强', '降噪再加强', '降噪加强'],
     },
     rules: {
       // enc.Level −1/−2/−3（夹紧 0..3），到 0 时同时 enc.OnOff=0 → 见 CONDITIONAL_ACTIONS
@@ -491,8 +510,15 @@ const DIMENSION_SEEDS: readonly Omit<KbDimension, 'writable'>[] = [
       '没起伏',
     ],
     directionWord: {
-      more: ['压缩重一点', '再压一点', '压得更平', '动态再小一点'],
-      less: ['压缩轻一点', '别压那么狠', '动态大一点', '别压得太死', '起伏多一点'],
+      more: [
+        '压缩重一点', '再压一点', '压得更平', '动态再小一点',
+        '音量差太大', '音量差太多', '响度差太大', '音量起伏太大', '缩小音量差', '响度拉近', '音量拉齐',
+        '音量落差太大', '响度落差太大', '动态压稳',
+      ],
+      less: [
+        '压缩轻一点', '压缩松一点', '压缩稍微松', '放松压缩', '别压那么狠', '动态大一点', '别压得太死',
+        '起伏多一点', '太平', '被压扁了', '压得太死', '没起伏',
+      ],
     },
     rules: {
       // comp.Threshold −3/−6/−10 dB；comp.Rate +1/+2/+3
@@ -532,7 +558,7 @@ const DIMENSION_SEEDS: readonly Omit<KbDimension, 'writable'>[] = [
       // 抱怨"太响"是要往小调，所以落在 less 侧（emit 对非主方向先出条目，先命中）
       less: [
         '声音小一点',
-        '轻一点',
+        // 三期：去掉裸「轻一点」。它会把「风扇底声也轻一点」抢成降响度（DEMO-2 实测）。
         '音量降一点',
         '别那么大声',
         '小声点',
@@ -566,7 +592,7 @@ const DIMENSION_SEEDS: readonly Omit<KbDimension, 'writable'>[] = [
     ],
     directionWord: {
       more: ['门严一点', '切得狠一点', '弱声切掉', '门限高一点'],
-      less: ['门松一点', '别切那么狠', '保留气口', '门限低一点', '让我小声也能过'],
+      less: ['门松一点', '门放松一点', '放松噪声门', '尾音被切掉', '别切那么狠', '保留气口', '门限低一点', '让我小声也能过'],
     },
     rules: {
       // noisegate.threshold_db +3/+6/+9 dB（更严）
@@ -780,13 +806,21 @@ export const SWITCH_WORDS: Readonly<
     off: ['关掉压缩', '关压缩'],
   }),
   rgbMode: Object.freeze({
-    on: ['打开灯效', '开灯效', '把灯打开'],
-    off: ['关闭灯效', '关灯效', '把灯关掉'],
+    on: ['打开灯效', '开灯效', '把灯打开', '打开氛围灯'],
+    off: ['关闭灯效', '关灯效', '把灯关掉', '关掉氛围灯', '灯关了', '灯关掉'],
   }),
   mute: Object.freeze({
     // "麦克风"是用户最常用的说法（"关闭麦克风"原来只靠"闭麦"子串侥幸命中，3.2 实测「麦克风关掉」未命中）
     on: ['静音', '闭麦', '关麦', '别收音了', '关麦克风', '关闭麦克风', '把麦克风关掉', '麦克风关掉'],
     off: ['取消静音', '开麦', '解除静音'],
+  }),
+  multiband: Object.freeze({
+    on: ['打开三分频动态', '启用三段动态', '打开3分频动态', '启用3段动态'],
+    off: ['关闭三分频动态', '旁路三段动态', '关闭3分频动态', '旁路3段动态', '旁路三分频动态', '旁路3分频动态'],
+  }),
+  signalMute: Object.freeze({
+    on: ['开启电平信号静音', '打开电平静音', '打开电平信号静音'],
+    off: ['取消电平信号静音', '关闭电平静音', '关闭电平信号静音'],
   }),
   monitor: Object.freeze({
     on: ['打开监听', '开监听'],
@@ -882,7 +916,7 @@ export const TURN_CAPS: { readonly eqGainDb: number; readonly encLevel: number; 
 /** 档位词（进 `lexicons/zh.json` 的 `strengthWords`；缺省是 medium） */
 export const STRENGTH_WORDS: { readonly slight: readonly string[]; readonly strong: readonly string[] } =
   Object.freeze({
-    slight: Object.freeze(['一点', '稍微', '有点儿', '略微', '小一点']),
+    slight: Object.freeze(['一点', '稍微', '有点儿', '略微', '小一点', '轻轻', '微微', '少许', '一小下', '一丝', '一丁点', '1丁点']),
     strong: Object.freeze(['很', '特别', '非常', '太', '超']),
   });
 

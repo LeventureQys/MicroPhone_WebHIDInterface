@@ -30,7 +30,8 @@ import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
 import { planToCommand } from './contract/canonicalize';
-import { DEFAULT_CONFIRM_TTL_MS, issue, verify } from './contract/confirm';
+import { bandHasGain } from '../../src/renderer/src/eq/types';
+import { DEFAULT_CONFIRM_TTL_MS, digest, issue, verify } from './contract/confirm';
 import { compare, currentValueOf } from './contract/readback';
 import { DEFAULT_UNDO_DEPTH, UndoStack, snapshotEntry } from './contract/undo';
 import { DEFAULT_VDEVICE_URL, createSink } from './sinks/index.mjs';
@@ -39,6 +40,7 @@ import { DEFAULT_TURN_LOG_DIR, appendTurn } from './turnlog.mjs';
 const HOST = '127.0.0.1';
 const DEFAULT_PORT = 8767;
 const BODY_LIMIT = 64 * 1024;
+const REPLAY_LIMIT = 256;
 const TAG = '[executor]';
 
 /** 设计文档 §3.7 第 3 条：本次会话静音过之后，后续每轮播报都要提醒（失聪保护） */
@@ -123,7 +125,6 @@ function collectBody(req) {
       size += chunk.length;
       if (size > BODY_LIMIT) {
         reject(new HttpFailure(400, 'E_PLAN_INVALID', '请求体超过 64 KB'));
-        req.destroy();
         return;
       }
       chunks.push(chunk);
@@ -142,14 +143,18 @@ function parseJsonText(text) {
 }
 
 async function readPlanBody(req) {
-  const contentType = String(req.headers['content-type'] ?? '');
-  if (!contentType.toLowerCase().includes('application/json')) {
-    throw new HttpFailure(400, 'E_PLAN_INVALID', 'Content-Type 必须是 application/json');
-  }
+  requireJson(req);
   const buffer = await collectBody(req);
   const text = buffer.toString('utf8').trim();
   if (text === '') throw new HttpFailure(400, 'E_PLAN_INVALID', '请求体为空');
   return parseJsonText(text);
+}
+
+function requireJson(req) {
+  const [mediaType] = String(req.headers['content-type'] ?? '').split(';');
+  if (mediaType.trim().toLowerCase() !== 'application/json') {
+    throw new HttpFailure(400, 'E_PLAN_INVALID', 'Content-Type 必须是 application/json');
+  }
 }
 
 /**
@@ -160,7 +165,12 @@ async function readOptionalBody(req) {
   const buffer = await collectBody(req);
   const text = buffer.toString('utf8').trim();
   if (text === '') return null;
-  return parseJsonText(text);
+  requireJson(req);
+  const parsed = parseJsonText(text);
+  if (!parsed || typeof parsed !== 'object' || Object.keys(parsed).length > 0 || Array.isArray(parsed)) {
+    throw new HttpFailure(400, 'E_PLAN_INVALID', '撤销请求体必须为空对象');
+  }
+  return parsed;
 }
 
 function failureFrom(error) {
@@ -206,9 +216,22 @@ function createExecutor(options) {
   const undo = new UndoStack(options.undoDepth ?? DEFAULT_UNDO_DEPTH);
   /** token → 待确认记录（只在进程内；重启即失效，见 4.2 §8） */
   const pending = new Map();
+  const completed = new Map();
+  let operations = Promise.resolve();
   let turnSeq = 0;
   /** 本次会话是否执行过 `mic.mute=1`（设计文档 §3.7 第 3 条） */
   let muteLatched = false;
+  let lastTarget;
+
+  async function readState() {
+    const state = await sink.readState();
+    if (state.target !== lastTarget) {
+      undo.clear();
+      muteLatched = false;
+      lastTarget = state.target;
+    }
+    return state;
+  }
 
   const nextTurn = () => {
     turnSeq += 1;
@@ -252,20 +275,102 @@ function createExecutor(options) {
     }
   }
 
-  const compute = async (plan, utterance) => {
-    const state = await sink.readState();
+  const compute = async (plan, utterance, confirmed = false) => {
+    const state = await readState();
+    if (plan?.studioTarget && plan.studioTarget !== state.target) {
+      throw new HttpFailure(409, 'E_STUDIO_TARGET_CHANGED', 'MIC STUDIO 连接已切换，请重说一次');
+    }
+    if (Object.entries(plan?.stateBasis ?? {}).some(([key, value]) => state.params[key] !== value)) {
+      throw new HttpFailure(409, 'E_STATE_CHANGED', '参数在调音期间已变化，请重说一次');
+    }
     const turn = nextTurn();
-    const result = planToCommand(plan, state, { turnId: turn, utterance });
+    const result = planToCommand(plan, state, { turnId: turn, utterance, confirmed });
     return { result, turn, state };
   };
 
-  /** 把前值写回去（回读不一致时的回滚，以及 `/undo` 失败时的还原） */
-  async function restore(writes, bandWrites) {
+  async function writeVerified(cmd, previous, mismatchPrefix, target, basis) {
+    const verifyWrites = (expected, state) => compare([...expected.writes, ...expected.bandWrites], state);
+    let after;
+    let failure;
     try {
-      await sink.write({ writes, bandWrites });
+      after = (await sink.write(cmd, target, basis)) ?? await readState();
+      const mismatch = verifyWrites(cmd, after);
+      if (mismatch.length === 0) return after;
+      failure = new HttpFailure(409, 'E_READBACK_MISMATCH', mismatchMessage(mismatchPrefix, mismatch), {
+        mismatch, readback: after,
+      });
     } catch (error) {
-      throw new HttpFailure(500, 'E_ROLLBACK_FAILED', `回滚失败：${error?.message ?? error}`);
+      if (error.code === 'E_STATE_CHANGED') throw new HttpFailure(409, error.code, error.message);
+      failure = error;
     }
+
+    // 写请求异常也可能已经部分落地，先比对前值，再决定是否补偿写入。
+    try {
+      const current = after ?? await readState().catch(() => null);
+      if (target && current?.target !== target) {
+        throw new Error('MIC STUDIO 连接已切换');
+      }
+      if (target || after || !current || verifyWrites(previous, current).length > 0) {
+        const restored = (await sink.write({ writes: previous.writes, bandWrites: previous.bandWrites }, target))
+          ?? await readState();
+        const remaining = verifyWrites(previous, restored);
+        if (remaining.length > 0) throw new Error(mismatchMessage('回滚回读不一致', remaining));
+      }
+    } catch (error) {
+      throw new HttpFailure(500, 'E_ROLLBACK_FAILED', `无法验证回滚：${error?.message ?? error}`);
+    }
+    if (failure.code === 'E_READBACK_MISMATCH') failure.detail.rolledBack = true;
+    throw failure;
+  }
+
+  function changeSummary(previous, after) {
+    if (!after.target) return {};
+    const entries = [
+      ...previous.writes.map(({ param, value }) => ({ id: param, before: value })),
+      ...previous.bandWrites.map(({ band, field, value }) => ({ id: `eq.band${band}.${field}`, before: value })),
+    ];
+    const changes = entries.map((entry) => ({ ...entry, after: currentValueOf(entry.id, after) }))
+      .filter((entry) => entry.before !== entry.after);
+    return { changes };
+  }
+
+  function serialize(task) {
+    const result = operations.then(task);
+    operations = result.catch(() => {});
+    return result;
+  }
+
+  function respondToMutation(req, res, payload, action) {
+    const key = req.headers['idempotency-key'];
+    if (key !== undefined && !/^[0-9a-f]{32}$/i.test(key)) {
+      throw new HttpFailure(400, 'E_PLAN_INVALID', 'Idempotency-Key 必须是 32 位十六进制字符串');
+    }
+    return serialize(async () => {
+      const fingerprint = key && digest({ route: req.url, payload });
+      const prior = key && completed.get(key);
+      if (prior && prior.fingerprint !== fingerprint) {
+        throw new HttpFailure(409, 'E_REQUEST_CONFLICT', '重试标识对应的请求内容有变化');
+      }
+      if (prior?.error) throw prior.error;
+      if (prior) {
+        sendJson(res, 200, prior.response);
+        return;
+      }
+      const remember = (result) => {
+        if (!key) return;
+        completed.set(key, { fingerprint, ...result });
+        if (completed.size > REPLAY_LIMIT) completed.delete(completed.keys().next().value);
+      };
+      let response;
+      try {
+        response = await action(payload);
+      } catch (error) {
+        if (error.code === 'E_ROLLBACK_FAILED') remember({ error });
+        throw error;
+      }
+      remember({ response });
+      sendJson(res, 200, response);
+    });
   }
 
   const routes = {
@@ -273,163 +378,167 @@ function createExecutor(options) {
       sendJson(res, 200, { ok: true, sink: sink.name, turn: lastTurn(), undoDepth: undo.depth() });
     },
     'GET /state': async (req, res) => {
-      const state = await sink.readState();
-      sendJson(res, 200, { ok: true, params: state.params, bands: state.bands });
+      const { params, bands, channel, target } = await serialize(readState);
+      sendJson(res, 200, { ok: true, params, bands, channel, target });
     },
     'POST /plan': async (req, res) => {
       const plan = await readPlanBody(req);
       const utterance = typeof plan?.utterance === 'string' ? plan.utterance : undefined;
-      const { result, turn } = await compute(plan, utterance);
+      const { result, turn } = await serialize(() => compute(plan, utterance));
       sendJson(res, 200, { ok: true, command: toCommand(result, turn, 'dry-run') });
     },
-    'POST /apply': async (req, res) => {
-      const startedAt = Date.now();
-      const plan = await readPlanBody(req);
-      const utterance = typeof plan?.utterance === 'string' ? plan.utterance : undefined;
-      const { result, turn, state } = await compute(plan, utterance);
-
-      if (result.undo) {
-        // 4.1 §10 第 4 条：`/apply` 收到 undo 动作必须报错，不许静默零写入；撤销走 `POST /undo`
-        sendJson(res, 501, {
-          ok: false,
-          error: { code: 'E_NOT_IMPLEMENTED', message: '撤销请用 POST /undo（/apply 不接受 undo 动作）' },
-        });
-        return;
-      }
-      if (result.tier === 'excluded') {
-        const failure = new HttpFailure(409, 'E_ALL_EXCLUDED', '这些参数不支持语音调整');
-        failure.detail = { command: toCommand(result, turn, 'rejected') };
-        throw failure;
-      }
-
-      // 带了 token 就先验证（不管这一轮最终是不是 confirm 层）：token 是"我确认过"的凭证，
-      // 已经用过的凭证不能被静默接受。用过的 token 在 ok 之后立刻从 pending 里删掉，
-      // 于是"同一 token 第二次使用"落到 `missing` → 409（§5 的第三行）。
-      let confirmedToken = null;
-      const provided = typeof plan?.confirmToken === 'string' ? plan.confirmToken.trim() : '';
-      if (provided !== '') {
-        const record = pending.get(provided) ?? null;
-        const verdict = verify(record, provided, plan);
-        if (verdict !== 'ok') {
-          if (verdict === 'expired') pending.delete(provided);
-          throw confirmFailure(verdict);
-        }
-        pending.delete(provided);
-        confirmedToken = provided;
-      } else if (result.tier === 'confirm') {
-        // 第一次：整轮不写，只签发 token（§4.5 第 3 步）
-        purgeExpired(pending);
-        const record = issue(turn, plan, options.confirmTtlMs ?? DEFAULT_CONFIRM_TTL_MS);
-        pending.set(record.token, record);
-        sendJson(res, 200, {
-          ok: true,
-          command: toCommand(result, turn, 'needs_confirm', { confirmToken: record.token }),
-          readback: state,
-          mismatch: [],
-        });
-        return;
-      }
-
-      const cmd = { writes: result.writes, bandWrites: result.bandWrites };
-      const entry = snapshotEntry(
-        { ...cmd, scene: result.scene, tone: result.tone },
-        (paramId) => currentValueOf(paramId, state),
-        turn,
-      );
-      undo.push(entry);
-      try {
-        await sink.write(cmd);
-      } catch (error) {
-        // 没落地：这条快照没有对应的状态变化，弹掉，避免以后"撤销成功但什么都没变"
-        undo.pop();
-        throw error;
-      }
-
-      const after = await sink.readState();
-      const mismatch = compare([...result.writes, ...result.bandWrites], after);
-      if (mismatch.length > 0) {
-        await restore(entry.writes, entry.bandWrites);
-        undo.pop();
-        const failure = new HttpFailure(409, 'E_READBACK_MISMATCH', mismatchMessage('设备回读与写入不一致', mismatch));
-        failure.detail = { mismatch, readback: after, rolledBack: true };
-        throw failure;
-      }
-
-      // 先出话术再记闩锁：§3.7 第 3 条说的是"后续 turn"追加提示，
-      // 静音那一轮自己已经有规则表覆盖的话术，不该再叠一层
-      const command = toCommand(result, turn, 'applied', { undoTurn: turn });
-      updateMuteLatch(cmd);
-      writeTurnLog({
-        turn,
-        apply_ms: Date.now() - startedAt,
-        text: typeof plan?.text === 'string' ? plan.text : utterance ?? null,
-        norm_text: typeof plan?.text === 'string' ? plan.text : utterance ?? null,
-        plan,
-        command,
-        readback_ok: true,
-        mismatch: [],
-        sink: sink.name,
-        mem_mb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
-        confirmed: confirmedToken !== null,
-      });
-      sendJson(res, 200, { ok: true, command, readback: after, mismatch: [] });
-    },
-    'POST /undo': async (req, res) => {
-      await readOptionalBody(req);
-      const entry = undo.peek();
-      if (!entry) throw new HttpFailure(409, 'E_UNDO_EMPTY', '没有可以撤销的操作');
-      // 撤销本身也消耗一个自增号（§4.5 的 turn 编号规则）
-      const turn = nextTurn();
-      const before = await sink.readState();
-      const cmd = { writes: entry.writes, bandWrites: entry.bandWrites };
-      // 失败（sink 不可用）时直接抛出：栈顶没弹出，可以重试（§5 第一行）
-      await sink.write(cmd);
-      const after = await sink.readState();
-      const mismatch = compare([...entry.writes, ...entry.bandWrites], after);
-      if (mismatch.length > 0) {
-        await restore(
-          entry.writes.map((write) => ({ param: write.param, value: currentValueOf(write.param, before) })),
-          entry.bandWrites.map((write) => ({
-            band: write.band,
-            field: write.field,
-            value: currentValueOf(`eq.band${write.band}.${write.field}`, before),
-          })),
-        );
-        const failure = new HttpFailure(
-          409,
-          'E_READBACK_MISMATCH',
-          mismatchMessage('设备回读与撤销前值不一致', mismatch),
-        );
-        failure.detail = { mismatch, readback: after, rolledBack: true };
-        throw failure;
-      }
-
-      undo.pop();
-      updateMuteLatch(cmd);
-      let say = UNDO_SAY;
-      const restoredMute = cmd.writes.some(
-        (write) => MUTE_PARAMS.includes(write.param) && write.value === 0,
-      );
-      if (restoredMute) say += MUTE_RESTORED_SAY;
-      const command = {
-        v: 1,
-        turn,
-        status: 'applied',
-        writes: entry.writes,
-        bandWrites: entry.bandWrites,
-        scene: entry.scene,
-        tone: entry.tone,
-        say: withMuteGuard(say),
-        undoTurn: undo.peek()?.turn ?? null,
-        danger: [],
-        confirmToken: null,
-        preview: [`撤销 ${entry.turn}`],
-      };
-      sendJson(res, 200, { ok: true, command, readback: after, mismatch: [] });
-    },
+    'POST /apply': async (req, res) => respondToMutation(req, res, await readPlanBody(req), apply),
+    'POST /undo': async (req, res) => respondToMutation(req, res, await readOptionalBody(req), undoLast),
   };
 
+  async function apply(plan) {
+    const startedAt = Date.now();
+    const utterance = typeof plan?.utterance === 'string' ? plan.utterance : undefined;
+    const provided = typeof plan?.confirmToken === 'string' ? plan.confirmToken.trim() : '';
+    const confirmed = provided ? pending.get(provided) : null;
+    if (provided !== '') {
+      const record = confirmed ?? null;
+      const verdict = verify(record, provided, plan);
+      if (verdict !== 'ok') {
+        if (verdict === 'expired') pending.delete(provided);
+        throw confirmFailure(verdict);
+      }
+    }
+    const { result, turn, state } = await compute(plan, utterance, provided !== '');
+    if (confirmed && confirmed.target !== state.target) {
+      pending.delete(provided);
+      throw confirmFailure('mismatch');
+    }
+    if (result.undo) {
+      throw new HttpFailure(501, 'E_NOT_IMPLEMENTED', '撤销请用 POST /undo（/apply 不接受 undo 动作）');
+    }
+    if (result.tier === 'excluded') {
+      throw new HttpFailure(409, 'E_ALL_EXCLUDED', result.rejectionMessage ?? '这些参数不支持语音调整', {
+        command: toCommand(result, turn, 'rejected'),
+      });
+    }
+    if (!provided && result.tier === 'confirm') {
+      // 第一次：整轮不写，只签发 token（§4.5 第 3 步）
+      purgeExpired(pending);
+      const record = issue(turn, plan, options.confirmTtlMs ?? DEFAULT_CONFIRM_TTL_MS);
+      pending.set(record.token, { ...record, target: state.target });
+      const controls = { 'mic.mute': '麦克风静音', 'mic.sigMute': '电平信号静音', 'hp.OnOff': '监听' };
+      const actions = result.writes.filter(({ param }) => param in controls)
+        .map(({ param, value }) => `${value ? '开启' : '关闭'}${controls[param]}`);
+      const warning = result.writes.some(({ param, value }) => param === 'mic.mute' && value === 1)
+        ? '。静音后我可能听不到你' : '';
+      const others = result.danger.some(({ reason }) => reason === 'confirm-required')
+        ? '，并执行本轮其余调整' : '';
+      const say = `要${actions.join('、')}${others}吗？请说确认或取消${warning}`;
+      return {
+        ok: true,
+        command: toCommand(result, turn, 'needs_confirm', { confirmToken: record.token, say }),
+        readback: state,
+        mismatch: [],
+      };
+    }
+
+    const bandWrites = result.bandWrites;
+    if (state.target) {
+      // MIC STUDIO 的高低通会同步将该段增益归零，回读和撤销都要覆盖这个副作用。
+      const bands = new Set(bandWrites.map(({ band }) => band));
+      for (const band of bands) {
+        const type = bandWrites.find((write) => write.band === band && write.field === 'type')?.value
+          ?? state.params[`eq.band${band}.type`];
+        if (bandHasGain(type)) continue;
+        const gain = bandWrites.findIndex((write) => write.band === band && write.field === 'gain');
+        const update = { band, field: 'gain', value: 0 };
+        if (gain < 0) bandWrites.push(update);
+        else bandWrites[gain] = update;
+      }
+    }
+    const cmd = { writes: result.writes, bandWrites };
+    if (cmd.writes.length === 0 && cmd.bandWrites.length === 0) {
+      if (provided) pending.delete(provided);
+      const ungrounded = result.danger.some(({ reason }) => reason === 'ungrounded-number');
+      const rejected = plan.status !== 'ok' || ungrounded;
+      const say = ungrounded ? '请重新说一下要设置的数值' :
+        plan.status === 'clarify' ? plan.question : rejected ? result.say : '设置已是目标值';
+      return { ok: true, command: toCommand(result, turn, rejected ? 'rejected' : 'applied', { say }),
+        readback: state, mismatch: [] };
+    }
+    const entry = snapshotEntry(
+      { ...cmd, scene: result.scene, tone: result.tone },
+      (paramId) => currentValueOf(paramId, state),
+      turn,
+    );
+    let after;
+    try {
+      after = await writeVerified(cmd, entry, '设备回读与写入不一致', state.target, state.params);
+    } catch (error) {
+      if (provided && (failureFrom(error).status < 500 || error.code === 'E_ROLLBACK_FAILED')) {
+        pending.delete(provided);
+      }
+      throw error;
+    }
+    if (provided) pending.delete(provided);
+    undo.push(entry);
+
+    // 先出话术再记闩锁：§3.7 第 3 条说的是"后续 turn"追加提示，
+    // 静音那一轮自己已经有规则表覆盖的话术，不该再叠一层
+    const command = toCommand(result, turn, 'applied', { undoTurn: turn });
+    updateMuteLatch(cmd);
+    writeTurnLog({
+      turn,
+      apply_ms: Date.now() - startedAt,
+      text: typeof plan?.text === 'string' ? plan.text : utterance ?? null,
+      norm_text: typeof plan?.text === 'string' ? plan.text : utterance ?? null,
+      plan,
+      command,
+      readback_ok: true,
+      mismatch: [],
+      sink: sink.name,
+      mem_mb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
+      confirmed: provided !== '',
+    });
+    return { ok: true, command, readback: after, mismatch: [], ...changeSummary(entry, after) };
+  }
+
+  async function undoLast() {
+    if (!undo.peek()) throw new HttpFailure(409, 'E_UNDO_EMPTY', '没有可以撤销的操作');
+    const before = await readState();
+    const entry = undo.peek();
+    if (!entry) throw new HttpFailure(409, 'E_UNDO_EMPTY', '没有可以撤销的操作');
+    // 撤销本身也消耗一个自增号（§4.5 的 turn 编号规则）
+    const turn = nextTurn();
+    const cmd = { writes: entry.writes, bandWrites: entry.bandWrites };
+    const previous = snapshotEntry(cmd, (paramId) => currentValueOf(paramId, before), turn);
+    const after = await writeVerified(cmd, previous, '设备回读与撤销前值不一致', before.target, before.params);
+
+    undo.pop();
+    updateMuteLatch(cmd);
+    let say = UNDO_SAY;
+    const restoredMute = cmd.writes.some(
+      (write) => MUTE_PARAMS.includes(write.param) && write.value === 0,
+    );
+    if (restoredMute) say += MUTE_RESTORED_SAY;
+    const command = {
+      v: 1,
+      turn,
+      status: 'applied',
+      writes: entry.writes,
+      bandWrites: entry.bandWrites,
+      scene: entry.scene,
+      tone: entry.tone,
+      say: withMuteGuard(say),
+      undoTurn: undo.peek()?.turn ?? null,
+      danger: [],
+      confirmToken: null,
+      preview: [`撤销 ${entry.turn}`],
+    };
+    return { ok: true, command, readback: after, mismatch: [], ...changeSummary(previous, after) };
+  }
+
   async function handle(req, res) {
+    if (options.token && req.headers.authorization !== `Bearer ${options.token}`) {
+      sendJson(res, 401, { ok: false, error: { code: 'E_AUTH', message: '执行器会话无效' } });
+      return;
+    }
     const url = new URL(req.url ?? '/', `http://${HOST}:${options.port ?? DEFAULT_PORT}`);
     const key = `${req.method} ${url.pathname}`;
     const route = routes[key];

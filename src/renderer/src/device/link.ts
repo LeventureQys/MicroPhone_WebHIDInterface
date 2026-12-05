@@ -12,7 +12,6 @@ import { TIMING, defaultClock, defaultTimers, type Clock, type Timers } from './
 import { EQ_BAND_COUNT, eqBandAddr, findRegister } from './registers';
 import type {
   DeviceSnapshot,
-  DeviceBoundTransport,
   LevelFrame,
   ParamEcho,
   ParamReadResult,
@@ -61,7 +60,7 @@ export interface LinkState {
  */
 export interface LinkAudioState {
   readonly label: string | null;
-  readonly source: 'audio' | 'device' | 'retrying';
+  readonly source: 'audio' | 'device' | 'retrying' | 'unstable';
   /** 是否按提示词命中同一台声卡；false 表示退回系统默认输入 */
   readonly matched?: boolean;
   readonly error?: AudioMeterErrorKind;
@@ -225,6 +224,9 @@ export class DeviceLink extends EventTarget {
   private _audioAgain = false;
   /** 连续打开失败次数（退避用）；成功或重新 attach 归零 */
   private _audioAttempts = 0;
+  private _meterVisible = true;
+  private _audioOpenedAt: number | null = null;
+  private _shortAudioLosses = 0;
   /** 权限被拒是硬失败：不再空转重试，等设备重新连接 / 音频设备表变化 */
   private _audioParked = false;
   /** 断开 / 换设备时递增：晚到的打开结果不能再接到新链路上 */
@@ -383,7 +385,7 @@ export class DeviceLink extends EventTarget {
    * 当前活动的设备通道；mock 或未连接时返回 null。
    * 4.2 的 DFU 会话用它直接收发报告（`device` / `reportIds` / `onInputBytes`）。
    */
-  transport(): DeviceBoundTransport | null {
+  transport(): WebHidTransport | null {
     const transport = this._transport;
     return transport instanceof WebHidTransport ? transport : null;
   }
@@ -663,7 +665,19 @@ export class DeviceLink extends EventTarget {
    * 一直躺底，用户看到的是"重插后监听失效"（2026-11-14 反馈）。所以只要设备还在系统里
    * （HID 句柄活着），就进入 `retrying` 并按退避重开；只有权限被拒或设备真的不在了才退回。
    */
+  setMeterVisible(visible: boolean): void {
+    if (visible === this._meterVisible) return;
+    this._meterVisible = visible;
+    if (!visible) {
+      this._stopAudioLevels();
+      if (this._transport instanceof WebHidTransport) this._transport.setLevelPolling(false);
+    } else if (this._state.status === 'ready') {
+      void this._startAudioLevels({ strict: this._state.mode === 'native' });
+    }
+  }
+
   private async _startAudioLevels(options: { readonly strict?: boolean } = {}): Promise<void> {
+    if (!this._meterVisible) return;
     const meter = this._audioLevels;
     if (meter === undefined) return;
     const transport = this._transport;
@@ -687,6 +701,7 @@ export class DeviceLink extends EventTarget {
         return;
       }
       this._audioInputId = info.id;
+      this._audioOpenedAt = this._clock.now();
       this._audioAttempts = 0;
       this._audioParked = false;
       this._channel.useLevelSource(meter);
@@ -723,6 +738,7 @@ export class DeviceLink extends EventTarget {
       this._patch({ audio: { label: null, source: 'retrying', matched: false, error: kind } });
       const delay = this._audioBackoff();
       this._log(`音频输入打开失败（${kind}），设备还在系统里，${delay} ms 后重开`);
+      this._cancelAudioTimer();
       this._scheduleAudio(delay);
       return;
     }
@@ -741,6 +757,8 @@ export class DeviceLink extends EventTarget {
     if (this._audioLevels === undefined) return;
     // 晚到的异步打开结果不能接到新链路上；定时器与退避状态一并归零
     this._audioGeneration += 1;
+    this._shortAudioLosses = 0;
+    this._audioOpenedAt = null;
     this._cancelAudioTimer();
     this._audioAttempts = 0;
     this._audioParked = false;
@@ -754,19 +772,37 @@ export class DeviceLink extends EventTarget {
   /** 音频采集断了（track ended / AudioContext 关闭）：设备还在就重开 */
   private _onAudioLost(): void {
     if (this._audioLevels === undefined || this._state.status !== 'ready') return;
-    if (this._audioBusy) return; // 正在开了：打开结果会落定状态，别再排一次
+    if (this._audioBusy || !this._meterVisible || this._audioParked) return;
+    const wasStable = this._audioOpenedAt !== null && this._clock.now() - this._audioOpenedAt >= 60_000;
+    this._shortAudioLosses = wasStable ? 1 : this._shortAudioLosses + 1;
+    this._audioOpenedAt = null;
     this._audioInputId = null;
     this._audioAttempts = 0;
+    if (this._shortAudioLosses >= 3) {
+      this._audioParked = true;
+      this._cancelAudioTimer();
+      this._channel.useLevelSource(null);
+      this._patch({ audio: { label: null, source: 'unstable', matched: false } });
+      this._log('音频采集连续断流，暂停打开电平输入，等待端点变化或重新显示工作台');
+      return;
+    }
     if (this._state.audio?.source === 'audio') {
       this._patch({ audio: { label: null, source: 'retrying', matched: false } });
     }
     this._log('音频输入被系统断开，检查设备是否还在并重开');
     // 留一点时间给系统收拾端点：拔插瞬间立刻重开常是"开起来又立刻结束"
-    this._scheduleAudio(this._audioRetryMs);
+    this._cancelAudioTimer();
+    this._scheduleAudio(this._audioRetryMs * this._shortAudioLosses);
   }
 
   /** 音频设备表变化（拔插 / 驱动重载）：合并连发事件后立刻查一次 */
   private _onAudioDevicesChanged(): void {
+    if (!this._meterVisible) return;
+    if (this._state.audio?.source === 'unstable') {
+      this._shortAudioLosses = 0;
+      this._audioParked = false;
+      this._patch({ audio: { label: null, source: 'retrying', matched: false } });
+    }
     if (this._audioLevels === undefined || this._state.status !== 'ready' || this._audioParked) return;
     this._audioAttempts = 0;
     this._scheduleAudio(AUDIO_DEVICE_SETTLE_MS);
@@ -784,6 +820,10 @@ export class DeviceLink extends EventTarget {
     if (meter === undefined || this._audioBusy) return;
     const audio = this._state.audio;
     const healthy = meter.healthy === undefined ? audio?.source === 'audio' : meter.healthy();
+    if (audio?.source === 'audio' && !healthy) {
+      this._onAudioLost();
+      return;
+    }
     if (healthy && audio?.source === 'audio') {
       if (audio.matched === true) return;
       // 采的是系统默认输入：设备的端点回来就换过去（以设备驱动监听为准）
@@ -843,7 +883,7 @@ export class DeviceLink extends EventTarget {
 
   /** 排下一次自检；已有更早的排程时保留它（重试不能被 2 s 的周期拖住） */
   private _scheduleAudio(delayMs: number = this._audioWatchMs): void {
-    if (this._audioLevels === undefined || this._audioParked) return;
+    if (!this._meterVisible || this._audioLevels === undefined || this._audioParked) return;
     if (this._state.status !== 'ready' || this._transport === null) return;
     const delay = Math.max(0, delayMs);
     const due = this._clock.now() + delay;
@@ -876,7 +916,7 @@ export class DeviceLink extends EventTarget {
       // 自愈循环不允许把链路带走：记一笔，下一拍再来
       this._log(`音频输入检查失败：${error instanceof Error ? error.message : String(error)}`);
     } finally {
-      if (this._state.status === 'ready' && !this._audioParked) this._scheduleAudio();
+      if (this._state.status === 'ready' && !this._audioParked && this._audioTimer === null) this._scheduleAudio();
     }
   }
 
@@ -1002,6 +1042,7 @@ export class DeviceLink extends EventTarget {
     const transport = this._createTransport
       ? this._createTransport(handle)
       : new WebHidTransport({ device: handle, reportIds: reportIdsFromConfig() });
+    if (!this._meterVisible && transport instanceof WebHidTransport) transport.setLevelPolling(false);
     this._transport = transport;
     this._listen(transport);
     this._channel.use(transport);

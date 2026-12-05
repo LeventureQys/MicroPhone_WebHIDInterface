@@ -256,8 +256,11 @@ export function kbKeyOfOp(op) {
         : `eq:band${op.band}.${op.field}:${op.strength}`;
     case 'toggle':
       return `switch:${op.target}:${op.on ? 'on' : 'off'}`;
+    case 'offset':
     case 'set':
-      return `set:${op.param}:null`;
+      return `${op.kind}:${op.param}:null`;
+    case 'recipe':
+      return `recipe:${op.recipe}:null`;
     case 'scene':
       return `scene:${op.scene}:null`;
     case 'tone':
@@ -280,8 +283,11 @@ export function opSignature(op) {
         : `eq|band:${op.band}|${op.field}|${op.direction}|${op.strength}`;
     case 'toggle':
       return `toggle|${op.target}|${op.on ? 'on' : 'off'}`;
+    case 'offset':
     case 'set':
-      return `set|${op.param}|${op.value}`;
+      return `${op.kind}|${op.param}|${op.value}`;
+    case 'recipe':
+      return `recipe|${op.recipe}`;
     case 'scene':
       return `scene|${op.scene}`;
     case 'tone':
@@ -304,7 +310,7 @@ const DIRECTION_SET = new Set(['more', 'less']);
 const EQ_FIELDS = new Set(['gain', 'q', 'freq']);
 const CONFIDENCES = new Set([0, 0.25, 0.5, 0.75, 1]);
 const SAY_MAX = 30;
-const OP_KINDS = new Set(['tune', 'eq', 'toggle', 'set', 'scene', 'tone', 'undo']);
+const OP_KINDS = new Set(['tune', 'eq', 'toggle', 'set', 'offset', 'scene', 'tone', 'recipe', 'undo']);
 
 /**
  * @returns {{ok: boolean, errors: string[]}}
@@ -375,9 +381,11 @@ export function validatePlan(plan, art, { allowLongSay = false } = {}) {
     } else if (op.kind === 'toggle') {
       if (!art.toggleTargets.has(op.target)) errors.push(`${where}.target 不在白名单（${op.target}）`);
       if (typeof op.on !== 'boolean') errors.push(`${where}.on 不是布尔`);
-    } else if (op.kind === 'set') {
+    } else if (op.kind === 'set' || op.kind === 'offset') {
       if (!art.paramIds.has(op.param)) errors.push(`${where}.param 不在 72 个 id 内（${op.param}）`);
       if (!Number.isFinite(op.value)) errors.push(`${where}.value 非有限数`);
+    } else if (op.kind === 'recipe') {
+      if (!art.targets.recipes.includes(op.recipe)) errors.push(`${where}.recipe 未知`);
     } else if (op.kind === 'scene') {
       if (!art.scenes.includes(op.scene)) errors.push(`${where}.scene 不在白名单（${op.scene}）`);
     } else if (op.kind === 'tone') {

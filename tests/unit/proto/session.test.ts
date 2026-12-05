@@ -482,6 +482,21 @@ describe('S-d 写超时进 error / R3-5', () => {
 });
 
 describe('写超时与写后轮询让位（真机落 Flash）', () => {
+  it('queues a verification read behind buffered writes and waits for the save window after ACK', async () => {
+    const harness = createHarness({ autoReply: false });
+    harness.session.write([{ addr: 0x2026, raw: 2 }]);
+    const verification = harness.session.read([0x2026], { settleWrites: true });
+    harness.timers.advance(100);
+    expect(harness.device.requests.map(({ func }) => func)).toEqual([FUNC_RAND_WRITE]);
+    harness.device.deliverOne();
+    harness.timers.advance(TIMING.writeSettleMs - 1);
+    expect(harness.device.requests).toHaveLength(1);
+    harness.timers.advance(1);
+    expect(harness.device.requests.map(({ func }) => func)).toEqual([FUNC_RAND_WRITE, FUNC_RAND_READ]);
+    harness.device.deliverOne();
+    await expect(verification).resolves.toEqual({ entries: [{ addr: 0x2026, raw: 2 }] });
+  });
+
   it('写请求按 writeTimeoutMs 等回执：500 ms 不重发，3 s 才重发', () => {
     const harness = createHarness({ autoReply: false });
     harness.session.write([{ addr: 0x2024, raw: 1 }]);

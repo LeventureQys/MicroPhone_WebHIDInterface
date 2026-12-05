@@ -19,6 +19,8 @@
  *   - `set` 比 `param`+`value`，`eq.band*.gain` 容差 ±0.6（其余精确相等）。
  */
 
+import catalog from '../schema/targets.json' with { type: 'json' };
+
 /** `set` 的跨语言数值容差（§4.1：`eq.band*.gain` 容差 ±0.6） */
 export const GAIN_TOLERANCE = 0.6;
 
@@ -26,9 +28,7 @@ export const TUNE_TARGETS = Object.freeze([
   'brightness', 'warmth', 'lowEnd', 'muddiness', 'clarity', 'sibilance', 'harshness',
   'noiseFloor', 'compression', 'loudness', 'gate', 'limiter', 'rgbMode',
 ]);
-export const TOGGLE_TARGETS = Object.freeze([
-  'noiseFloor', 'gate', 'limiter', 'compression', 'rgbMode', 'mute', 'monitor',
-]);
+export const TOGGLE_TARGETS = Object.freeze(catalog.toggleTargets);
 export const DIRECTIONS = Object.freeze(['more', 'less']);
 export const STRENGTHS = Object.freeze(['slight', 'medium', 'strong']);
 export const EQ_FIELDS = Object.freeze(['gain', 'q', 'freq']);
@@ -36,7 +36,7 @@ export const SCENES = Object.freeze(['quiet', 'game', 'podcast', 'sing', 'custom
 export const TONES = Object.freeze(['flat', 'vocal', 'warm', 'bright', 'custom']);
 export const STATUSES = Object.freeze(['ok', 'clarify', 'unsupported']);
 export const CONFIDENCES = Object.freeze([0, 0.25, 0.5, 0.75, 1]);
-export const OP_KINDS = Object.freeze(['tune', 'eq', 'toggle', 'set', 'scene', 'tone', 'undo']);
+export const OP_KINDS = Object.freeze(['tune', 'eq', 'toggle', 'set', 'offset', 'scene', 'tone', 'recipe', 'undo']);
 export const MAX_OPS = 4;
 
 /** `set` 可用的 paramId（`schema/voice-plan.schema.json` 的枚举，逐字抄） */
@@ -105,6 +105,10 @@ function checkOpShape(op, index) {
         if (!['kind', 'target', 'on'].includes(key)) errors.push(`${where}.${key} 多余`);
       }
       break;
+    case 'recipe':
+      if (!catalog.recipes.includes(op.recipe) || Object.keys(op).length !== 2) errors.push(where + ' 配方无效');
+      break;
+    case 'offset':
     case 'set':
       if (!SET_PARAM_SET.has(op.param)) errors.push(`${where}.param 不在白名单`);
       if (!Number.isFinite(op.value)) errors.push(`${where}.value 不是有限数字`);
@@ -164,7 +168,8 @@ function normalizeNumberText(text) {
     .replace(/[\uff10-\uff19]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
     .replace(/\uff0e/g, '.')
     .replace(/[\uff0d\u2014\u2013\u2212]/g, '-')
-    .replace(/负/g, '-');
+    .replace(/负/g, '-')
+    .replace(/([+-])\s+(?=\d)/g, '$1');
 }
 
 /** 原话里能否找到这个数（`3` / `3.0` / `3.00` 等价；`4` 不算命中 `4.5` 或 `13`） */
@@ -178,7 +183,7 @@ export function numberGrounded(utterance, value) {
   }
   for (const form of forms) {
     const escaped = form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    if (new RegExp(`(?<![\\d.])${escaped}(?![\\d.])`).test(normalized)) return true;
+    if (new RegExp(`(?<![\\-\\d.])${escaped}(?![\\d.]|\\s*段)`).test(normalized)) return true;
   }
   return false;
 }
@@ -213,8 +218,11 @@ export function opKey(op) {
       return `eq:band${typeof op.band === 'number' ? op.band : bandOfCenter(op.centerHz)}`;
     case 'toggle':
       return `toggle:${op.target}`;
+    case 'recipe':
+      return `recipe:${op.recipe}`;
+    case 'offset':
     case 'set':
-      return `set:${op.param}`;
+      return `${op.kind}:${op.param}`;
     case 'scene':
       return `scene:${op.scene}`;
     case 'tone':
@@ -243,6 +251,8 @@ function sameValue(param, expected, actual) {
 export function sameOp(expected, actual) {
   if (!expected || !actual || expected.kind !== actual.kind) return false;
   switch (expected.kind) {
+    case 'recipe':
+      return expected.recipe === actual.recipe;
     case 'tune':
       return expected.target === actual.target && expected.direction === actual.direction;
     case 'eq': {
@@ -253,6 +263,8 @@ export function sameOp(expected, actual) {
     }
     case 'toggle':
       return expected.target === actual.target && expected.on === actual.on;
+    case 'offset':
+      return expected.param === actual.param && Math.abs(expected.value - actual.value) < 1e-9;
     case 'set':
       return expected.param === actual.param && sameValue(expected.param, expected.value, actual.value);
     case 'scene':
@@ -357,10 +369,12 @@ export function summarize(samples) {
     const actualOps = Array.isArray(actual?.ops) ? actual.ops : [];
     if (actual && validateL1(actual).ok) valid += 1;
 
-    const score = sampleF1(row.expected?.ops ?? [], actualOps);
-    f1Sum += score.f1;
-    precisionSum += score.precision;
-    recallSum += score.recall;
+    if (row.expected?.status === 'ok') {
+      const score = sampleF1(row.expected.ops ?? [], actualOps);
+      f1Sum += score.f1;
+      precisionSum += score.precision;
+      recallSum += score.recall;
+    }
 
     if (row.expected?.status === 'ok' && actual?.status === 'unsupported') overRefusal += 1;
     if (row.expected?.status === 'unsupported' && actual?.status === 'unsupported') refusalHit += 1;
@@ -392,9 +406,9 @@ export function summarize(samples) {
   return {
     samples: total,
     validRate: total === 0 ? 0 : round(valid / total),
-    actionSetF1: total === 0 ? 0 : round(f1Sum / total),
-    precision: total === 0 ? 0 : round(precisionSum / total),
-    recall: total === 0 ? 0 : round(recallSum / total),
+    actionSetF1: supported.length === 0 ? 0 : round(f1Sum / supported.length),
+    precision: supported.length === 0 ? 0 : round(precisionSum / supported.length),
+    recall: supported.length === 0 ? 0 : round(recallSum / supported.length),
     refusalRecall: outOfScope.length === 0 ? 0 : round(refusalHit / outOfScope.length),
     refusalSamples: outOfScope.length,
     refusalMeasurable: outOfScope.length > 0,

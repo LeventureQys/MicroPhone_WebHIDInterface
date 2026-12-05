@@ -138,7 +138,7 @@ export function scoreCases(records, expectedById) {
       expected,
       kb: expectedById.get(record.id)?.kb ?? null,
       actionF1: score.f1,
-      ok: record.status === 'applied' && score.f1 === 1 && !record.error,
+      ok: record.status === 'applied' && record.readbackOk === true && score.f1 === 1 && !record.error,
     };
   });
   const e2eSuccess = scored.length === 0 ? 0 : scored.filter((item) => item.ok).length / scored.length;
@@ -211,8 +211,8 @@ export async function main(argv = process.argv.slice(2)) {
   }
 
   const health = await executorHealth(options.executor);
-  if (!health) {
-    console.error(`[audio] 执行器没起来：${options.executor}`);
+  if (!health || health.sink !== options.sink) {
+    console.error(`[audio] 需要 ${options.sink} 执行器：${options.executor}（实际 ${health?.sink ?? '未连上'}）`);
     return EXIT_EXECUTOR;
   }
 
@@ -241,6 +241,8 @@ export async function main(argv = process.argv.slice(2)) {
         '--eval-prompt', tier.promptMode,
         '--once', '--wav', wav,
         '--sink', options.sink,
+        '--executor', options.executor,
+        '--llm', `http://127.0.0.1:${options.port}`,
         '--no-tts',
       ]);
       if (!shim.value) shim.value = parseShimLine(result.stderr);
@@ -253,7 +255,9 @@ export async function main(argv = process.argv.slice(2)) {
         record.plan = parsed.plan ?? null;
         record.norm_text = parsed.norm_text ?? null;
         record.status = parsed.command?.status ?? null;
+        record.readbackOk = parsed.readback_ok ?? null;
         record.route = parsed.route ?? null;
+        record.error = parsed.error ?? (result.code === 0 ? null : `E_EXIT_${result.code}`);
         record.segments = {
           wake: parsed.wake_ms,
           record: parsed.audio_ms,
@@ -319,7 +323,7 @@ export async function main(argv = process.argv.slice(2)) {
       failed: manifest.failed ?? null,
     },
     e2eSuccess,
-    gate: { e2e: e2eSuccess >= E2E_GATE, hP95: segments.hMs.p95 <= H_P95_GATE_MS },
+    gate: { e2e: e2eSuccess >= E2E_GATE, hP95: segments.hMs.n > 0 && segments.hMs.p95 <= H_P95_GATE_MS },
     gateThresholds: { e2e: E2E_GATE, hP95Ms: H_P95_GATE_MS },
     textMetrics,
     segments,

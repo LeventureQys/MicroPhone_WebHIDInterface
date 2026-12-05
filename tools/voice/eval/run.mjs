@@ -82,6 +82,7 @@ export function parseArgs(argv = []) {
   const options = {
     tier: 'base',
     limit: null,
+    holdout: null,
     out: DEFAULT_OUT,
     sink: 'dry',
     mode: 'both',
@@ -99,6 +100,7 @@ export function parseArgs(argv = []) {
     const arg = argv[index];
     if (arg === '--tier') options.tier = takeValue((index += 1), '--tier');
     else if (arg === '--limit') options.limit = Number.parseInt(takeValue((index += 1), '--limit'), 10);
+    else if (arg === '--holdout') options.holdout = path.resolve(takeValue((index += 1), arg));
     else if (arg === '--out') options.out = takeValue((index += 1), '--out');
     else if (arg === '--sink') options.sink = takeValue((index += 1), '--sink');
     else if (arg === '--mode') options.mode = takeValue((index += 1), '--mode');
@@ -249,6 +251,8 @@ export async function runPipelineMode(rows, options, context) {
       '--eval-prompt', context.promptMode,
       '--text', row.text,
       '--sink', sink,
+      '--executor', options.executor,
+      '--llm', `http://127.0.0.1:${context.port}`,
       '--no-tts',
     ]);
     const record = {
@@ -459,7 +463,7 @@ export async function main(argv = process.argv.slice(2)) {
   }
   if (options.help) {
     console.log(
-      '用法：node tools/voice/eval/run.mjs --tier base|base-fs|ft|ft-fs [--limit N] [--out artifacts/voice]\n' +
+      '用法：node tools/voice/eval/run.mjs --tier base|base-fs|ft|ft-fs [--holdout FILE] [--limit N] [--out artifacts/voice]\n' +
         '        [--sink dry] [--mode both|pipeline|llm] [--port 8768] [--reuse-server] [--tag <名字>]',
     );
     return EXIT_OK;
@@ -481,7 +485,9 @@ export async function main(argv = process.argv.slice(2)) {
 
   let holdout;
   try {
-    holdout = loadHoldout({ limit: options.limit });
+    holdout = loadHoldout(options.holdout
+      ? { file: options.holdout, limit: options.limit, minimum: 1 }
+      : { limit: options.limit });
   } catch (error) {
     console.error(`[run] ${error.message}`);
     return error.code === 'E_HOLDOUT_TOO_SMALL' ? EXIT_ARGS : EXIT_ARGS;

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -201,6 +202,30 @@ class DataTest(unittest.TestCase):
         self.assertIn("text", rows[0])
         self.assertIn("plan", rows[0])
         self.assertEqual(json.loads(json.dumps(rows[0]["plan"]))["v"], 1)
+
+    def test_style_priors_extend_training_and_preserve_holdout(self) -> None:
+        path = qlora.VOICE_DIR / "data" / "train.jsonl"
+        base, holdout, _ = qlora.load_training_rows(path, include_style=False)
+        mixed, used_holdout, metadata = qlora.load_training_rows(path, include_style=True)
+        self.assertEqual(mixed[:len(base)], base)
+        self.assertEqual(used_holdout, holdout)
+        self.assertGreaterEqual(metadata["rows"], 500)
+        self.assertEqual(len(mixed), len(base) + metadata["rows"])
+        self.assertEqual(set(metadata["statuses"]), {"ok", "clarify", "unsupported"})
+        sexy = next(row["plan"] for row in mixed if row["text"] == "声音调性感一点")
+        self.assertEqual(sexy["ops"], [
+            {"kind": "tune", "target": "warmth", "direction": "more", "strength": "slight"}
+        ])
+
+    def test_style_priors_reject_normalized_overlap(self) -> None:
+        from style_priors import DEFAULT_STYLE_PRIORS, load_style_priors
+
+        line = DEFAULT_STYLE_PRIORS.read_text(encoding="utf-8").splitlines()[0]
+        with tempfile.TemporaryDirectory() as directory:
+            sample = Path(directory) / "style.jsonl"
+            sample.write_text(line, encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "已出现在 holdout"):
+                load_style_priors(sample, {"声音 调性感一点！": "holdout"})
 
 
 if __name__ == "__main__":

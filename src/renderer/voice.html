@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws:; base-uri 'none'" />
+    <title>MIC STUDIO</title>
+  </head>
+  <body>
+    <main class="voice">
+      <div class="voice-summary">
+        <header class="voice-brand">
+          <span class="voice-name"></span>
+          <span class="voice-product">MIC STUDIO</span>
+        </header>
+        <section class="voice-center">
+          <canvas class="orb" width="256" height="256" aria-hidden="true"></canvas>
+          <div class="voice-state">
+            <h1 class="voice-phase" role="status"></h1>
+            <p class="voice-hint"></p>
+          </div>
+        </section>
+        <footer class="voice-actions">
+          <span class="voice-channel"></span>
+          <button class="voice-restart" type="button" hidden></button>
+          <button class="voice-open" type="button"></button>
+        </footer>
+      </div>
+      <section class="voice-debug" hidden>
+        <h2></h2>
+        <div class="voice-trace" tabindex="0"></div>
+      </section>
+    </main>
+    <script type="module" src="/src/voice.ts"></script>
+  </body>
+</html>

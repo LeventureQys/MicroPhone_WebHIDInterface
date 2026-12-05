@@ -46,12 +46,13 @@ _NUMERAL_UNIT_SAFE_RE = re.compile(r"千\s*赫\s*兹?")
 
 # "一点" 是量词（"小一点"/"亮一点"），不是 1.0。判断方式是看「点」后面是否紧跟数字或「半」。
 _AFTER_DIAN_DIGITS = frozenset("0123456789半") | frozenset(_CN_NUM_CHARS)
+_REDUPLICATED_VERBS = frozenset("提压抬降削收调减升")
 
-# "一下/一样/一起/一定/一般/一共/一直/一些/一会儿" 里的 "一" 也不是数量：
+# 「一下」「一些」「一丝」里的「一」也不是数量：
 # 转成 "1下" 既不自然，又会让设计文档 R-14 的「数字接地」凭空多出一个用户没说过的 1
 # （"帮我调一下低频到3dB" 变成 "…1下…"，`set value=1` 就会被误判成"用户说过"）。
 # 「点」不在这里：它由上面的 一点/一点五 分支单独判断。
-_YI_IDIOM_TAILS = frozenset("下样起定般共直些会儿")
+_YI_IDIOM_TAILS = frozenset("下样起定般共直些会儿丝")
 
 # --------------------------------------------------------------------------- 规则 3
 _POINT_HALF_RE = re.compile(r"(\d+)\s*点\s*半")
@@ -59,7 +60,7 @@ _POINT_DECIMAL_RE = re.compile(r"(\d+)\s*点\s*(\d+)")
 _POINT_BARE_RE = re.compile(r"(\d+)\s*点(?![\d半])")
 
 # --------------------------------------------------------------------------- 规则 4
-_NEGATIVE_RE = re.compile(r"负\s*(\d+(?:\.\d+)?)")
+_NEGATIVE_RE = re.compile(r"(?:负|杠)\s*(\d+(?:\.\d+)?)")
 
 # --------------------------------------------------------------------------- 规则 5
 # 单位别名 -> 契约字面值。顺序即优先级：长别名（千赫/khz）必须先于短别名（赫兹/hz），
@@ -155,6 +156,10 @@ def _to_arabic(text: str) -> str:
         # 又会给设计文档 R-14 的「数字接地」提供一个用户没说过的数字。
         if run == "一":
             tail = text[match.end() : match.end() + 1]
+            if text.startswith("小下", match.end()):
+                return run
+            if match.start() > 0 and tail in _REDUPLICATED_VERBS and text[match.start() - 1] == tail:
+                return run
             if tail == "点":
                 if text[match.end() + 1 : match.end() + 2] not in _AFTER_DIAN_DIGITS:
                     return run

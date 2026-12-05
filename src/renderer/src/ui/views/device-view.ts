@@ -554,6 +554,7 @@ function createDiagSection(hub: DiagnosticsHub | undefined, link: DeviceLink | u
     if (state === undefined || state === null) return t('diag.device.none');
     if (state.source === 'audio') return t('device.audio.using', { label: state.label ?? '—' });
     if (state.source === 'retrying') return t('device.audio.retrying');
+    if (state.source === 'unstable') return t('device.audio.unstable');
     if (state.error !== undefined) return t(`device.audio.error.${state.error}`);
     return t('device.audio.device');
   }

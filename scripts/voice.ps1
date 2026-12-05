@@ -295,10 +295,9 @@ function Resolve-LlamaModel([string]$Name) {
     'student' {
       $studentDir = Join-Path $modelsDir 'student'
       if (Test-Path -LiteralPath $studentDir) {
-        $pick = Get-ChildItem -LiteralPath $studentDir -Filter *.gguf -ErrorAction SilentlyContinue |
-          Sort-Object -Property LastWriteTime -Descending |
-          Select-Object -First 1
-        if ($pick) { return $pick.FullName }
+        $manifest = Get-Content -LiteralPath (Join-Path $VoiceDir 'data\manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+        $pick = Join-Path $studentDir $manifest.student.file
+        if (Test-Path -LiteralPath $pick -PathType Leaf) { return $pick }
       }
       return $null
     }

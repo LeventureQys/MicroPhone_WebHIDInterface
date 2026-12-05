@@ -7,6 +7,7 @@ export interface WindowSize {
 }
 
 export interface WindowOptions extends WindowSize {
+  readonly visible?: boolean;
   /** 追加到渲染进程 argv，preload 用它接收主进程掌握的版本/区域信息 */
   readonly additionalArguments?: readonly string[];
 }
@@ -30,7 +31,7 @@ export function createMainWindow(options: WindowOptions = {}): BrowserWindow {
     },
   });
 
-  win.on('ready-to-show', () => win.show());
+  if (options.visible !== false) win.on('ready-to-show', () => win.show());
 
   const devUrl = process.env.ELECTRON_RENDERER_URL;
   if (devUrl) {

@@ -1,9 +1,9 @@
 /**
  * 语义目标与 paramId 白名单（Alpha v1.3.0 / SubStage 3.1）。
  *
- * 本文件**不定义任何数值或说法**，只把 `kb.ts` 的知识投影成两份列表：
+ * 语义目标和寄存器白名单来自 `kb.ts` 与参数表。
  *
- * - `TUNE_TARGETS` / `TOGGLE_TARGETS`：13 + 7 个目标 id，顺序即 kb 顺序（设计文档 §3.1）；
+ * - `TUNE_TARGETS` / `TOGGLE_TARGETS`：13 + 9 个目标 id，顺序即 kb 顺序（设计文档 §3.1）；
  * - `PARAM_IDS`：执行器收 `set` 动作时的白名单（设计文档 §3.2 / §3.5）；
  * - `TARGET_WRITABLE`：每个目标能改写的 paramId（含开关动作与条件动作）。
  *
@@ -16,6 +16,8 @@
  * > 计数由本文件的派生代码自动得出，`emit.mjs` 打印的 `paramIds=` 即实际值。
  */
 
+import recipes from './tuning-recipes.json' with { type: 'json' };
+import { defaultOf, eqBandAddr, findRegister } from '../../../src/renderer/src/device/registers';
 import { PARAMS } from '../../../src/renderer/src/domain/params';
 import {
   DIMENSIONS,
@@ -30,10 +32,13 @@ import {
 
 export type { Direction, EqField, Strength, ToggleTarget, TuneTarget } from './kb';
 
+export const MAX_VOICE_OPS = 4;
+export const MAX_VOICE_QUESTION = 20;
+
 /** 13 个可调目标，顺序即 kb 顺序 */
 export const TUNE_TARGETS: readonly TuneTarget[] = Object.freeze([...TUNE_TARGET_IDS]);
 
-/** 7 个可开关目标 */
+/** 可开关目标，含独立的电平信号静音和三分频动态。 */
 export const TOGGLE_TARGETS: readonly ToggleTarget[] = Object.freeze([...TOGGLE_TARGET_IDS]);
 
 /** EQ 段字段顺序（与 `device/registers.ts` 的 `eqBandAddr` 接受的字段一致） */
@@ -60,6 +65,18 @@ function eqParamIds(): readonly string[] {
 
 /** 执行器 `set` 动作的白名单（44 标量 + 28 EQ 段字段 = 72） */
 export const PARAM_IDS: readonly string[] = Object.freeze([...scalarParamIds(), ...eqParamIds()]);
+
+export const RECIPES = new Map(recipes.map(recipe => [recipe.id, recipe]));
+export const PARAM_SPECS = Object.fromEntries(PARAM_IDS.map(id => {
+  const band = /^eq\.band([1-7])\.(type|freq|gain|q)$/.exec(id);
+  const spec = band
+    ? findRegister(eqBandAddr(Number(band[1]) - 1, band[2] as (typeof EQ_FIELDS)[number]))
+    : PARAMS.find(param => param.id === id);
+  if (!spec) throw new Error('Missing voice parameter ' + id);
+  const { min, max, step, unit } = spec;
+  const initial = 'default' in spec ? spec.default : defaultOf(spec);
+  return [id, { min, max, step, unit, default: initial }];
+}));
 
 const PARAM_ID_SET = new Set(PARAM_IDS);
 

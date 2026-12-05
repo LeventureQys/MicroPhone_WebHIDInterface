@@ -25,10 +25,12 @@ import {
   type RegisterSpec,
 } from '../../../src/renderer/src/device/registers';
 import { DEFAULT_BANDS, DEFAULT_PARAMS } from '../../../src/renderer/src/domain/defaults';
+import preservation from './eq-preservation.json' with { type: 'json' };
 import { findParam } from '../../../src/renderer/src/domain/params';
 import { EQ_PRESETS } from '../../../src/renderer/src/domain/quick-controls';
 import { SCENES, scenePatch } from '../../../src/renderer/src/domain/scenes';
 import {
+  BANDS,
   CONDITIONALS,
   EQ_DELTA_BAND_PLACEHOLDER,
   SCENARIOS,
@@ -47,7 +49,121 @@ import {
   type RuleAction,
   type Strength,
 } from './rules';
-import { TOGGLE_TARGETS, TUNE_TARGETS, isParamId } from './targets';
+import { MAX_VOICE_OPS, MAX_VOICE_QUESTION, RECIPES, TOGGLE_TARGETS, TUNE_TARGETS, isParamId } from './targets';
+
+// ---------------------------------------------------------------------------
+// 三期：症状驱动 EQ 的有界策略
+// ---------------------------------------------------------------------------
+/**
+ * 「用户报了问题频点，但没说 Q 和衰减量」时的确定性策略。
+ *
+ * 为什么需要它：一期的 `eq centerHz` 只是把频点映射到**静态**的最近段，然后套一个固定段增量
+ * （±1/2/3 dB）。于是「1.25 kHz 那一小条特别顶，轻轻削掉」只会把第 5 段（1000 Hz）降 1 dB，
+ * 1.25 kHz 处几乎没变化，而用户以为自己在说 1.25 kHz。
+ *
+ * 策略的每一条都是**有界**的，且只动**一个段**（用户说「旁边别跟着暗」）：
+ *
+ * 1. 选段看**当前曲线**（`state` 里的 `eq.bandN.freq`），不看静态表——CG-5；
+ *    跳过类型为 3/4（通滤波）的段，它们不是均衡段。
+ * 2. 频点已落在目标 ±15% 内 → 视为「已经定位」，不动 freq；
+ *    否则把该段中心移到目标频点（设备步进 1 Hz，由 `quantizeValue` 兜）。
+ * 3. Q：已 ≥1.5 视为「够窄」不动；否则收到 3.0（窄峰定位）。
+ * 4. 增益：按档位取 2/3/4 dB，**方向由 direction 决定**，且绝对值封顶 4 dB。
+ * 5. 当前类型不是峰值（0）时先切回峰值——架式无法做「一小条」。
+ *
+ * 返回的 actions 交给 `applyActions` 走原有的夹紧、上限与分层逻辑。
+ * 曲线守卫（目标频点降 1–3 dB、两侧 ≤0.5 dB）不在这里强制，由评测层用 `eq/curve.ts` 复核；
+ * 达不到就应当改成追问，这一轮先如实报告实测值。
+ */
+export const EQ_STRATEGY = Object.freeze({
+  /** 当前段中心与目标频点相差在这个比例内就算「已经定位」 */
+  locatedRatio: 0.15,
+  /** 已经够窄的 Q 门限 */
+  reuseMinQ: 1.5,
+  /** 定位用的窄峰 Q */
+  narrowQ: 3.0,
+  /** 增益档位（dB），绝对值封顶 */
+  gainDb: Object.freeze({ slight: 2, medium: 3, strong: 4 }) as Readonly<Record<Strength, number>>,
+  maxAbsGainDb: 4,
+  /** 峰值滤波的类型编号 */
+  peakType: 0,
+});
+
+function currentEq(state: VoiceState, band: number, field: 'type' | 'freq' | 'q'): number {
+  return currentValueOf(`eq.band${band}.${field}`, state);
+}
+
+/** 按**当前曲线**选最近的可用于均衡的段（跳过通滤波段）。 */
+export function bandForCenterHzByState(centerHz: number, state: VoiceState): number | null {
+  if (!Number.isFinite(centerHz) || centerHz <= 0) return null;
+  let best: number | null = null;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const spec of BANDS) {
+    const type = currentEq(state, spec.band, 'type');
+    if (type >= 3) continue; // 通滤波不是均衡段
+    const hz = currentEq(state, spec.band, 'freq');
+    const reference = Number.isFinite(hz) && hz > 0 ? hz : spec.centerHz;
+    const distance = Math.abs(Math.log(centerHz / reference));
+    if (distance < bestDistance) {
+      best = spec.band;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+/**
+ * 生成症状驱动 EQ 的动作集。返回空 actions 时由调用方按 danger 处理。
+ *
+ * `label` / `preview` 只用于人类可读的预览，不参与写入。
+ */
+export function planSymptomEq(
+  op: { centerHz?: number; direction: Direction; strength: Strength },
+  state: VoiceState,
+  label: string,
+  preview: string[],
+): { actions: RuleAction[]; danger?: { param: string; reason: DangerReason } } {
+  const centerHz = op.centerHz ?? 0;
+  const band = bandForCenterHzByState(centerHz, state);
+  if (band === null) {
+    return {
+      actions: [],
+      danger: { param: `eq.band1.freq`, reason: 'excluded' },
+    };
+  }
+  const currentHz = currentEq(state, band, 'freq');
+  const currentQ = currentEq(state, band, 'q');
+  const currentType = currentEq(state, band, 'type');
+  const located = Number.isFinite(currentHz) && currentHz > 0
+    && Math.abs(Math.log(centerHz / currentHz)) <= Math.log(1 + EQ_STRATEGY.locatedRatio);
+
+  const actions: RuleAction[] = [];
+  const notes: string[] = [`选第 ${band} 段（当前 ${Math.round(currentHz)} Hz / Q ${currentQ} / 类型 ${currentType}）`];
+  if (currentType !== EQ_STRATEGY.peakType) {
+    actions.push({ kind: 'bandSet', band, field: 'type', value: EQ_STRATEGY.peakType });
+    notes.push(`先切回峰值（原类型 ${currentType}）`);
+  }
+  if (!located) {
+    actions.push({ kind: 'bandSet', band, field: 'freq', value: centerHz });
+    notes.push(`中心移到 ${centerHz} Hz`);
+  }
+  if (!located || currentQ < EQ_STRATEGY.reuseMinQ) {
+    const q = located ? Math.max(currentQ, EQ_STRATEGY.narrowQ) : EQ_STRATEGY.narrowQ;
+    if (Math.abs(q - currentQ) > 1e-9) {
+      actions.push({ kind: 'bandSet', band, field: 'q', value: q });
+      notes.push(`Q ${currentQ} → ${q}`);
+    }
+  }
+  const magnitude = Math.min(EQ_STRATEGY.gainDb[op.strength], EQ_STRATEGY.maxAbsGainDb);
+  const signed = op.direction === 'less' ? -magnitude : magnitude;
+  // 增益写成**相对当前值**的增量：绝对写法会把用户已有的曲线抹掉
+  actions.push({ kind: 'band', band, field: 'gain', delta: signed });
+  notes.push(`增益 ${signed >= 0 ? '+' : ''}${signed} dB`);
+  preview.push(`${label} 症状驱动 EQ 策略：${notes.join('；')}`);
+  return { actions };
+}
+
+
 
 export type { Direction, EqField, Strength } from './rules';
 
@@ -89,6 +205,7 @@ export interface VoiceDanger {
 export type Tier = 'immediate' | 'confirm' | 'excluded';
 
 export interface CanonResult {
+  readonly rejectionMessage?: string;
   readonly writes: VoiceWrite[];
   readonly bandWrites: VoiceBandWrite[];
   readonly scene: string | null;
@@ -110,6 +227,7 @@ export interface CanonContext {
   readonly turnId: string;
   /** 用户原话（数字接地用）；缺省时退到 `plan.text` / `plan.utterance` */
   readonly utterance?: string;
+  readonly confirmed?: boolean;
 }
 
 /** 静音那一轮的播报话术（设计文档 §3.7 第 1 条：模型不知道后果，话术由规则表覆盖） */
@@ -124,6 +242,11 @@ const CONFIRM_PARAMS: readonly string[] = Object.freeze(['mic.mute', 'mic.sigMut
 const EXCLUDED_PARAMS: readonly string[] = Object.freeze(['gain.Mic', 'gain.Hp', 'micLevel']);
 
 const BAND_ID_RE = /^eq\.band([1-7])\.(type|freq|gain|q)$/;
+function holdPattern(band: string): RegExp {
+  return new RegExp(`(?:${preservation.before})(?:${band})|(?:${band})(?:${preservation.after})`);
+}
+const HOLD_LOW = holdPattern(preservation.low);
+const HOLD_HIGH = holdPattern(preservation.high);
 
 // ---------------------------------------------------------------------------
 // paramId ↔ 寄存器
@@ -232,7 +355,7 @@ interface ToggleOp {
   readonly on: boolean;
 }
 interface SetOp {
-  readonly kind: 'set';
+  readonly kind: 'set' | 'offset';
   readonly param: string;
   readonly value: number;
 }
@@ -248,7 +371,8 @@ interface ToneOp {
 interface UndoOp {
   readonly kind: 'undo';
 }
-type ValidOp = TuneOp | EqOp | ToggleOp | SetOp | SceneOp | ToneOp | UndoOp;
+type RecipeOp = { readonly kind: 'recipe'; readonly recipe: string };
+type ValidOp = RecipeOp | TuneOp | EqOp | ToggleOp | SetOp | SceneOp | ToneOp | UndoOp;
 
 interface ValidPlan {
   readonly status: PlanStatus;
@@ -278,7 +402,6 @@ function asStrength(value: unknown): Strength {
 }
 
 const CONFIDENCE_VALUES: readonly number[] = Object.freeze([0, 0.25, 0.5, 0.75, 1]);
-const MAX_OPS = 4;
 
 function validateOp(raw: unknown, index: number): ValidOp {
   const op = asRecord(raw, `ops[${index}]`);
@@ -325,13 +448,14 @@ function validateOp(raw: unknown, index: number): ValidOp {
       if (typeof op.on !== 'boolean') failPlan(`ops[${index}].on 必须是布尔`);
       return { kind: 'toggle', target: op.target as string, on: op.on };
     }
+    case 'offset':
     case 'set': {
       if (typeof op.param !== 'string' || op.param === '') {
         failPlan(`ops[${index}].param 缺失`);
       }
       if (typeof op.value !== 'number') failPlan(`ops[${index}].value 必须是数字`);
       // 非有限数不判非法：按设计文档 §3.5 丢弃该 op 并记 danger（JSON 里其实表达不出来）
-      return { kind: 'set', param: op.param as string, value: op.value };
+      return { kind, param: op.param as string, value: op.value };
     }
     case 'scene': {
       if (typeof op.scene === 'string') return { kind: 'scene', scene: op.scene };
@@ -344,6 +468,9 @@ function validateOp(raw: unknown, index: number): ValidOp {
       }
       return { kind: 'tone', tone: op.tone as string };
     }
+    case 'recipe':
+      if (typeof op.recipe !== 'string' || !RECIPES.has(op.recipe)) failPlan('未知调音配方');
+      return { kind: 'recipe', recipe: op.recipe };
     case 'undo':
       return { kind: 'undo' };
     default:
@@ -365,13 +492,17 @@ export function validatePlan(plan: unknown): ValidPlan {
   if (typeof confidence !== 'number' || !CONFIDENCE_VALUES.includes(confidence)) {
     failPlan(`confidence 必须是 ${CONFIDENCE_VALUES.join('/')} 之一，实际 ${JSON.stringify(confidence)}`);
   }
-  if (status === 'clarify' && (typeof record.question !== 'string' || record.question === '')) {
-    failPlan('clarify 必须带 question');
+  if (status === 'clarify' && (
+    typeof record.question !== 'string' || !record.question.trim()
+    || [...record.question].length > MAX_VOICE_QUESTION
+  )) {
+    failPlan(`clarify 必须带 1 到 ${MAX_VOICE_QUESTION} 字的 question`);
   }
   const rawOps = record.ops === undefined ? (status === 'ok' ? undefined : []) : record.ops;
   if (!Array.isArray(rawOps)) failPlan('ops 必须是数组');
   if (status === 'ok' && rawOps.length === 0) failPlan('status=ok 时 ops 不能为空');
-  if (rawOps.length > MAX_OPS) failPlan(`ops 最多 ${MAX_OPS} 项，实际 ${rawOps.length}`);
+  if (status !== 'ok' && rawOps.length !== 0) failPlan(`status=${status} 时 ops 必须为空`);
+  if (rawOps.length > MAX_VOICE_OPS) failPlan(`ops 最多 ${MAX_VOICE_OPS} 项，实际 ${rawOps.length}`);
   const ops = rawOps.map((raw, index) => validateOp(raw, index));
   const text =
     typeof record.text === 'string'
@@ -391,13 +522,37 @@ function normalizeNumberText(text: string): string {
     .replace(/[\uff10-\uff19]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
     .replace(/\uff0e/g, '.')
     .replace(/[\uff0d\u2014\u2013\u2212]/g, '-')
-    .replace(/负/g, '-');
+    .replace(/负/g, '-')
+    .replace(/([+-])\s+(?=\d)/g, '$1');
+}
+
+/**
+ * 滤波器类型的中文说法 → 枚举（M001 参数表 V0.4 的 EQ 模式：0 峰值 / 1 低架 / 2 高架 / 3 高通 / 4 低通）。
+ *
+ * 为什么需要它：`set eq.bandN.type` 的值是**枚举**，用户不会说"把类型设成 2"，
+ * 只会说「第 4 段换高架」。只看数字接地就会把这类话整条丢掉（契约缺口 CG-3）。
+ */
+const EQ_TYPE_WORDS: Readonly<Record<string, number>> = {
+  峰值: 0, 峰形: 0, 钟形: 0,
+  低架: 1, 低搁架: 1, 低架式: 1, 低频架: 1,
+  高架: 2, 高搁架: 2, 高架式: 2, 高频架: 2,
+  高通: 3, 高通滤波: 3,
+  低通: 4, 低通滤波: 4,
+};
+
+/** 原话里是否出现了对应该枚举值的中文说法 */
+function typeWordGrounded(utterance: string, value: number): boolean {
+  const core = normalizeNumberText(utterance);
+  return Object.entries(EQ_TYPE_WORDS).some(([word, code]) => code === value && core.includes(word));
 }
 
 /** 原话里能否找到这个数（允许 3 / 3.0 / 3.00；负数允许 `-3` 与「负 3」） */
 export function numberGrounded(utterance: string, value: number): boolean {
   if (!Number.isFinite(value)) return false;
-  const normalized = normalizeNumberText(utterance);
+  const normalized = normalizeNumberText(utterance)
+    .replace(/\b(?:drc3|fc[12]|band[1-7])\b/gi, ' ')
+    .replace(/[1-7]\s*(?:分频|段(?:动态|压缩))/g, ' ')
+    .replace(/(\d)\s*(?:比|[:：])\s*1(?![\d.])/g, '$1');
   const forms = new Set<string>([String(value)]);
   for (const digits of [1, 2, 3]) {
     const text = value.toFixed(digits);
@@ -407,12 +562,37 @@ export function numberGrounded(utterance: string, value: number): boolean {
   for (const form of forms) {
     const escaped = form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     // 两侧都不能挨着数字或小数点：「4」不算命中「4.5」，「3」不算命中「13」
-    if (new RegExp(`(?<![\\d.])${escaped}(?![\\d.])`).test(normalized)) return true;
+    if (new RegExp(`(?<![\\-\\d.])${escaped}(?![\\d.]|\\s*段)`).test(normalized)) return true;
   }
   return false;
 }
 
 // ---------------------------------------------------------------------------
+// 按目标工程单位核对带单位的数字。12 ms 可表达 0.012 s，不能据此写入 12 s。
+function groundedParamValue(text: string, id: string, value: number): boolean {
+  const unit = specOfParamId(id)?.unit;
+  if (!unit) return numberGrounded(text, value);
+  const amounts = /([+-]?\d+(?:\.\d+)?)\s*(kHz|千赫兹?|Hz|赫兹|ms|毫秒|秒|s|dB|分贝)(?![a-z])/gi;
+  let matched = false;
+  const rest = normalizeNumberText(text).replace(amounts, (_, n: string, name: string) => {
+    const source = name.toLowerCase();
+    let result: number | undefined;
+    if (unit === 's' || unit === 'ms') {
+      if (['ms', '毫秒', 's', '秒'].includes(source)) {
+        const millis = Number(n) * (source === '秒' || source === 's' ? 1000 : 1);
+        result = unit === 'ms' ? millis : millis / 1000;
+      }
+    } else if (unit === 'Hz' && /hz|赫/.test(source)) {
+      result = Number(n) * (/^k|^千/.test(source) ? 1000 : 1);
+    } else if (unit === 'dB' && (source === 'db' || source === '分贝')) {
+      result = Number(n);
+    }
+    if (result !== undefined && Math.abs(result - value) < EPS) matched = true;
+    return ' ';
+  });
+  return matched || numberGrounded(rest, value);
+}
+
 // 动作累积
 // ---------------------------------------------------------------------------
 
@@ -545,6 +725,132 @@ function sceneAbsActions(sceneId: string, state: VoiceState): RuleAction[] {
 }
 
 // ---------------------------------------------------------------------------
+// 三期：保留项守卫（与 `tools/voice/parser.py` 的 `preserves` 同一套确定性规则）
+// ---------------------------------------------------------------------------
+/**
+ * 从原话里抽出「这一轮不许动」的约束。
+ *
+ * 只收**有明确模块名或频段**的排除；泛指（「别乱动」）不算，否则会把正常请求全拦掉。
+ * 与 Python 版逐条对应，改动时必须两边同改——`tests/unit/voice-preserves.test.ts` 兜底。
+ */
+export function preservesOf(text: string): Readonly<Record<PreserveKey, boolean>> {
+  const core = normalizeNumberText(text);
+  const has = (re: RegExp) => re.test(core);
+  const enoughBright = has(/(?:声音|音色|高音|高频|亮度)?(?:本身)?(?:已经|很|挺|够)?(?:够亮|够亮了|亮度够了|足够亮|亮够了)/)
+    || has(/(?:高音|高频|亮度)(?:已经|就先)?(?:保持|别动|不要动|不动|维持|别削|别削掉)/);
+  return {
+    brightness: enoughBright && has(/亮/),
+    high: has(/(?:高音|高频|高区)(?:已经|就)?(?:保持|别动|不要动|不动|维持|别削|别削掉)/),
+    low: has(/(?:低音|低频|低区)(?:已经|就)?(?:保持|别动|不要动|不动|维持)/),
+    enc: has(/(?:别|不要|不用|不)(?:再)?(?:开|加|动|改)(?:环境降噪|降噪)/),
+    gate: has(/(?:别|不要|不用|不)(?:再)?(?:开|动|改|收)(?:噪声门|门控)/),
+    comp: has(/(?:别|不要|不用|不)(?:再)?(?:开|加|动|改)(?:压缩)/),
+    limiter: has(/(?:别|不要|不用|不)(?:再)?(?:开|动)(?:限幅|防爆音)/),
+    loudness: has(/(?:响度|音量)(?:没问题|够了|合适|保持|别动|不要动|不用调)/),
+  };
+}
+
+export type PreserveKey = 'brightness' | 'high' | 'low' | 'enc' | 'gate' | 'comp' | 'limiter' | 'loudness';
+
+/** target 被哪几个保留项直接封死（没有等价方案，只能删） */
+const PRESERVE_BLOCKS: Readonly<Record<string, readonly PreserveKey[]>> = {
+  brightness: ['brightness'],
+  noiseFloor: ['enc'],
+  gate: ['gate'],
+  compression: ['comp'],
+  limiter: ['limiter'],
+  loudness: ['loudness'],
+};
+
+/** 与某个保留项冲突、但**有已验证等价方案**的改写 */
+const PRESERVE_EQUIVALENT: Readonly<Record<string, (direction: Direction, strength: Strength) => ValidOp>> = {
+  'warmth|high': (direction, strength) => ({ kind: 'eq', band: 3, field: 'gain', direction, strength }),
+  'muddiness|low': (direction, strength) => ({ kind: 'eq', band: 4, field: 'gain', direction, strength }),
+  'brightness|high': (direction, strength) => ({ kind: 'eq', band: 6, field: 'gain', direction, strength }),
+};
+
+/** 用户是否在**指认一个窄特征**（只有这时才动频点与 Q，见 `planSymptomEq`）。 */
+// 语音入口把「那一小条」规范化为「那1小条」，两种输入应选用同一套定位策略。
+const NARROW_FEATURE = /(?:一|(?<!\d)1)小[条段块]|窄|尖峰|共振|单个频点|这一小|那一小|特别顶|明显突出/;
+
+/** 整轮被保留项挡掉时，`excluded` 危险项落在哪个参数上（仅用于播报与诊断）。 */
+const PRESERVE_PARAM: Readonly<Record<string, string>> = {
+  high: 'eq.band7.gain',
+  brightness: 'eq.band6.gain',
+  low: 'eq.band3.gain',
+  enc: 'enc.OnOff',
+  gate: 'noisegate.Threshold',
+  comp: 'comp.Threshold',
+  limiter: 'limit.Threshold',
+  loudness: 'comp.MakeUpGain',
+};
+
+/** 频段 ↔ 保留项：动到被保护的频段就删。 */
+const BAND_PRESERVE: Readonly<Record<number, PreserveKey>> = { 3: 'low', 6: 'brightness', 7: 'high' };
+
+/**
+ * 过滤与保留项冲突的动作。
+ *
+ * 三层处置，顺序不能换：
+ * 1. 模块被直接封死 → 删；
+ * 2. 综合目标（暖/闷/亮）与高频或低频冲突 → 改走单段，别动被保护的频段；
+ * 3. 已经指定了频段的 eq → 频段本身被保护就删。
+ */
+export function guardOpsByPreserves(ops: readonly ValidOp[], utterance: string, preview: string[]): ValidOp[] {
+  const pres = preservesOf(utterance);
+  const keys = Object.keys(pres) as PreserveKey[];
+  if (!keys.some((key) => pres[key])) return [...ops];
+
+  const out: ValidOp[] = [];
+  for (const op of ops) {
+    if (op.kind === 'toggle') {
+      const blocked = (PRESERVE_BLOCKS[op.target] ?? []).filter((key) => pres[key]);
+      if (blocked.length > 0) {
+        preview.push(`保留${blocked[0]}：删除 toggle ${op.target}`);
+        continue;
+      }
+      out.push(op);
+      continue;
+    }
+    if (op.kind === 'scene' && pres.enc) {
+      preview.push('保留降噪：不用整包场景（场景会连带改 ENC）');
+      continue;
+    }
+    if (op.kind === 'eq' && typeof op.band === 'number') {
+      const key = BAND_PRESERVE[op.band];
+      if (key && pres[key]) {
+        preview.push(`保留${key}：删除第 ${op.band} 段的改动`);
+        continue;
+      }
+      out.push(op);
+      continue;
+    }
+    if (op.kind === 'tune') {
+      const blocked = (PRESERVE_BLOCKS[op.target] ?? []).filter((key) => pres[key]);
+      if (blocked.length > 0) {
+        preview.push(`保留${blocked[0]}：删除 ${op.target}`);
+        continue;
+      }
+      const hit = (['high', 'low'] as const).find((key) => pres[key]);
+      if (hit === 'high' && op.target === 'brightness') {
+        preview.push('保留高频：删除提亮');
+        continue;
+      }
+      const substitute = hit ? PRESERVE_EQUIVALENT[`${op.target}|${hit}`] : undefined;
+      if (substitute) {
+        out.push(substitute(op.direction, op.strength));
+        preview.push(`保留${hit}：${op.target} 改走单段，不动被保护的频段`);
+        continue;
+      }
+      out.push(op);
+      continue;
+    }
+    out.push(op);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
 // 主流程
 // ---------------------------------------------------------------------------
 
@@ -580,7 +886,29 @@ export function planToCommand(plan: object, state: VoiceState, ctx: CanonContext
     return base;
   }
 
-  valid.ops.forEach((op, index) => {
+  // 三期：保留项检查必须在**执行器**里再做一遍。
+  // 规则层已经按 `preserves` 筛过自己的计划，但 L1 没有"保护项"字段，
+  // 模型（或任何外部产生的计划）可以写出与「高音保持／别开降噪」直接冲突的动作。
+  // 这里按同一份确定性规则过滤，避免"用户说了别动、机器还是动了"。
+  const guarded = guardOpsByPreserves(valid.ops, utterance, preview);
+  if (guarded.length === 0) {
+    // 全部被保留项挡掉时，沿用执行器既有的 `excluded` 口径：
+    // 有挡下的理由、有回执文案、零写入，而不是悄悄返回 immediate。
+    const say = '这项调整会动到你要求保留的部分，本次保持原值';
+    const pres = preservesOf(utterance);
+    const blockKey = (Object.keys(pres) as PreserveKey[]).find((key) => pres[key]);
+    preview.push(say);
+    return {
+      ...base,
+      tier: 'excluded',
+      say,
+      rejectionMessage: say,
+      preview,
+      danger: [{ param: PRESERVE_PARAM[blockKey ?? 'high'] ?? 'eq.band7.gain', reason: 'excluded' }],
+    };
+  }
+
+  guarded.forEach((op, index) => {
     const label = `op${index + 1} ${op.kind}`;
     switch (op.kind) {
       case 'tune': {
@@ -594,6 +922,17 @@ export function planToCommand(plan: object, state: VoiceState, ctx: CanonContext
         break;
       }
       case 'eq': {
+        // 三期：用户只给了**问题频点**（没给段号、没给 Q 与增益）时，走确定性调整策略，
+        // 而不是套一个固定的 ±1/2/3 dB 段增量。策略见文件末尾 `planSymptomEq`。
+        if (typeof op.band !== 'number' && op.field === 'gain' && NARROW_FEATURE.test(utterance)) {
+          const outcome = planSymptomEq(op, state, label, preview);
+          if (outcome.actions.length === 0) {
+            if (outcome.danger) danger.push(outcome.danger);
+            break;
+          }
+          applyActions(entries, outcome.actions, state);
+          break;
+        }
         let band: number;
         if (typeof op.band === 'number') {
           band = op.band;
@@ -632,6 +971,7 @@ export function planToCommand(plan: object, state: VoiceState, ctx: CanonContext
         preview.push(`${label} ${op.target} ${op.on ? 'on' : 'off'}：${actions.length} 条动作`);
         break;
       }
+      case 'offset':
       case 'set': {
         if (!isParamId(op.param)) {
           danger.push({ param: op.param, reason: 'excluded' });
@@ -643,13 +983,27 @@ export function planToCommand(plan: object, state: VoiceState, ctx: CanonContext
           preview.push(`${label} ${op.param}：数值不是有限数，已丢弃（excluded）`);
           break;
         }
-        if (!numberGrounded(utterance, op.value)) {
+        const relative = op.kind === 'offset';
+        const wording = /(?:提高|增加|加上|再加|加|提升|上调|降低|减少|减去|减掉|减|下调|削减)\s*(\d+(?:\.\d+)?\s*(?:kHz|Hz|ms|dB|毫秒|秒|分贝|赫兹|档|倍|s)?)/gi;
+        const amounts = [...utterance.matchAll(wording)];
+        const grounded = relative
+          ? amounts.some(([phrase, amount]) =>
+            (/^(?:降低|减少|减|下调|削减)/.test(phrase) ? -1 : 1) === Math.sign(op.value) &&
+            groundedParamValue(amount, op.param, Math.abs(op.value)))
+          : groundedParamValue(utterance.replace(wording, ''), op.param, op.value);
+        const spec = specOrThrow(op.param);
+        // 三期：`eq.bandN.type` 是枚举，允许用「高架/低通」这类中文说法接地（CG-3）。
+        // 其它字段（含 rgb.Mode）仍要求原话里能找到该数值。
+        const isEqType = /^eq\.band[1-7]\.type$/.test(op.param);
+        const groundedOrWorded = grounded || (!relative && isEqType && typeWordGrounded(utterance, op.value));
+        if (!groundedOrWorded || (relative && ((spec.min === 0 && spec.max === 1 && spec.step === 1) || /\.type$|\.mode$/i.test(op.param)))) {
           danger.push({ param: op.param, reason: 'ungrounded-number' });
-          preview.push(`${label} ${op.param}=${op.value}：用户原话里找不到这个数值，已丢弃（ungrounded-number）`);
+          preview.push(`${label} ${op.param}=${op.value}：用户原话里找不到这个数值（或该字段不接受中文说法），已丢弃（ungrounded-number）`);
           break;
         }
-        applyActions(entries, [{ kind: 'paramSet', id: op.param, value: op.value }], state);
-        preview.push(`${label} ${op.param} := ${op.value}`);
+        applyActions(entries, [relative ? { kind: 'param', id: op.param, delta: op.value }
+          : { kind: 'paramSet', id: op.param, value: op.value }], state);
+        preview.push(`${label} ${op.param} ${relative ? '+=' : ':='} ${op.value}`);
         break;
       }
       case 'scene': {
@@ -677,6 +1031,24 @@ export function planToCommand(plan: object, state: VoiceState, ctx: CanonContext
         applyActions(entries, sceneAbsActions(sceneId, state), state);
         scene = sceneId;
         preview.push(`${label} 场景 ${sceneId}（整包写入参数 + 7 段增益）`);
+        break;
+      }
+      case 'recipe': {
+        const recipe = RECIPES.get(op.recipe)!;
+        // 只有点名采用起步预设才整组覆盖。听感描述只移动相关控制并启用必要模块。
+        const presetRequest = utterance.replace(/[\s，。！、,.!]/g, '');
+        const preset = new RegExp(`^(?:小唐|请|帮我|给我|麻烦)*(?:应用|选用|切到|切换到|使用|用)?${recipe.name}(?:配方|预设|起步)(?:吧)?$`).test(presetRequest);
+        for (const [id, value] of Object.entries(recipe.writes)) {
+          if (preset || id.endsWith('.Enable') || id.endsWith('.OnOff')) {
+            applyActions(entries, [{ kind: 'paramSet', id, value }], state);
+          }
+        }
+        if (!preset) {
+          for (const [id, delta] of Object.entries(recipe.deltas)) {
+            applyActions(entries, [{ kind: 'param', id, delta }], state);
+          }
+        }
+        preview.push(recipe.name);
         break;
       }
       case 'tone': {
@@ -722,8 +1094,30 @@ export function planToCommand(plan: object, state: VoiceState, ctx: CanonContext
   }
 
   const tiers = new Map<string, Tier>();
+  const normalizedText = utterance.replace(/[\s，。、,！!?？]/g, '');
+  const holdLow = HOLD_LOW.test(normalizedText);
+  const holdHigh = HOLD_HIGH.test(normalizedText);
+  const brightness = seenDirections.some(item => item.target === 'brightness');
+  const protectedHz = (freq: number) =>
+    (holdLow && freq <= preservation.lowMaxHz) || (holdHigh && freq >= preservation.highMinHz);
   for (const entry of entries.values()) {
     finalizeEntry(entry);
+    const band = BAND_ID_RE.exec(entry.id);
+    if (band && entry.changed) {
+      const hz = currentValueOf(`eq.band${band[1]}.freq`, state);
+      const crossesHold = protectedHz(hz) || (band[2] === 'freq' && protectedHz(entry.final));
+      // 亮度配方固定使用第 6/7 段。频点被用户移到中低频时，整轮暂停，避免部分执行。
+      const type = currentValueOf(`eq.band${band[1]}.type`, state);
+      // 亮度用峰值或高架。高频点上的低架同样会调整低频能量。
+      const misplaced = brightness && (band[1] === '6' || band[1] === '7')
+        && (hz < preservation.highMinHz || (type !== 0 && type !== 2));
+      if (crossesHold || misplaced) {
+        const say = crossesHold ? '这项调整会动到你要求保留的频段，本次保持原值'
+          : '当前高频均衡段的频点或滤波类型不适合调亮度，请指定频段';
+        return { ...base, tier: 'excluded', say, rejectionMessage: say,
+          preview: [say], danger: [{ param: entry.id, reason: 'excluded' }] };
+      }
+    }
     tiers.set(entry.id, tierOfParam(entry.id));
   }
   const needsConfirm = [...entries.values()].some(
@@ -739,7 +1133,7 @@ export function planToCommand(plan: object, state: VoiceState, ctx: CanonContext
       continue;
     }
     if (!entry.changed) continue;
-    if (needsConfirm && tier === 'immediate') {
+    if (needsConfirm && !ctx.confirmed && tier === 'immediate') {
       // 原子性：只要有一个 confirm 项，整轮都不写（设计文档 §3.3）
       dropped.set(entry.id, 'confirm-required');
       danger.push({ param: entry.id, reason: 'confirm-required' });

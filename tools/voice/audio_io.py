@@ -177,6 +177,63 @@ def list_devices() -> list[dict]:
     return out
 
 
+def _m001_endpoint_names() -> set[str]:
+    """按启用的录音端点和 USB 身份匹配。存在同名输入时保留用户的默认选择。"""
+    if sys.platform != "win32":
+        return set()
+    import winreg
+    endpoints: dict[str, list[bool]] = {}
+    root = r"SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Capture"
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, root) as capture:
+            for index in range(winreg.QueryInfoKey(capture)[0]):
+                try:
+                    with winreg.OpenKey(capture, winreg.EnumKey(capture, index)) as endpoint:
+                        if winreg.QueryValueEx(endpoint, "DeviceState")[0] != 1:
+                            continue
+                        with winreg.OpenKey(endpoint, "Properties") as props:
+                            label = winreg.QueryValueEx(props, "{a45c254e-df1c-4efd-8020-67d146a850e0},2")[0]
+                            adapter = winreg.QueryValueEx(props, "{b3f8fa53-0004-438e-9003-51a46e139bfc},6")[0]
+                            try:
+                                hardware = winreg.QueryValueEx(props, "{b3f8fa53-0004-438e-9003-51a46e139bfc},2")[0]
+                            except OSError:
+                                hardware = ""
+                            name = f"{label} ({adapter})".casefold()
+                            endpoints.setdefault(name, []).append("vid_0a67&pid_0010&" in str(hardware).casefold())
+                except OSError:
+                    continue
+    except OSError:
+        return set()
+    return {name for name, flags in endpoints.items() if flags == [True]}
+
+
+def studio_input_device() -> int | None:
+    names = _m001_endpoint_names()
+    if not names:
+        return None
+    try:
+        hosts = sd.query_hostapis()
+        matches = [i for i, item in enumerate(sd.query_devices())
+                   if item["max_input_channels"] and item["name"].casefold() in names
+                   and hosts[item["hostapi"]]["name"] == "Windows WASAPI"]
+    except sd.PortAudioError as exc:
+        raise AudioUnavailable(*_classify_portaudio_error(exc, context="枚举 M001 输入")) from exc
+    return matches[0] if len(matches) == 1 else None
+
+
+def refresh_input_devices() -> None:
+    """PortAudio 缓存 Windows 端点索引。仅在本进程的输入流关闭后重建枚举。"""
+    if sys.platform != "win32":
+        return
+    try:
+        sd.stop()
+        if sd._initialized:
+            sd._terminate()
+        sd._initialize()
+    except sd.PortAudioError as exc:
+        raise AudioUnavailable(*_classify_portaudio_error(exc, context="刷新音频端点")) from exc
+
+
 def _resolve_device(device: str | int | None, devices: list[dict]) -> tuple[int, str]:
     """把 `open_stream()` 的 device 参数解析成 (索引, 名称)。纯函数，便于单测。"""
 
@@ -454,6 +511,16 @@ class AudioStream:
 
         return not self._dead()
 
+    def wait_for_audio(self) -> None:
+        """设备可能成功打开却不出帧。首块保留给唤醒器，静音 PCM 也算有效输入。"""
+        with self._cond:
+            deadline = time.monotonic() + self._stall_s
+            while not self._ring.available():
+                left = deadline - time.monotonic()
+                if self._dead() or left <= 0:
+                    raise AudioUnavailable(TARGET_KIND_BUSY, self._dead_detail())
+                self._cond.wait(min(left, 0.05))
+
     def close(self) -> None:
         """停止并关闭底层流；幂等。"""
 
@@ -594,7 +661,7 @@ def _try_open(
         return None, AudioUnavailable(kind, detail)
 
 
-def open_stream(device: str | int | None = None) -> AudioStream:
+def open_stream(device: str | int | None = None, *, native_rate_first: bool = False) -> AudioStream:
     """打开 16 kHz 单声道输入流。
 
     `device=None` 用系统默认输入；`int` 是 `--list` 里的索引；`str` 按名称子串匹配
@@ -615,11 +682,11 @@ def open_stream(device: str | int | None = None) -> AudioStream:
         if audio is not None:
             audio._ingest(indata, status)
 
-    source_rate = SAMPLE_RATE
+    source_rate = (_native_sample_rate(index) or SAMPLE_RATE) if native_rate_first else SAMPLE_RATE
     note: str | None = None
-    stream, error = _try_open(index, name, SAMPLE_RATE, _callback)
+    stream, error = _try_open(index, name, source_rate, _callback)
     if stream is None:
-        if _is_sample_rate_fallback(error):
+        if source_rate == SAMPLE_RATE and _is_sample_rate_fallback(error):
             native = _native_sample_rate(index)
             if native and native != SAMPLE_RATE:
                 stream, retry_error = _try_open(index, name, native, _callback)

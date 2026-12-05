@@ -139,6 +139,7 @@ interface Task {
   /** 轮询任务用 `pollTimeoutMs` 且在超时时丢弃本次而不是重试（S-f） */
   readonly poll: boolean;
   readonly noRetry?: boolean;
+  readonly settleWrites?: boolean;
   readonly onOk: (frame: ParamFrame) => void;
   readonly onFail: (error: TransportError) => void;
 }
@@ -341,6 +342,7 @@ export class ParamSession {
   private drainingSync = false;
   /** 最后一次写帧（含重发）上总线的时刻；看门狗与轮询让位都按它算宽限 */
   private lastWriteActivity = 0;
+  private lastWriteFinished: number | null = null;
 
   constructor(options: ParamSessionOptions) {
     this.send = options.send;
@@ -570,7 +572,7 @@ export class ParamSession {
    * 设备用 `0x02 ACK_NO_ERR` 终止读请求时 resolve `{ entries: [] }`（"成功但没有数据"），
    * 不伪造地址与值；错误码则按 S-h/S-c 分流（可重试的 0x0001/0x0003 重试，其余 reject）。
    */
-  read(addrs: readonly number[]): Promise<RandReadReply> {
+  read(addrs: readonly number[], { settleWrites = false } = {}): Promise<RandReadReply> {
     if (this.disposed) return Promise.reject(new Error('参数会话已销毁'));
     if (this.phaseValue === 'error') {
       return Promise.reject(
@@ -585,12 +587,18 @@ export class ParamSession {
     } catch (error) {
       return Promise.reject(error as Error);
     }
+    if (settleWrites && this.pendingWrites.size > 0) {
+      this.clearThrottle();
+      this.flushWrites();
+      if (this.pendingWrites.size > 0) return Promise.reject(new Error('设备写入正在冷却'));
+    }
     return new Promise<RandReadReply>((resolve, reject) => {
       this.queue.push(
         this.createTask({
           frame,
           expect: 'read',
           summary,
+          settleWrites,
           onOk: (replyFrame) => {
             // S-h：`0x02 ACK_NO_ERR` 也能终止读请求——设备说"成功但没有数据"。
             // 用空 entries 表达，不伪造地址与值（3.2 自检用例依赖这个形态）。
@@ -681,6 +689,7 @@ export class ParamSession {
     readonly summary: string;
     readonly poll?: boolean;
     readonly noRetry?: boolean;
+    readonly settleWrites?: boolean;
     readonly onOk: (frame: ParamFrame) => void;
     readonly onFail: (error: TransportError) => void;
   }): Task {
@@ -691,13 +700,14 @@ export class ParamSession {
       summary: options.summary,
       poll: options.poll ?? false,
       noRetry: options.noRetry,
+      settleWrites: options.settleWrites,
       onOk: options.onOk,
       onFail: options.onFail,
     };
   }
 
   private pump(): void {
-    if (this.disposed || this.inflight !== null || this.queue.length === 0) {
+    if (this.disposed || this.inflight !== null || this.pumpTimer !== null || this.queue.length === 0) {
       this.emitStats();
       return;
     }
@@ -706,9 +716,12 @@ export class ParamSession {
       return;
     }
     // 写帧之间留最小间隔：批量写（恢复默认等）一次排出多组时，不能让它们背靠背压到设备上。
-    // 读请求不受这条限制，诊断/回读仍按原节奏走。
-    if (this.pumpTimer === null && this.queue[0].expect === 'ack' && this.lastWriteActivity > 0) {
-      const wait = this.timing.writeGapMs - (this.clock.now() - this.lastWriteActivity);
+    // 语音回读排在本轮写之后，等设备完成保存再读。
+    const next = this.queue[0];
+    const delay = next.settleWrites ? this.timing.writeSettleMs : next.expect === 'ack' ? this.timing.writeGapMs : 0;
+    const since = next.settleWrites ? this.lastWriteFinished : this.lastWriteActivity || null;
+    if (delay > 0 && since !== null) {
+      const wait = delay - (this.clock.now() - since);
       if (wait > 0) {
         this.pumpTimer = this.timers.setTimeout(() => {
           this.pumpTimer = null;
@@ -942,6 +955,7 @@ export class ParamSession {
     if (inflight === null) return;
     this.clearInflightTimer(inflight);
     this.releaseInflight(inflight);
+    if (inflight.task.expect === 'ack') this.lastWriteFinished = this.clock.now();
     // 被 sync 顶掉的请求：应答归它，静默吞掉，别去 resolve 上一轮的 Promise
     if (!inflight.abandoned) inflight.task.onOk(frame);
     this.emitStats();
@@ -958,6 +972,7 @@ export class ParamSession {
     if (inflight === null) return;
     this.clearInflightTimer(inflight);
     this.releaseInflight(inflight);
+    if (inflight.task.expect === 'ack') this.lastWriteFinished = this.clock.now();
     if (inflight.abandoned) {
       // 被 sync 顶掉：拒绝 / 只读 / 超范围都只意味着"这条请求结束了"，不通知上一轮
       this.emitStats();

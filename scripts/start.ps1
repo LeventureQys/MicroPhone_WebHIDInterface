@@ -51,7 +51,10 @@ param(
 
   [switch]$Sandboxed,
 
-  [switch]$Bridge
+  [switch]$Bridge,
+
+  [ValidateSet('assistant', 'debug')]
+  [string]$Voice
 )
 
 $ErrorActionPreference = 'Stop'
@@ -264,7 +267,7 @@ function Get-LatestWriteTime {
 
 # out/ 三个入口中最旧的一个，比「源码 + 构建配置」最新的一个还新，才算构建产物没过期。
 function Test-BuildFresh {
-  $outputs = @('out\main\index.js', 'out\preload\index.js', 'out\renderer\index.html')
+  $outputs = @('out\main\index.js', 'out\preload\index.js', 'out\renderer\index.html', 'out\renderer\voice.html')
   $oldestOutput = [datetime]::MaxValue
   foreach ($relative in $outputs) {
     $full = Join-Path $RepoRoot $relative
@@ -275,6 +278,7 @@ function Test-BuildFresh {
 
   $newestSource = Get-LatestWriteTime @(
     'src',
+    'tools\voice\contract',
     'third_party\web_hid_utils\packages\webhid-kit\src',
     'electron.vite.config.ts'
   )
@@ -376,6 +380,10 @@ function Start-AppMode {
 
   $arguments = @('.')
   if (-not $Sandboxed) { $arguments += '--no-sandbox' }
+  if ($Voice) {
+    $env:MICSTUDIO_NODE = $NodePath
+    $arguments += "--voice-$Voice"
+  }
 
   Write-Step '启动 MIC STUDIO'
   # electron.exe 是 GUI 子系统，调用运算符不会等它；直接等进程句柄，好把退出码带回来。
@@ -423,7 +431,7 @@ try {
   Write-Host '  MIC STUDIO 一键启动' -ForegroundColor White
   Write-Detail "仓库：$RepoRoot"
   Write-Detail "Node：$((& $NodePath -v).Trim())（$NodePath）"
-  if ($Mode -eq 'app') {
+  if ($Mode -eq 'app' -or $Voice) {
     Write-Detail '模式：app（已构建产物）'
   } else {
     Write-Detail '模式：dev（electron-vite 开发服务器 + 热更新）'
@@ -434,7 +442,7 @@ try {
 
   if ($Bridge) { $bridgeProcess = Start-VirtualHidBridge }
 
-  if ($Mode -eq 'app') { Start-AppMode } else { Start-DevMode }
+  if ($Mode -eq 'app' -or $Voice) { Start-AppMode } else { Start-DevMode }
 
   Write-Step '应用已退出'
 } catch {

@@ -20,11 +20,16 @@ import math
 import re
 import sys
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable
+
+if __package__:
+    from .normalize import normalize as normalize_speech
+else:
+    from normalize import normalize as normalize_speech
 
 LOGGER = logging.getLogger(__name__)
 
@@ -60,6 +65,7 @@ _FIELD_TOKENS = {
     "频率": "freq",
     "频点": "freq",
     "q值": "q",
+    "q直": "q",
     "带宽": "q",
     "宽度": "q",
 }
@@ -90,6 +96,8 @@ _TOGGLE_SAY = {
     "compression": ("打开压缩", "关掉压缩"),
     "rgbMode": ("打开灯效", "关掉灯效"),
     "mute": ("麦克风静音", "取消麦克风静音"),
+    "multiband": ("打开三分频动态", "关闭三分频动态"),
+    "signalMute": ("开启电平信号静音", "取消电平信号静音"),
     "monitor": ("打开监听", "关掉监听"),
 }
 _SCENE_SAY = {
@@ -161,6 +169,9 @@ _LESS_MARKERS = (
     "干",
     "紧",
     "宽",
+    "往下",
+    "向下",
+    "往左",
 )
 _MORE_MARKERS = (
     "提",
@@ -179,9 +190,191 @@ _MORE_MARKERS = (
     "通透",
     "响",
     "窄",
+    "往上",
+    "向上",
+    "往右",
 )
 
 _NUM_RE = re.compile(r"-?\d+(?:\.\d+)?")
+_HOLD_COMMAND = re.compile(r"(?:不要|不用|别)(?:再)?(?:调(?:整)?|改|开|关|切换|静音|撤销|撤消|确认|恢复|执行)")
+_DEFER_COMMAND = re.compile(
+    r"(?:先|暂时|这次|这轮)(?:不|别|不要|不用)(?:急着|急于)?(?:执行|修改|改|调|动|写|做)"
+    r"|(?:等|待)(?:我|用户)(?:确认|想好)(?:一下|过|了|后)?再(?:动|执行|改|调整|调参)"
+    r"|(?:保持|维持)(?:当前|原来|原有|现有)的?(?:设置|参数|状态)"
+)
+_CONSULT_ONLY = re.compile(
+    r"(?:只(?:想|是|要)|仅(?:想|是)|纯粹想)(?:问|咨询|弄懂|了解|知道|听解释)|(?:仅供|只是|纯属)咨询"
+)
+_UNDECIDED_ADJUSTMENT = re.compile(
+    r"(?:我|都|还)没(?:想好|决定|确定)|说不(?:出|准)(?:具体)?(?:要调|怎么调|哪里|哪块|是哪)"
+    r"|(?:先|麻烦)问我(?:再说|一下|怎么选)?|(?:具体|到底)(?:要|该|是)?.{0,12}(?:说不准|不确定)"
+)
+_SIMPLE_WARM_STYLE = re.compile(
+    r"(?:把)?(?:(?:我的|这个|录下来的)?(?:声音|音色|人声|嗓音|麦声|麦克风(?:的声音)?))?"
+    r"(?:(?:想要|帮我|给我|听起来|调(?:得|成)?|弄得|变得|再|更|稍微|略微|轻轻|微微)){0,4}"
+    r"性感(?:一点点?|一些|一点儿|点儿|些|一丝)?(?:吧|啊|呢|吗)?"
+)
+_SOUND_LIGHT_METAPHOR = re.compile(
+    r"(?:像|仿佛|好比)(?:是|打开了|开了|打了|照着|开着)?(?:一[盏把]|[一1]盏)?"
+    r"(?:很|特别)?(?:冷白|暖白|白|黄|暖色|冷色|聚光|日光|霓虹)?灯(?:泡|光)?"
+)
+_EXCLUDED_COMMAND = re.compile(r"(?:麦克风|话筒|耳机|监听)(?:硬件)?(?:输入)?增益|gain\.(?:mic|hp)|恢复出厂|出厂设置|刷固件|升级固件|固件升级|进入dfu|(?:保存|删除|加载)(?:设备)?预设|(?:修改|设置)(?:设备地址|通讯参数|通信参数)", re.IGNORECASE)
+_PITCH_SHIFT = re.compile(
+    r"实时(?:变声|变调)|(?:开启|打开|用)(?:实时)?变声器"
+    r"|(?:升|降|移)(?:高|低)?(?:到|了)?(?:[\d零一二两三四五六七八九十]+个?|半个)(?:半音|全音|八度)"
+)
+_UNRELATED_COMMAND = re.compile(
+    r"天气预报|天气(?:如何|怎么样)|(?:查|问|说下|告诉我).{0,6}(?:天气|时间|几点)"
+    r"|现在几点|(?:放|播|播放|点|来)(?:一)?(?:首)?(?:歌|音乐)|讲(?:个|一个)?笑话"
+    r"|(?:订|买)(?:一张)?(?:火车票|机票)|打开(?:网页|浏览器)|翻译(?:成|这|一下)|(?:加|记|写)到日历",
+    re.IGNORECASE,
+)
+_CANCEL_CONFIRM = re.compile(r"(?:取消|算了|不用了|先不改|先不要|不确认|不同意|不行|先别改)(?:吧|了)?")
+_RELATIVE_WITH_NUMBER = re.compile(r"(?:加|升|提|增|减|降|压|削)(?:高|低|大|小|多|少)?(?:了)?$")
+_COMMAND_JOIN = re.compile(r"然后|接着|并且|顺便|另外再")
+_PRESERVE = json.loads((_HERE / "contract/eq-preservation.json").read_text(encoding="utf-8"))
+_SPECTRUM = f"(?:{_PRESERVE['low']}|{_PRESERVE['high']})"
+_PRESERVED_EQ = re.compile(f"(?:{_PRESERVE['before']}){_SPECTRUM}|{_SPECTRUM}(?:{_PRESERVE['after']})")
+_BASS_NOUN = rf"(?:重低音|{_PRESERVE['low']})(?:的?(?:量感|增益))?"
+_BASS_DOWN = ("调低", "降低", "下调", "调小", "减弱", "往下调")
+_BASS_VERB = "|".join((*_BASS_DOWN, "调高", "提高", "上调", "调大", "增强", "往上调"))
+_BASS_CHANGE = re.compile(
+    rf"{_BASS_NOUN}(?:再|稍微|轻轻|略微|给我|帮我)*(?P<after>{_BASS_VERB})"
+    rf"|(?P<before>{_BASS_VERB})(?:一点点?|一些|点儿?|一下)?{_BASS_NOUN}"
+)
+
+# ---------------------------------------------------------------------------
+# 三期：显式排除项、保留约束，以及"听感目标 → 模块"的方向语义
+# ---------------------------------------------------------------------------
+# 「别开降噪」「不要加压缩」「别动门控」是**保留约束**（约束这一轮不许动那个模块），
+# 不是"整轮别执行"。它们必须在 _HOLD_COMMAND 之前被摘掉，否则复合请求会被整轮丢掉。
+_EXCLUSION_MODULE = re.compile(
+    r"(?:先|暂时)?(?:不要|不用|别|不)(?:再)?(?:开|加|动|改|调整|调|启用|打开|关)?(?:"
+    r"环境降噪|降噪|噪声门|门控|压缩|限幅|防爆音|监听|静音|灯效|均衡器|均衡|eq"
+    r")(?:了|吧|就行|就好|这个|这一项)?"
+    r"|(?:降噪|噪声门|门控|压缩|限幅|防爆音|监听|静音|灯效|均衡)(?:先|暂时)?(?:不要|不用|别)(?:再)?(?:动|开|加|改|调)"
+    r"(?:了|吧|就行|就好)?",
+    re.I,
+)
+# 「声音本身已经够亮了」「亮度够了」——用户是在给**上界**，不是要更亮。
+_PROTECT_ENOUGH = re.compile(
+    r"(?:声音|音色|高音|高频|亮度)?(?:本身)?(?:已经|很|挺|够)?(?:够亮|够亮了|亮度够了|足够亮|亮够了)"
+    r"|(?:高音|高频|亮度)(?:已经|就先)?(?:保持|别动|不要动|不动|维持)"
+)
+# 噪声语境：出现这些词时，「轻一点/小一点」修饰的是噪声源，不是总响度。
+_NOISE_CONTEXT = re.compile(
+    r"风扇|空调|机箱|净化器|排气扇|底噪|底声|环境声|盖字|背景噪|嗡嗡|呼呼|沙沙"
+)
+# 真实"过量"才减少的听感词（用于判断词表方向是否被误用）
+_EXCESS_WORDS = re.compile(r"太闷|闷得|轰|刺耳|扎耳朵|糊住|浑浊|太亮|亮过头|太靠前|太突出|太顶")
+# 程度词后紧跟"状态描述"时，它修饰的是症状而不是调整力度（见 `_strength`）。
+_STATE_MODIFIER = re.compile(
+    r"(?:很|特别|非常|太|超|稍微|略微|轻轻|微微|少许)(?:静|吵)"
+)
+# 修饰**房间**而不是声音的程度词：「房里很静」不代表要用力调。
+_QUIET_CONTEXT = re.compile(r"(?:房间|房里|屋里|室内|环境)?(?:很|挺|特别|非常|比较)?(?:安静|静)")
+# 「轻轻削掉」这类**程度词紧挨动作动词**的，档位就是 slight，不受句中别处 很/特别 影响。
+_SLIGHT_BEFORE_ACTION = re.compile(
+    r"(?:稍微|略微|轻轻|微微|少许|一小下|一丝)"
+    r"(?=" + "|".join(sorted({*_LESS_MARKERS, *_MORE_MARKERS}, key=len, reverse=True)) + r")"
+)
+
+
+def preserves(text: str) -> dict[str, Any]:
+    """从原话里抽出"这一轮不许动"的约束。
+
+    只做**确定性**抽取：有明确模块名或频段的排除才算约束；泛指（"别乱动"）不算。
+    """
+    core = _normalize_text(text)
+    out = {
+        "brightness": bool(_PROTECT_ENOUGH.search(core) and re.search(r"亮", core)),
+        "high": bool(re.search(r"(?:高音|高频|高区)(?:已经|就)?(?:保持|别动|不要动|不动|维持|别削|别削掉)", core)),
+        "low": bool(re.search(r"(?:低音|低频|低区)(?:已经|就)?(?:保持|别动|不要动|不动|维持)", core)),
+        "enc": bool(re.search(r"(?:别|不要|不用|不)(?:再)?(?:开|加|动|改)(?:环境降噪|降噪)", core)),
+        "gate": bool(re.search(r"(?:别|不要|不用|不)(?:再)?(?:开|动|改|收)(?:噪声门|门控)", core)),
+        "comp": bool(re.search(r"(?:别|不要|不用|不)(?:再)?(?:开|加|动|改)(?:压缩)", core)),
+        "limiter": bool(re.search(r"(?:别|不要|不用|不)(?:再)?(?:开|动)(?:限幅|防爆音)", core)),
+        "loudness": bool(re.search(r"(?:响度|音量)(?:没问题|够了|合适|保持|别动|不要动|不用调)", core)),
+    }
+    return out
+
+
+# 与 preserves 冲突时用的**已验证等价方案**：不碰被保护频段，只动单点。
+_EQUIVALENT = {
+    ("warmth", "high"): lambda d, s: {"kind": "eq", "band": 3, "field": "gain", "direction": d, "strength": s},
+    ("muddiness", "low"): lambda d, s: {"kind": "eq", "band": 4, "field": "gain", "direction": d, "strength": s},
+    ("brightness", "high"): lambda d, s: {"kind": "eq", "band": 6, "field": "gain", "direction": d, "strength": s},
+}
+# 与 preserves 直接冲突、又没有等价方案的 target
+_BLOCKED_BY = {
+    "brightness": ("brightness",),
+    "noiseFloor": ("enc",),
+    "gate": ("gate",),
+    "compression": ("comp",),
+    "limiter": ("limiter",),
+    "loudness": ("loudness",),
+}
+
+
+def _filter_ops_by_preserves(plan: dict[str, Any] | None, pres: dict[str, Any]) -> dict[str, Any] | None:
+    """按保留约束改写 / 删除动作；一个都不剩时返回"保持当前设置"。
+
+    为什么要在规则层做：L1 没有"保护项"字段（契约不允许模型自己声明保护），
+    所以"保护"只能体现成**不产生那条动作**，并在话术里说清。
+    """
+    if not plan or plan.get("status") != "ok":
+        return plan
+    ops = list(plan.get("ops") or [])
+    kept: list[dict[str, Any]] = []
+    notes: list[str] = []
+    changed = False
+    for op in ops:
+        target = op.get("target")
+        blocked = [key for key in _BLOCKED_BY.get(str(target), ()) if pres.get(key)]
+        if blocked:
+            notes.append(f"保留{blocked[0]}")
+            changed = True
+            continue
+        if target in ("warmth", "muddiness", "brightness"):
+            hit = next((k for k in ("high", "low") if pres.get(k)), None)
+            if hit == "high" and op.get("target") == "brightness":
+                notes.append("保留高频")
+                changed = True
+                continue
+            equiv = _EQUIVALENT.get((str(target), str(hit)))
+            if equiv is not None:
+                kept.append(equiv(op.get("direction", "more"), op.get("strength", "slight")))
+                notes.append(f"改走单点以避免动到{hit}")
+                changed = True
+                continue
+        if op.get("kind") == "scene" and pres.get("enc"):
+            # 场景整包会连带改 ENC，保护 ENC 时不能整包写
+            notes.append("保留降噪，不用整包场景")
+            changed = True
+            continue
+        kept.append(op)
+    if not kept:
+        return _unsupported("好，按你的要求保持")
+    if not changed and len(kept) == len(ops):
+        return plan
+    out = dict(plan)
+    out["ops"] = kept
+    return out
+_TONE_PREFIX = (
+    r"(?>请|麻烦|帮忙|帮我|给我|我的|我|想要|想|让|希望|把|给|这段|这条|这次|这个|的|"
+    r"麦克风|人声|旁白|独白|配音|声音|嗓音|音色|口播|听起来|听着|现在|只|再|更|"
+    r"往|调[成的得]?|变得?|弄[得成]?|来|做[得成]?|稍微|轻轻|略微|微微|有些|非常|特别|明显|大幅)*"
+)
+_DEGREE_END = r"(?:一?点(?:点|儿)?|一些|些|一丝|一丁点|1丁点)?(?:的音色|的感觉)?(?:吧|啊|好吗)?"
+_DARK_GOAL = re.compile(_TONE_PREFIX + r"(?:阴沉|暗沉|变暗|调暗|压暗|暗)" + _DEGREE_END)
+_EXCESS_BRIGHT = re.compile(_TONE_PREFIX + r"(?:亮过头|太亮|过于亮|亮过了头)(?:了)?")
+_EXCESS_DARK = re.compile(_TONE_PREFIX + r"(?:太|过于|有点|过分)(?:阴沉|暗沉|暗)(?:了)?")
+_NEGATED_DARK = re.compile(r"(?:我|声音|音色|人声)*(?:不要|别|不想|不用)(?:把(?:我的)?(?:声音|音色|人声))?"
+                          r"(?:再|更|变得?|调得?|弄得?)*(?:阴沉|暗沉|暗)(?:了)?")
+_BRIGHT_GOAL = re.compile(_TONE_PREFIX + r"(?:提亮|亮|添一点亮度|增加一点亮度)" + _DEGREE_END)
+_HIGH_CUT = re.compile(_TONE_PREFIX + r"(?:高频|高音|亮度)(?:轻轻|稍微|略微)?(?:收|降|削)(?:低|掉)?" + _DEGREE_END)
+_OTHER_TONE_GOAL = re.compile(_TONE_PREFIX + r"(?P<quality>厚实|厚|暖|闷)" + _DEGREE_END)
+_DYNAMIC_LEVEL_WORDS = re.compile(r"(?:轻声|小声)(?:和|跟|与)大声|大声(?:和|跟|与)(?:轻声|小声)|(?:音量|响度)(?:落差|差|起伏|拉近|拉齐)")
 _WHITESPACE_RE = re.compile(r"\s+")
 _ZERO_WIDTH_RE = re.compile("[\u200b-\u200f\u2060\ufeff]")
 # ASR 会插的句中标点；点号单独处理（数字里的小数点要留），见 _strip_inline_punct。
@@ -273,6 +466,7 @@ class TargetsDoc:
     bands: tuple[BandSpec, ...]
     explain: dict[str, str]
     scenarios: tuple[ScenarioSpec, ...]
+    param_specs: dict = field(default_factory=dict)
 
 
 _LEXICON_GROUPS = (
@@ -415,6 +609,7 @@ def _load_targets_cached(resolved: str) -> TargetsDoc:
         directions=tuple(str(v) for v in raw.get("directions") or ("more", "less")),
         scenes=tuple(str(v) for v in raw.get("scenes") or ()),
         tones=tuple(str(v) for v in raw.get("tones") or ()),
+        param_specs=raw.get("paramSpecs", {}),
         param_ids=frozenset(str(v) for v in raw["paramIds"]),
         aliases={str(k): tuple(str(v) for v in vals) for k, vals in (raw.get("aliases") or {}).items()},
         wake_prefixes=tuple(str(v) for v in raw.get("wakePrefixes") or ()),
@@ -500,6 +695,7 @@ def _normalize_text(text: Any) -> str:
     normalized = unicodedata.normalize("NFKC", text)
     normalized = _ZERO_WIDTH_RE.sub("", normalized)
     normalized = _WHITESPACE_RE.sub("", normalized)
+    normalized = re.sub(r"(?<=\d):(?=\d)", "比", normalized)
     normalized = _strip_inline_punct(normalized)
     return normalized.strip(_LEAD_PUNCT)
 
@@ -581,16 +777,23 @@ def _preset_allowed(core: str, alias: str, skeleton: str) -> bool:
 
 
 def _strength(core: str, lexicon: Lexicon) -> str:
-    if any(word and word in core for word in lexicon.strong_words):
+    # 三期：程度词的归属要分清——
+    #   「房里很静」里的 很 修饰房间，「声音非常闷」里的 非常 修饰症状（都算 strong 的旧口径会误判前者）；
+    #   「轻轻削掉」里的 轻轻 紧挨动作动词，档位就是 slight，不能被句中别处的 特别 抢走。
+    probe = _QUIET_CONTEXT.sub("", core)
+    if _SLIGHT_BEFORE_ACTION.search(probe):
+        return "slight"
+    if any(word and word in probe for word in lexicon.strong_words):
         return "strong"
     # "有点儿" 与 "有点" 是同一档口语；词表只收了前者，样例 "声音有点闷" 要求 slight。
-    if any(word and word in core for word in lexicon.slight_words) or "有点" in core:
+    if any(word and word in probe for word in lexicon.slight_words) or "有点" in probe:
         return "slight"
     return "medium"
 
 
 def _direction(core: str) -> str:
-    probe = core.replace("带宽", "")
+    # 字段名不是方向词，例如「增益」里的「增」不能判成提高。
+    probe = re.sub(r"增益|带宽|宽度", "", core)
     if any(word in probe for word in _LESS_MARKERS):
         return "less"
     if any(word in probe for word in _MORE_MARKERS):
@@ -616,7 +819,7 @@ def _grounded(text: str, value: float) -> bool:
 def _fmt_number(value: float) -> int | float:
     if float(value).is_integer():
         return int(value)
-    return round(value, 3)
+    return value
 
 
 def _band_number(token: str | None) -> int | None:
@@ -667,18 +870,105 @@ def _unsupported(say: str) -> dict[str, Any]:
     return {"v": 1, "status": "unsupported", "ops": [], "say": say, "confidence": 1}
 
 
+def clarify(question: str) -> dict[str, Any]:
+    return {"v": 1, "status": "clarify", "ops": [], "question": question, "say": "", "confidence": 0.5}
+
+
+def preflight(text: str, *, targets: TargetsDoc) -> dict[str, Any] | None:
+    """先处理授权与意图边界，再匹配词表里的音色关键词。"""
+    core = _strip_wake(_normalize_text(text), targets.wake_prefixes)
+    if re.search(r"gain(?:mic|hp)", core, re.I):
+        return _unsupported("此增益需在设备上调节")
+    # 仅从授权检查里拿掉有明确宾语的保护语；句中独立的「先别执行」仍然优先。
+    actionable = _PRESERVED_EQ.sub("", core)
+    # 三期：显式排除项与"已经够 X"是**保留约束**，不是"整轮别执行"。
+    # 不先摘掉它们，「别开降噪，人声再靠前点」会被 _HOLD_COMMAND 判成 unsupported，
+    # 把一句完全可执行的复合请求整轮丢掉（DEMO-1 的规则抢答）。
+    actionable = _EXCLUSION_MODULE.sub("", actionable)
+    actionable = _PROTECT_ENOUGH.sub("", actionable)
+    actionable = actionable.strip("，,。、；;！!？? ")
+    negated = _NEGATED_DARK.match(actionable)
+    if negated and _BRIGHT_GOAL.fullmatch(actionable[negated.end():]):
+        actionable = actionable[negated.end():]
+    # 摘完之后若真的什么都不剩，才按"保持当前设置"处理。
+    if not actionable:
+        return _unsupported("好，保持当前设置")
+    if _CANCEL_CONFIRM.fullmatch(core) or _DEFER_COMMAND.search(actionable) or _HOLD_COMMAND.search(actionable):
+        return _unsupported("好，保持当前设置")
+    if _CONSULT_ONLY.search(core):
+        return _unsupported("收到，先保留当前设置")
+    if _PITCH_SHIFT.search(core):
+        return _unsupported("麦克风效果器不支持实时改变音高")
+    if re.search(r"(?:灯光|灯效|灯的亮度|灯带|灯泡)(?:的亮度)?(?:稍微|再|给我)?(?:调|变|弄)?(?:暗|亮)(?:点|一些|一点)", core):
+        return _unsupported("设备灯效支持开关和模式，不能调节亮度")
+    if re.search(r"(?:添加|加|做|来|想要|模拟|开启|打开|调出|叠).{0,18}混响", core) and not re.search(
+        r"(?:不需要|不用|不要|不想|别)(?:再)?(?:加|做|开|要)?.{0,8}混响", core
+    ):
+        return _unsupported("当前麦克风效果器不支持添加混响")
+    if _EXCLUDED_COMMAND.search(core) or _UNRELATED_COMMAND.search(core):
+        return _unsupported("我只支持调整麦克风音色和效果")
+    if _UNDECIDED_ADJUSTMENT.search(core):
+        return clarify("你想具体调整哪项听感？")
+    if actionable != core and re.fullmatch(r"(?:请|就行|就好|吧|先|把|的)*", actionable):
+        return _unsupported("好，保留当前频段设置")
+    return None
+
+
+def mentions_preset(text: str, *, targets: TargetsDoc) -> bool:
+    core = _strip_wake(_normalize_text(text), targets.wake_prefixes)
+    lexicon = load_lexicon()
+    return any(marker in core for marker in _PRESET_MARKERS) or any(
+        _first_match(core, rules) is not None
+        for rules in (lexicon.scenes, lexicon.scenarios, lexicon.tones)
+    )
+
+
+def mentions_lighting(text: str) -> bool:
+    core = _SOUND_LIGHT_METAPHOR.sub("", _normalize_text(text))
+    return "灯" in core or any(word in core for word in ("换个颜色", "颜色切换", "改颜色"))
+
+
+_SWITCH_BRANCH = re.compile(r"没开|没有开|没启用|关着|关的|否则|开没开")
+_CONDITIONAL_MODULES = {
+    "降噪": ("enc.OnOff", "noiseFloor", "less"), "压缩": ("comp.Enable", "compression", "more"),
+    "限幅": ("limit.Enable", "limiter", "more"), "噪声门": ("noisegate.Enable", "gate", "more"),
+}
+
+
+def conditional_request(text: str) -> bool:
+    return bool(_SWITCH_BRANCH.search(text) and re.search(r"就|才|只|否则|先开", text))
+
+
+def switch_branch(text: str, params: dict):
+    """独立核对「关着只开，开着稍加强」的两个分支。其它条件先追问。"""
+    text = text.replace("1丁点", "一丁点").replace("1丝", "一丝")
+    modules = [(name, spec) for name, spec in _CONDITIONAL_MODULES.items() if name in text]
+    disabled = r"(?:没开|没有开|没启用|关着|关的|否则)(?:的话)?(?:就|才|只|需要|先)*(?:打开|启用|启动|开)"
+    enabled = r"(?:开着|开了|已经启用|已经打开|正在工作)(?:的话)?(?:就|才|再|稍微|微微|多|轻轻|略微)*(?:加强|加一)"
+    if (len(modules) != 1 or not re.search(disabled, text) or not re.search(enabled, text)
+            or re.search(r"减|弱|降低|关闭|别|无需|只问|大幅|大力|\d", text)):
+        return clarify("请分开说明开关和调节要求"), {}
+    name, (key, target, direction) = modules[0]
+    if params.get(key) not in (0, 1):
+        return clarify("请先同步当前模块的开关"), {}
+    if not params[key]:
+        return _ok([{"kind": "toggle", "target": target, "on": True}], "先打开" + name), {key: 0}
+    return _ok([{"kind": "tune", "target": target, "direction": direction, "strength": "slight"}],
+               "稍微加强" + name), {key: 1}
+
+
 # ---------------------------------------------------------------------------
 # 解析主体
 # ---------------------------------------------------------------------------
 
 
-def parse(
+def _parse_inner(
     text: str,
     *,
     targets: TargetsDoc,
     lexicon_path: str = DEFAULT_LEXICON_PATH,
 ) -> dict[str, Any] | None:
-    """命中 → L1 dict（`status` 恒为 'ok' 或 'unsupported'，`confidence` 恒为 1）；未命中 → None。
+    """命中返回 L1 dict；未命中返回 None。
 
     词表/词表路径错误会抛（配置问题）；任何"句子看不懂"的情形都只返回 None。
     """
@@ -688,11 +978,197 @@ def parse(
     if not core:
         return None
 
+    if conditional_request(text):
+        return None
+
     # 优先级 0：explainOnly —— "有回音"不是 EQ 问题，命中就不许写参数。
     explain_hit = _first_match(core, lexicon.explain_only)
     if explain_hit is not None:
         identity = str(explain_hit.payload.get("id", ""))
         return _unsupported(targets.explain.get(identity, "这个问题不适合用调音解决"))
+
+    recipes = _recipe_phrases()
+    recipe = recipes.get(core.casefold())
+    if recipe is not None:
+        return _ok([{"kind": "recipe", "recipe": recipe["id"]}], f"采用{recipe['name']}设置")
+    # 组合调音请求交给训练后的模型，避免只执行句中第一个熟悉的听感。
+    if re.search(r"配方|配一?套|[一1]套|起步|同时处理|配[一下个组]|用.{0,8}(?:动态|三分频|3分频).{0,8}(?:处理|收|抑制|压)", core):
+        # 放宽门控以保留句尾和收紧门控以隔绝键盘声方向相反。
+        if re.search(r"门控|噪声门|被门", core) and re.search(r"尾音|句尾|尾字|最后.{0,4}字", core):
+            if re.search(r"键盘|打字|敲键", core):
+                return clarify("先保留尾音还是先收键盘声？")
+            if re.search(r"保住|保留|吃掉|切掉|切没|被切|吞掉|掐断", core) and not re.search(
+                r"不要保留|不想保留|切掉(?:句尾|尾音)|(?:压缩|限幅|降噪|齿音|分频|均衡)|(?:设为|调到)", core
+            ):
+                return _ok([{"kind": "recipe", "recipe": "quietTail"}], "采用轻声留尾设置")
+        return None
+
+    if _PRESERVED_EQ.search(core):
+        core = _PRESERVED_EQ.sub("", core)
+        if not core:
+            return _unsupported("好，保留当前频段设置")
+    clauses = [part for part in _COMMAND_JOIN.split(core) if part]
+    if not clauses:
+        return _unsupported("好，保持当前设置")
+    if len(clauses) == 1:
+        return _parse_clause(core, lexicon, targets)
+    ops = []
+    for clause in clauses:
+        part = _parse_clause(clause, lexicon, targets)
+        if part is None:
+            return clarify("没听清其中一项，请分开说")
+        if part["status"] != "ok":
+            return part
+        ops.extend(part["ops"])
+    if len(ops) > 4:
+        return clarify("一次最多调整四项，请分开说")
+    return _ok(ops, "按你说的调整麦克风")
+
+
+def parse(
+    text: str,
+    *,
+    targets: TargetsDoc,
+    lexicon_path: str = DEFAULT_LEXICON_PATH,
+) -> dict[str, Any] | None:
+    """规则解析 + 三期保留约束后处理。
+
+    两步是分开的：`_parse_inner` 保持一期原有的匹配顺序（那是硬契约，单测逐条锁着），
+    这里只做**后处理**——把与显式保护冲突的动作改写成不冲突的等价方案或删掉。
+    这样"加一层约束"不会改变任何一句原有说法的主匹配。
+    """
+    # 先摘掉排除项与「已经够 X」再交给匹配器：否则「别开降噪」会被 switches 命中成
+    # toggle noiseFloor=true，方向正好反了（DEMO-1 的第二个坑）。
+    clean_text = _PROTECT_ENOUGH.sub("", _EXCLUSION_MODULE.sub("", _normalize_text(text)))
+    plan = _parse_inner(clean_text, targets=targets, lexicon_path=lexicon_path)
+    if plan is None:
+        return None
+    core = _normalize_text(text)
+    pres = preserves(text)
+    # 噪声语境下，「轻一点/小一点」修饰的是噪声源，不是总响度（DEMO-2 的错）。
+    if _NOISE_CONTEXT.search(core) and plan.get("status") == "ok":
+        kept = [op for op in plan.get("ops") or [] if op.get("target") != "loudness"]
+        if len(kept) != len(plan.get("ops") or []):
+            if not kept:
+                return _unsupported("好，按你的要求保持")
+            plan = {**plan, "ops": kept}
+    return _filter_ops_by_preserves(plan, pres)
+
+
+@lru_cache(maxsize=1)
+def _recipe_phrases():
+    recipes = json.loads((_HERE / "contract/tuning-recipes.json").read_text(encoding="utf-8"))
+    phrases = {}
+    for recipe in recipes:
+        name = recipe["name"]
+        for text in [*recipe["utterances"], name + "配方", "应用" + name + "配方", "用" + name + "起步"]:
+            phrases[_normalize_text(normalize_speech(text)).casefold()] = recipe
+    return phrases
+
+
+@lru_cache(maxsize=1)
+def _parameter_names():
+    entries = json.loads((_HERE / "lexicons/parameter-examples.zh.json").read_text(encoding="utf-8"))
+    names = {}
+    for item in entries:
+        for text in (item["id"], item["name"], item["alias"]):
+            label = _normalize_text(normalize_speech(text)).casefold()
+            names[label] = item["id"]
+            if label.endswith("时间"):
+                names[label[:-2]] = item["id"]
+    for band in range(1, 8):
+        for field, terms in {"type": ("滤波器类型", "类型编号", "类型"), "gain": ("增益量", "增益"),
+                             "q": ("品质因数", "q值"), "freq": ("中心频率", "频率")}.items():
+            key = f"eq.band{band}.{field}"
+            names[_normalize_text(key)] = key
+            for term in terms:
+                names[f"第{band}段{term}"] = key
+        for field in ("freq", "gain", "q"):
+            key = f"eq.band{band}.{field}"
+            names[_normalize_text(key)] = key
+    return sorted(names.items(), key=lambda pair: -len(pair[0]))
+
+
+_ABSOLUTE = re.compile(
+    r"(?:的?值)?(?:请|帮我)?(?:设(?:置)?[成为到]?|定[为到成在]?|调[成到为]|改[为成到]|用|给|=)"
+    r"(?P<value>[+-]?\d+(?:\.\d+)?)(?P<unit>kHz|Hz|ms|秒|s|dB|档|倍|比1)?(?:吧|就好)?", re.I
+)
+_UNIT_SCALE = {("khz", "Hz"): 1000, ("ms", "s"): 0.001, ("s", "ms"): 1000}
+_OFFSET = re.compile(r"(?:在(?:当前|原)值(?:上|基础上)?|再|往上|往下)*"
+                     r"(?P<verb>提高|增加|加上|加|提升|上调|降低|减少|减去|减掉|减|下调|削减)"
+                     r"(?P<value>\d+(?:\.\d+)?)(?P<unit>kHz|Hz|ms|秒|s|dB|档|倍)?(?:吧|就好)?", re.I)
+
+
+def _parse_parameter(core: str, targets: TargetsDoc):
+    text = _normalize_text(normalize_speech(core)).casefold().replace("的", "")
+    text = re.sub(r"在(?:原有|现有|当前|原)(?:参数|数值|值)?(?:基础)?上", "", text)
+    # EQ 段后跟 dB 增减量时，单位已明确指向增益。
+    text = re.sub(r"(第[1-7]段)(?=(?:再)?(?:提高|增加|加|降低|减少|减|上调|下调)\d+(?:\.\d+)?db)", r"\1增益", text)
+    for name, key in _parameter_names():
+        if name not in text or key not in targets.param_ids:
+            continue
+        before, after = text.split(name, 1)
+        # 只接受完整的单项指令。含其它条件或否定时留给上层判别。
+        if not re.fullmatch(r"(?:小唐|请|麻烦|帮我|给我|把|将|我想|想要|现在|均衡|均衡器|eq)*", before):
+            return None
+        offset = _OFFSET.fullmatch(after)
+        match = offset or _ABSOLUTE.fullmatch(after)
+        if not match:
+            if re.search(r"(?:提高|降低|增加|减少|加|减)[+-]?\d", after):
+                return clarify("请说明要设成的绝对值")
+            return None
+        spec = (targets.param_specs or {}).get(key)
+        if not spec:
+            return None
+        value = float(match["value"])
+        unit = (match["unit"] or "").lower().replace("秒", "s")
+        if unit in ("档", "倍", "比1"):
+            if spec["unit"] or (unit == "比1" and not (key == "comp.Rate" or key.endswith(".ratio"))):
+                return clarify("请确认这个参数的单位")
+            unit = ""
+        if unit and unit != spec["unit"].lower():
+            scale = _UNIT_SCALE.get((unit, spec["unit"]))
+            if scale is None:
+                return clarify("请确认这个参数的单位")
+            value *= scale
+        value = round(value, 7)
+        if offset:
+            if (spec["min"], spec["max"], spec["step"]) == (0, 1, 1) or key.lower().endswith((".type", ".mode")):
+                return clarify("请指定开关状态或模式")
+            if offset["verb"] in ("降低", "减少", "减去", "减掉", "减", "下调", "削减"):
+                value = -value
+            return _ok([{"kind": "offset", "param": key, "value": _fmt_number(value)}], "按当前值增减参数")
+        if not spec["min"] <= value <= spec["max"]:
+            return clarify("目标值超出范围，请换个数值")
+        return _ok([{"kind": "set", "param": key, "value": _fmt_number(value)}], "按指定值设置参数")
+    return None
+
+
+def _parse_clause(core: str, lexicon: Lexicon, targets: TargetsDoc) -> dict[str, Any] | None:
+    if not core:
+        return None
+
+    # 旁路与启用方向相反，取消旁路则恢复处理。兼容 ASR 的「三」和「3」。
+    module = r"(?:三|3)(?:分频|段)(?:动态|压缩)(?:处理|器)?"
+    bypass = re.fullmatch(
+        rf"(?:请|帮我|把|将|先|暂时)*(?:{module}(?:先|暂时)?(?P<post>取消旁路|旁路)|"
+        rf"(?P<pre>取消旁路|旁路){module})(?:掉|一下|吧)?", core
+    )
+    if bypass:
+        on = (bypass["pre"] or bypass["post"]) == "取消旁路"
+        return _ok([{"kind": "toggle", "target": "multiband", "on": on}], "恢复三分频动态" if on else "旁路三分频动态")
+    precise = _parse_parameter(core, targets)
+    if precise is not None:
+        return precise
+    # 子参数的专有词与普通听感词经常重叠（例如「压缩器的恢复」）。
+    switch = _parse_switch(core, lexicon)
+    if switch and switch["ops"][0]["target"] in ("multiband", "signalMute"):
+        return switch
+    if re.search(r"分界|分频|(?:电平|信号).{0,5}静音|(?:灯效|灯光).{0,4}选|门限|阈值|软膝|拐点|释放|攻击时间|启动时间|预增益|补偿增益|压缩比|前置增益", core):
+        return None
+    if _SIMPLE_WARM_STYLE.fullmatch(core):
+        return _ok([{"kind": "tune", "target": "warmth", "direction": "more", "strength": "slight"}], "稍微增加暖度")
+    core = _SOUND_LIGHT_METAPHOR.sub("", core)
 
     # 优先级 1：含"模式/音色"或整句就是说法 → scene / tone / scenario。
     preset = _parse_preset(core, lexicon, targets)
@@ -776,11 +1252,17 @@ def _parse_addressed(core: str, lexicon: Lexicon, targets: TargetsDoc) -> dict[s
         band = _band_number(groups.get("band"))
         if band is None or not 1 <= band <= 7:
             return None
+        if lexicon.band_param.search(core, band_match.end()):
+            return clarify("请一次说一个均衡段和要调整的值")
         field = _field_of(groups.get("field")) or _field_in_window(core, band_match.end()) or "gain"
         after = [item for item in _numbers(core) if item[0] >= band_match.end()]
         before = [item for item in _numbers(core) if item[1] <= band_match.start()]
         picked = after or before
         if picked:
+            if len(picked) > 1:
+                return clarify("请说明这个均衡段要设为哪个数值")
+            if after and _RELATIVE_WITH_NUMBER.search(core[band_match.end():picked[0][0]]):
+                return clarify("请说要设为多少，或说提高一点、降低一点")
             value = picked[0][2]
             param = f"eq.band{band}.{field}"
             # 任务书 §5：band 越界 / param 不在 72 项内 / 数字不接地 → 丢弃该 op（全丢即 None）。
@@ -836,15 +1318,84 @@ def _parse_addressed(core: str, lexicon: Lexicon, targets: TargetsDoc) -> dict[s
     )
 
 
+def _parse_listening_goal(core: str, lexicon: Lexicon) -> dict[str, Any] | None:
+    # 「太阴沉了，想亮一点」的「太」修饰现状。只根据请求部分判方向和幅度。
+    if any(word in core for word in ("阴沉", "暗", "高频", "高音", "亮度")):
+        if re.search(r"怎么|怎样|为什么|是什么|会不会|能否解释", core):
+            return _unsupported("收到，保留当前音色")
+        if "还是" in core or re.search(r"(?:暗|阴沉).*?(?:但|同时|又要).{0,8}亮", core):
+            return clarify("你希望这次变亮、变暗，还是保持当前音色？")
+        excess = _EXCESS_BRIGHT.match(core)
+        goal = core[excess.end():] if excess else core
+        direction = None
+        target = "brightness"
+        if _DARK_GOAL.fullmatch(goal) or _HIGH_CUT.fullmatch(goal):
+            direction = "less"
+        else:
+            complaint = _EXCESS_DARK.match(core)
+            negated = _NEGATED_DARK.match(core)
+            lead = complaint or negated
+            if lead:
+                goal = core[lead.end():]
+                alternative = _OTHER_TONE_GOAL.fullmatch(goal)
+                if _BRIGHT_GOAL.fullmatch(goal):
+                    direction = "more"
+                elif alternative:
+                    target = "muddiness" if alternative["quality"] == "闷" else "warmth"
+                    direction = "more"
+                elif not goal and negated:
+                    return _unsupported("好，保持当前音色")
+                elif not goal and complaint:
+                    direction, goal = "more", core
+                elif goal:
+                    return clarify("你希望变亮、变暗，还是调整另一项听感？")
+        if direction:
+            strength = _strength(goal, lexicon)
+            if re.search(r"略微|稍微|轻轻|点儿|一些|一丁点|1丁点|阴沉点", goal) and strength == "medium":
+                strength = "slight"
+            name = _TUNE_SAY_NAME.get(target, target)
+            verb = "调低" if direction == "less" else "调高"
+            return _ok([{"kind": "tune", "target": target, "direction": direction, "strength": strength}],
+                       ("稍微" if strength == "slight" else "") + verb + name)
+    if re.fullmatch(r"(?:我想|想|请|帮我|给|让|这段话|人声|声音|音色)*(?:加|添)(?:一?点|一些|少许)闷感", core):
+        return _ok([{"kind": "tune", "target": "muddiness", "direction": "more", "strength": "slight"}], "稍微增加闷感")
+    return None
+
+
 def _parse_tune(core: str, lexicon: Lexicon) -> dict[str, Any] | None:
-    strength = _strength(core, lexicon)
+    listening = _parse_listening_goal(core, lexicon)
+    if listening is not None:
+        return listening
+    strength = _strength(re.sub(r"(?:音量|响度)落差太大", "", core), lexicon)
+    # 「音量差」和「轻声和大声」描述动态，不能由「音量」或「大声」再命中总体响度。
+    level_text = _DYNAMIC_LEVEL_WORDS.sub("", core)
+    # “噪声门”的名称包含“噪声”。“底噪再压一点”里的“压”也只描述降噪。
+    noise_text = core.replace("噪声门", "").replace("噪音门", "")
+    noise_source = r"(?:底噪|噪音|噪声(?!门)|风扇声|沙沙声|空调底声)"
+    compression_text = re.sub(
+        rf"{noise_source}(?:给我|帮我|稍微|轻轻|能不能|想)?再压一点|再压一点(?:背景|持续的)?{noise_source}",
+        "", core,
+    )
+    scoped = {"loudness": level_text, "compression": compression_text, "noiseFloor": noise_text}
+    # “低音”只指定对象。把动词绑定到它，避免裸词的默认方向覆盖明确指令。
+    bass_directions = set()
+    for match in _BASS_CHANGE.finditer(core):
+        if re.search(r"(?:别|不要|不用|不想)(?:再|把|将|我的|稍微)*$", core[:match.start()]):
+            return _unsupported("好，保持当前低音")
+        verb = match["after"] or match["before"]
+        bass_directions.add("less" if verb in _BASS_DOWN else "more")
+    if bass_directions and (len(bass_directions) > 1 or re.search(r"还是|或者|怎么|为什么|会怎样|会怎么样|有什么区别", core)):
+        return clarify("想增加低音、减少低音，还是只问效果？")
     ops: list[dict[str, Any]] = []
     seen: set[str] = set()
     for rule in lexicon.entries:  # 数组顺序即契约，不许按 target 排序
         target = str(rule.payload.get("target"))
         if target in seen:
             continue
-        if not rule.regex.search(core):
+        if target == "lowEnd" and bass_directions:
+            if rule.payload["direction"] not in bass_directions:
+                continue
+        elif not rule.regex.search(scoped.get(target, core)):
             continue
         seen.add(target)
         direction = str(rule.payload.get("direction"))
@@ -871,19 +1422,17 @@ def parse_control(
     *,
     lexicon_path: str = DEFAULT_LEXICON_PATH,
 ) -> str | None:
-    """返回 'confirm' | 'undo' | None（二次确认与撤销握手用）。
-
-    撤销优先于确认：一句话里同时出现两者时，撤销是安全侧（不写参数）。
-    """
+    """确认和撤销只接受完整短语，避免「还行，但别改」误提交待确认操作。"""
 
     lexicon = load_lexicon(lexicon_path)
-    core = _normalize_text(text)
-    if not core:
-        return None
-    if lexicon.undo.search(core):
+    core = _strip_wake(_normalize_text(text), load_targets().wake_prefixes)
+    if lexicon.undo.fullmatch(core):
         return "undo"
-    if lexicon.confirm.search(core):
+    if lexicon.confirm.fullmatch(core):
         return "confirm"
+    # 允许「好，撤销」这种完整的组合，而「撤销静音」等参数指令交给正常意图层。
+    if re.fullmatch(f"(?:{lexicon.confirm.pattern})(?:{lexicon.undo.pattern})", core):
+        return "undo"
     return None
 
 
@@ -946,6 +1495,8 @@ SELFTEST_EXTRA: tuple[SelftestCase, ...] = (
     SelftestCase(36, "explainOnly", "房间里有回音", {"status": "unsupported", "ops": [], "say": "@explain:echo"}, "识别但不写参数"),
     SelftestCase(37, "explainOnly", "一直有电流声", {"status": "unsupported", "ops": [], "say": "@explain:hum"}, "识别但不写参数"),
     SelftestCase(38, "miss", "今天天气怎么样", None, "与调参无关"),
+    SelftestCase(39, "toggle", "打开三分频动态", {"ops": [{"kind": "toggle", "target": "multiband", "on": True}]}, "分频动态开关"),
+    SelftestCase(40, "toggle", "取消电平信号静音", {"ops": [{"kind": "toggle", "target": "signalMute", "on": False}]}, "电平静音开关"),
 )
 
 
@@ -996,8 +1547,8 @@ def _brief(actual: Any) -> str:
             parts.append(f"eq {where}.{op.get('field')}.{op.get('direction')}.{op.get('strength')}")
         elif kind == "toggle":
             parts.append(f"toggle {op.get('target')}={'on' if op.get('on') else 'off'}")
-        elif kind == "set":
-            parts.append(f"set {op.get('param')}={op.get('value')}")
+        elif kind in ("set", "offset"):
+            parts.append(f"{kind} {op.get('param')}={op.get('value')}")
         elif kind == "scene":
             parts.append(f"scene {op.get('scene')}")
         elif kind == "tone":

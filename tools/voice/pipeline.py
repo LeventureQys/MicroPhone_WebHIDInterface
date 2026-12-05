@@ -33,12 +33,14 @@
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import sys
 import time
 import urllib.error
 import urllib.request
+from uuid import uuid4
 import wave
 from dataclasses import dataclass
 from datetime import datetime
@@ -49,7 +51,7 @@ _VOICE_DIR = os.path.dirname(os.path.abspath(__file__))
 if _VOICE_DIR not in sys.path:
     sys.path.insert(0, _VOICE_DIR)
 
-from audio_io import AudioUnavailable, open_stream  # noqa: E402  - SubStage 1.2
+from audio_io import AudioUnavailable, open_stream, refresh_input_devices, studio_input_device  # noqa: E402
 import llm as llm_module  # noqa: E402  - SubStage 3.3
 from kws import DEFAULT_KEYWORDS_FILE, DEFAULT_MODEL_DIR, WakeSpotter  # noqa: E402  - SubStage 2.1
 from listen import FRAME, listen_once, replay_wav  # noqa: E402  - SubStage 2.1
@@ -60,6 +62,7 @@ from vad import VadGate  # noqa: E402  - SubStage 1.2
 
 REPO_ROOT = os.path.dirname(os.path.dirname(_VOICE_DIR))
 DEFAULT_VAD_MODEL = os.path.join(_VOICE_DIR, 'models', 'vad', 'silero_vad.onnx')
+CONFIG_PATH = os.path.join(_VOICE_DIR, 'config.json')
 LOG_DIR = os.path.join(REPO_ROOT, 'artifacts', 'voice')
 WAV_DIR = os.path.join(LOG_DIR, 'wav')
 
@@ -189,6 +192,15 @@ def _info(message: str) -> None:
     print(f'[pipeline] {message}', file=sys.stderr)
 
 
+def _assistant_event(**fields) -> None:
+    if os.environ.get('MICSTUDIO_VOICE_UI') == '1':
+        print('VOICE_EVENT ' + json.dumps(fields, ensure_ascii=False))
+
+
+def _assistant_diagnostic(kind: str, **fields) -> None:
+    _assistant_event(diagnostic={'kind': kind, **fields})
+
+
 # ---------------------------------------------------------------------------
 # 执行器 HTTP 客户端（设计文档 §3.8）
 # ---------------------------------------------------------------------------
@@ -210,7 +222,7 @@ class ExecutorError(RuntimeError):
 
     @property
     def retryable(self) -> bool:
-        return self.status is None or self.status >= 500
+        return self.code != 'E_ROLLBACK_FAILED' and (self.status is None or self.status >= 500)
 
 
 class ExecutorClient:
@@ -223,20 +235,26 @@ class ExecutorClient:
         timeout_s: float = HTTP_TIMEOUT_S,
         retry_delay_s: float = RETRY_DELAY_S,
         attempts: int = 2,
+        token: str | None = None,
     ) -> None:
         self.base_url = base_url.rstrip('/')
         self.timeout_s = float(timeout_s)
         self.retry_delay_s = float(retry_delay_s)
         self.attempts = max(1, int(attempts))
+        self.token = token
 
     # -- 底层 ---------------------------------------------------------------
 
-    def _once(self, method: str, path: str, payload=None) -> dict:
+    def _once(self, method: str, path: str, payload=None, *, request_id: str | None = None) -> dict:
         data = None
         headers = {'Accept': 'application/json'}
+        if self.token:
+            headers['Authorization'] = 'Bearer ' + self.token
         if payload is not None:
             data = json.dumps(payload, ensure_ascii=False).encode('utf-8')
             headers['Content-Type'] = 'application/json; charset=utf-8'
+        if request_id is not None:
+            headers['Idempotency-Key'] = request_id
         request = urllib.request.Request(
             self.base_url + path, data=data, method=method, headers=headers
         )
@@ -252,7 +270,7 @@ class ExecutorClient:
             raise self._failure(exc.code, body) from exc
         except urllib.error.URLError as exc:
             raise ExecutorError(None, 'E_EXECUTOR_UNREACHABLE', f'连不上执行器：{exc.reason}') from exc
-        except OSError as exc:
+        except (OSError, http.client.HTTPException) as exc:
             raise ExecutorError(None, 'E_EXECUTOR_UNREACHABLE', f'连不上执行器：{exc}') from exc
         try:
             parsed = json.loads(raw.decode('utf-8'))
@@ -290,10 +308,11 @@ class ExecutorClient:
 
     def request(self, method: str, path: str, payload=None) -> dict:
         """5xx / 连接失败重试 1 次（§5）；4xx 不重试（重试也不会变）。"""
+        request_id = uuid4().hex if method == 'POST' and path in ('/apply', '/undo') else None
         last: ExecutorError | None = None
         for attempt in range(self.attempts):
             try:
-                return self._once(method, path, payload)
+                return self._once(method, path, payload, request_id=request_id)
             except ExecutorError as exc:
                 last = exc
                 if not exc.retryable or attempt == self.attempts - 1:
@@ -335,6 +354,7 @@ class Options:
     llm: str = DEFAULT_LLM_URL
     no_tts: bool = False
     no_llm: bool = False
+    prompt_mode: str | None = None
     device: str | None = None
     keep_wav: bool = False
 
@@ -377,7 +397,9 @@ class Pipeline:
         self.llm = llm
         self.llm_available = False
         self.speaker = speaker if speaker is not None else Speaker(enabled=not self.options.no_tts)
-        self.executor = executor if executor is not None else ExecutorClient(self.options.executor)
+        self.executor = executor if executor is not None else ExecutorClient(
+            self.options.executor, token=os.environ.get('MICSTUDIO_VOICE_EXECUTOR_TOKEN')
+        )
         self.spotter = spotter
         self.gate = gate
         self.stream = stream
@@ -409,12 +431,11 @@ class Pipeline:
             return EXIT_EXECUTOR
         self.sink = str(health.get('sink') or self.options.sink)
         if self.sink != self.options.sink:
-            _warn(
-                f'执行器当前 sink={self.sink}，与 --sink {self.options.sink} 不一致'
-                '（sink 由执行器自己的启动参数决定，这里只记执行器报告的那个）'
-            )
+            _warn(f'执行器当前 sink={self.sink}，请连接使用 --sink {self.options.sink} 启动的执行器')
+            return EXIT_EXECUTOR
         _info(f'执行器 {self.options.executor} sink={self.sink} turn={health.get("turn")} '
               f'undoDepth={health.get("undoDepth")}')
+        _assistant_event(phase='warming')
         self.prepare_llm()
         return None
 
@@ -424,8 +445,17 @@ class Pipeline:
             _info('--no-llm：只走规则层')
             return
         if self.llm is None:
+            # 三期：允许用环境变量指向**候选提示词**做对照，默认仍是 prompts/system.zh.txt。
+            # 生产默认值不变；候选文件必须是静态的（llm.py 要求提示词逐字节固定以复用前缀缓存）。
+            candidate = os.environ.get('MICSTUDIO_SYSTEM_PROMPT', '').strip()
+            extra = {'system_prompt_path': candidate} if candidate else {}
             try:
-                self.llm = llm_module.PlanClient(base_url=self.options.llm)
+                self.llm = llm_module.PlanClient(
+                    base_url=self.options.llm, prompt_mode=self.options.prompt_mode or configured_prompt_mode(),
+                    timeout_s=20.0 if self.sink == 'studio' else 8.0,
+                    include_full_snapshot=True,
+                    **extra,
+                )
             except (OSError, ValueError) as exc:
                 _warn(f'LLM 客户端构造失败（{exc}），降级为只走规则层')
                 return
@@ -455,6 +485,7 @@ class Pipeline:
         record = self._blank_record()
         say_text: str | None = None
         response: dict | None = None
+        confirmation_only = False
         try:
             if text is None:
                 audio, span = self.listen()
@@ -464,8 +495,10 @@ class Pipeline:
                     return None
                 record['audio_ms'] = span.get('audio_ms')
                 record['wake_ms'] = span.get('wake_ms')
+                confirmation_only = span.get('confirmation_only', False)
                 if audio and self.keep_wav:
                     self.save_wav(audio)
+                _assistant_event(phase='transcribing')
                 asr_started = time.perf_counter()
                 raw_text = self.asr.transcribe(audio) if self.asr is not None else ''
                 record['asr_ms'] = _ms(asr_started)
@@ -474,13 +507,17 @@ class Pipeline:
             record['text'] = raw_text
             norm = normalize(raw_text or '')
             record['norm_text'] = norm
+            _assistant_diagnostic('heard', text=raw_text or '', normalized=norm)
 
             if not norm.strip():
                 # §5：空文本不调执行器，播报"没听清"，日志 route='empty'
                 record['route'] = 'empty'
+                if confirmation_only:
+                    self.pending = None
                 say_text = EMPTY_SAY
             else:
-                response, say_text = self._dispatch(record, norm)
+                _assistant_event(phase='thinking')
+                response, say_text = self._dispatch(record, norm, confirmation_only=confirmation_only)
         except ExecutorError as exc:
             say_text = self._note_failure(exc, record)
         except AudioUnavailable:
@@ -492,6 +529,11 @@ class Pipeline:
             _warn(f'本轮异常：{exc}')
             say_text = EXECUTOR_DOWN_SAY
 
+        command = record.get('command') or {}
+        readback = (response or {}).get('readback') or {}
+        status = 'failed' if record.get('error') else command.get('status') or 'rejected'
+        _assistant_diagnostic('result', status=status, channel=readback.get('channel'),
+                              changes=(response or {}).get('changes') or [], message=say_text or '')
         record['tts_ms'] = self.say(say_text) if say_text else 0.0
         record['total_ms'] = _ms(started)
         self.last_record = record
@@ -499,7 +541,9 @@ class Pipeline:
         self._print_record(record)
         return response
 
-    def _dispatch(self, record: dict, norm: str) -> tuple[dict | None, str | None]:
+    def _dispatch(
+        self, record: dict, norm: str, *, confirmation_only: bool = False
+    ) -> tuple[dict | None, str | None]:
         """控制词 / 规则层 / LLM / 兜底 → 一次执行器调用。抛出 `ExecutorError` 由上层处置。"""
         control = self.parser.parse_control(norm)
 
@@ -508,23 +552,74 @@ class Pipeline:
             self.pending = None
             record['route'] = 'control'
             record['plan'] = plan
+            _assistant_diagnostic('route', route='control')
+            _assistant_diagnostic('plan', status='ok', actions=[{'kind': 'control', 'action': 'confirm'}], message='')
             return self._post_and_record('/apply', {**plan, 'confirmToken': token}, record)
 
+        if confirmation_only:
+            self.pending = None
+            record['route'] = 'control'
+            _assistant_diagnostic('route', route='control')
+            _assistant_diagnostic('plan', status='ok', actions=[{'kind': 'control', 'action': 'cancel'}], message='')
+            return None, '已取消这次调整'
+
         if control == 'undo':
+            self.pending = None
             # 撤销只能走 POST /undo（4.2 §10 第 1 条：发给 /apply 会拿到 501）
             record['route'] = 'control'
+            _assistant_diagnostic('route', route='control')
+            _assistant_diagnostic('plan', status='ok', actions=[{'kind': 'control', 'action': 'undo'}], message='')
             return self._post_and_record('/undo', {}, record)
 
         # 普通指令：新指令到来即丢弃旧的待确认（§4.2，"确认"不许错配到上上轮）
         self.pending = None
 
-        plan = self.parser.parse(norm, targets=self.targets)
-        route = 'rule'
+        if control == 'confirm':
+            record['route'] = 'control'
+            _assistant_diagnostic('route', route='control')
+            return None, '当前没有待确认的指令'
+
+        plan = parser_module.preflight(norm, targets=self.targets)
+        route = 'fallback' if plan is not None else 'rule'
+        if plan is None:
+            plan = self.parser.parse(norm, targets=self.targets)
         llm_ms = 0.0
+        studio_target = None
+        parameter_count = None
+        branch = None
+        basis = {}
+        params = None
+        if plan is None and parser_module.conditional_request(norm):
+            state = self.executor.state()
+            params = state.get('params', {})
+            studio_target = state.get('target')
+            parameter_count = len(params)
+            branch, basis = parser_module.switch_branch(norm, params)
+            if not basis:
+                plan = branch
         if plan is None and not self.no_llm and self.llm_available and self.llm is not None:
             llm_started = time.perf_counter()
+            _assistant_diagnostic('route', route='llm')
             try:
-                plan = self.llm.plan(norm, state=self.executor_state())
+                if params is None and self.sink in ('studio', 'vdevice'):
+                    state = self.executor.state()
+                    studio_target = state.get('target')
+                    parameter_count = len(state['params'])
+                    _assistant_diagnostic('route', route='llm', parameterCount=parameter_count)
+                    params = state['params']
+                plan = self.llm.plan(norm, state=params if params is not None else self.executor_state())
+                if plan and plan['status'] == 'ok':
+                    includes_preset = any(op['kind'] in ('scene', 'tone') for op in plan['ops'])
+                    includes_light = any(
+                        op.get('target') == 'rgbMode' or op.get('param', '').startswith('rgb.')
+                        for op in plan['ops']
+                    )
+                    if includes_preset and not parser_module.mentions_preset(norm, targets=self.targets):
+                        plan = parser_module.clarify('你想切换哪个场景或音色？')
+                    elif includes_light and not parser_module.mentions_lighting(norm):
+                        plan = parser_module.clarify('你想调整哪项声音效果？')
+                    elif plan['confidence'] < 0.5:
+                        plan = parser_module.clarify('我没听懂要怎么调，请换一种说法')
             except llm_module.LlmUnavailable as exc:
                 _warn(f'LLM 调用失败（{exc}），本进程降级为只走规则层')
                 self.llm_available = False
@@ -533,17 +628,29 @@ class Pipeline:
             route = 'llm'
         record['llm_ms'] = llm_ms if route == 'llm' else 0.0
 
+        if branch is not None and (plan is None or plan['ops'] != branch['ops'] or plan['status'] != branch['status']):
+            plan = branch
+            route = 'rule'
+            record['route'] = route
         if plan is None:
-            plan = dict(FALLBACK_PLAN)
+            plan = (parser_module.clarify('我没听懂要怎么调，请换一种说法')
+                    if route == 'llm' and self.llm_available else dict(FALLBACK_PLAN))
             # 规则层没命中、而 LLM 这条路根本不可用（启动就没起来，或刚抛了 LlmUnavailable）
             # → 按设计文档 §3.9 在话术尾巴上说明原因；模型起来了但输出不可用则不加。
             if not self.no_llm and not self.llm_available:
                 plan['say'] = plan['say'] + LLM_DOWN_NOTE
             route = 'fallback'
         record['route'] = route
+        _assistant_diagnostic('route', route=route, parameterCount=parameter_count)
+        _assistant_diagnostic('plan', status=plan['status'], actions=plan['ops'],
+                              message=plan.get('question') or plan.get('say') or '')
 
         # 把规范化后的原话一并交过去：执行器用它做"数字接地"与 exec 日志（L1 允许附加顶层键）
         payload = {**plan, 'text': norm}
+        if studio_target:
+            payload['studioTarget'] = studio_target
+        if basis:
+            payload['stateBasis'] = basis
         record['plan'] = payload
         response, say_text = self._post_and_record('/apply', payload, record)
         if response is not None:
@@ -555,6 +662,7 @@ class Pipeline:
     def _post_and_record(
         self, path: str, payload: dict, record: dict
     ) -> tuple[dict, str | None]:
+        _assistant_event(phase='applying')
         started = time.perf_counter()
         try:
             response = self.post(path, payload)
@@ -593,8 +701,12 @@ class Pipeline:
             return CONFIRM_TIMEOUT_SAY
         if code == 'E_READBACK_MISMATCH':
             return READBACK_FAIL_SAY
+        if code == 'E_ROLLBACK_FAILED':
+            return '设备状态未能确认，请查看当前设置'
         if exc.retryable or code in ('E_SINK_UNAVAILABLE', 'E_EXECUTOR_UNREACHABLE'):
             _warn(f'执行器不可用（{code}）：{exc.message}')
+            if self.sink == 'studio':
+                return '暂时无法读取 MIC STUDIO，请检查连接'
             return EXECUTOR_DOWN_SAY
         return exc.message or '这次没成功'
 
@@ -617,10 +729,14 @@ class Pipeline:
         """播报并做半双工收尾：播完丢掉播放期间累积的帧，再复位唤醒词缓冲。"""
         if not text or self.speaker is None:
             return 0.0
+        if not self.options.no_tts:
+            _assistant_event(phase='speaking')
         elapsed = self.speaker.say(text)
-        if elapsed > 0:
+        if elapsed > 0 or self.pending is not None:
             self.discard_pending_audio()
             self.reset_wake()
+        if elapsed == 0 and self.stream is not None:
+            _info(text)
         return elapsed
 
     def discard_pending_audio(self, *, budget_s: float = 1.0, max_frames: int = 320) -> int:
@@ -665,21 +781,31 @@ class Pipeline:
 
         def on_event(name: str, **fields) -> None:
             events.append({'name': name, **fields})
+            if name in ('wake', 'speech') and not confirmation_only:
+                _assistant_event(phase='listening')
 
-        data = listen_once(
-            self.spotter, self.gate, self.stream, timeout_s=self.listen_timeout, on_event=on_event
-        )
+        confirmation_only = self.pending is not None
+        _assistant_event(phase='confirming' if confirmation_only else 'waiting')
+        on_level = None
+        if os.environ.get('MICSTUDIO_VOICE_UI') == '1':
+            on_level = lambda level: _assistant_event(level=level)
+        data = listen_once(self.spotter, self.gate, self.stream,
+                           timeout_s=self.listen_timeout, on_event=on_event,
+                           require_wake=not confirmation_only, continuous_wake=True, on_level=on_level)
         for event in events:
             fields = ' '.join(f'{key}={value}' for key, value in event.items() if key != 'name')
             _info(f'[{event["name"]}] {fields}'.rstrip())
         if data is None:
+            if confirmation_only:
+                self.pending = None
             return None, {}
         wake = next((item for item in events if item['name'] == 'wake'), {})
         tail = next(
             (item for item in events if item['name'] in ('end', 'overflow')), {}
         )
         audio_ms = tail.get('wav_ms') or _wav_duration_ms(data)
-        return data, {'audio_ms': audio_ms, 'wake_ms': wake.get('wake_ms')}
+        return data, {'audio_ms': audio_ms, 'wake_ms': wake.get('wake_ms'),
+                      'confirmation_only': confirmation_only}
 
     def save_wav(self, data: bytes) -> str | None:
         """`--keep-wav`：本轮录音落到 `artifacts/voice/wav/turn-<stamp>.wav`（失败只 warn）。
@@ -838,38 +964,65 @@ def run_loop_mode(pipeline: Pipeline, options: Options) -> int:
         spotter.close()
         print(f'[error] {asr_error}', file=sys.stderr)
         return EXIT_MODEL
-    try:
-        stream = open_stream(options.device)
-    except AudioUnavailable as exc:
-        spotter.close()
-        print(f'[error] 打不开音频输入：{exc.kind} {exc.detail}', file=sys.stderr)
-        return EXIT_AUDIO
-
     pipeline.spotter = spotter
     pipeline.gate = gate
     pipeline.asr = asr
-    pipeline.stream = stream
     pipeline.listen = pipeline.listen_live
-    _info(f'LISTEN device={stream.device_name} timeout={pipeline.listen_timeout:.1f}s '
-          f'llm={"on" if pipeline.llm_available else "off"} tts={"off" if options.no_tts else "on"}')
-    print('就绪：先喊一次唤醒词，听到应答音后说指令。Ctrl+C 退出。', file=sys.stderr)
+    stream = None
+    retries = 0
+    last_open = None
+    using_m001 = False
     try:
         while True:
             try:
+                if stream is None:
+                    if retries:
+                        refresh_input_devices()
+                    device = options.device
+                    if options.sink == 'studio' and device is None:
+                        device = studio_input_device()
+                        if device is not None:
+                            using_m001 = True
+                        elif using_m001:
+                            raise AudioUnavailable('unavailable', '等待原 M001 录音端点重新出现')
+                    stream = open_stream(device, native_rate_first=using_m001)
+                    stream.wait_for_audio()
+                    pipeline.stream = stream
+                    _assistant_event(inputLabel=stream.device_name)
+                    last_open = time.monotonic()
+                    _info(f'LISTEN device={stream.device_name} timeout={pipeline.listen_timeout:.1f}s '
+                          f'llm={"on" if pipeline.llm_available else "off"} tts={"off" if options.no_tts else "on"}')
                 pipeline.run_turn()
             except AudioUnavailable as exc:
-                print(f'[error] 采集中断：{exc.kind} {exc.detail}', file=sys.stderr)
-                return EXIT_AUDIO
+                if stream is not None:
+                    stream.close()
+                stream = pipeline.stream = None
+                pipeline.pending = None
+                pipeline.reset_wake()
+                if exc.kind == 'denied':
+                    _warn(f'麦克风访问被拒绝：{exc.detail}')
+                    return EXIT_AUDIO
+                if last_open is not None and time.monotonic() - last_open >= 60:
+                    retries = 0
+                last_open = None
+                delay = min(30, 2 ** min(retries, 5))
+                retries += 1
+                _assistant_event(phase='reconnecting')
+                _warn(f'采集中断：{exc.detail}；{delay} 秒后重新枚举并打开输入')
+                time.sleep(delay)
             except KeyboardInterrupt:
                 raise
             except Exception as exc:  # noqa: BLE001 - 一轮失败不许终止常驻进程
+                if pipeline.stream is None:
+                    raise
                 _warn(f'这一轮失败，继续聆听：{exc}')
     except KeyboardInterrupt:
         print('[stop] 收到 Ctrl+C，退出', file=sys.stderr)
         return EXIT_OK
     finally:
         try:
-            stream.close()
+            if stream is not None:
+                stream.close()
         finally:
             spotter.close()
             try:
@@ -893,7 +1046,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument('--once', action='store_true', help='离线模式：配 --wav 跑一轮后退出')
     parser.add_argument('--wav', metavar='PATH', default=None, help='把 wav 当实时输入（回放）')
     parser.add_argument('--loop', action='store_true', help='实时模式（默认）：常驻聆听')
-    parser.add_argument('--sink', default='dry', choices=('dry', 'vdevice'),
+    parser.add_argument('--sink', default='dry', choices=('dry', 'vdevice', 'studio'),
                         help='期望执行器用的落地靶（默认 dry）')
     parser.add_argument('--executor', metavar='URL', default=DEFAULT_EXECUTOR_URL,
                         help=f'执行器地址（默认 {DEFAULT_EXECUTOR_URL}）')
@@ -901,6 +1054,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help=f'llama-server 地址（默认 {DEFAULT_LLM_URL}）')
     parser.add_argument('--no-tts', action='store_true', help='只打印不播报')
     parser.add_argument('--no-llm', action='store_true', help='强制只走规则层')
+    parser.add_argument('--prompt-mode', choices=('system', 'fewshot'), help='覆盖 config.json 的提示词模式')
     parser.add_argument('--device', metavar='SUBSTR', default=None, help='输入设备名子串')
     parser.add_argument('--keep-wav', action='store_true', help='保存本轮录音到 artifacts/voice/wav/')
     return parser
@@ -932,9 +1086,25 @@ def options_from_args(args: argparse.Namespace) -> tuple[Options | None, int | N
         llm=args.llm,
         no_tts=bool(args.no_tts),
         no_llm=bool(args.no_llm),
+        prompt_mode=args.prompt_mode,
         device=args.device,
         keep_wav=bool(args.keep_wav),
     ), None
+
+
+def configured_prompt_mode() -> str:
+    try:
+        with open(CONFIG_PATH, encoding='utf-8') as handle:
+            config = json.load(handle)
+    except (OSError, ValueError):
+        return 'fewshot'
+    if isinstance(config, dict):
+        mode = config.get('promptMode')
+        if mode in ('system', 'fewshot'):
+            return mode
+        if config.get('evalTier') in ('base', 'ft'):
+            return 'system'
+    return 'fewshot'
 
 
 def main(argv: list[str] | None = None) -> int:

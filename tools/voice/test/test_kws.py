@@ -159,6 +159,14 @@ class ListenOnceTest(unittest.TestCase):
         self.full_samples, rate = read_wav(str(SENTENCE_WAV))
         self.assertEqual(rate, 16000)
 
+    def test_wake_phrase_crosses_idle_window(self) -> None:
+        samples = np.concatenate([np.zeros(5 * 16000, dtype=np.float32), self.wake_samples,
+                                  np.zeros(16000, dtype=np.float32)])
+        events = []
+        listen_mod.listen_once(self.spotter, self.gate, _replay_stream(samples), beep=False,
+                               continuous_wake=True, on_event=lambda name, **fields: events.append(name))
+        self.assertEqual(events.count('wake'), 1)
+
     def test_05_returns_segment_after_speech(self) -> None:
         """§6.5：唤醒 + 1.5 s 语音 + 0.8 s 静音 → 返回非空 wav，时长 1.4–2.2 s。"""
         speech = self.full_samples[int(2.0 * 16000):int(3.5 * 16000)]  # 句中的 1.5 s 语音
@@ -208,6 +216,21 @@ class ListenOnceTest(unittest.TestCase):
         timeouts = [event for event in events if event['name'] == 'timeout']
         self.assertEqual(len(timeouts), 1, f'必须记一条 timeout：{events}')
         self.assertEqual(timeouts[0].get('phase'), 'listen')
+
+    def test_confirmation_records_a_phrase_without_another_wake(self) -> None:
+        samples = np.concatenate([
+            self.full_samples[int(2.0 * 16000):int(3.5 * 16000)],
+            np.zeros(int(0.8 * 16000), dtype=np.float32),
+        ])
+        events = []
+        data = listen_once(
+            self.spotter, self.gate, _replay_stream(samples),
+            on_event=lambda name, **_fields: events.append(name),
+            require_wake=False, beep=False,
+        )
+        self.assertIsNotNone(data)
+        self.assertIn('speech', events)
+        self.assertNotIn('wake', events)
 
 
 if __name__ == '__main__':

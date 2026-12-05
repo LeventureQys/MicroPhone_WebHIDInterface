@@ -41,6 +41,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--manifest", default=str(VOICE_DIR / "data" / "manifest.json"))
     parser.add_argument("--config", default=str(VOICE_DIR / "train" / "config.json"))
     parser.add_argument("--metrics", default="", help="qlora.py 落的 train_metrics.json（可选）")
+    parser.add_argument("--runtime-config", type=Path, help="同时更新离线包内的启动配置，并记录包内相对路径")
     return parser.parse_args(argv)
 
 
@@ -84,6 +85,7 @@ def main(argv: list[str] | None = None) -> int:
             for key in (
                 "runSteps",
                 "effectiveEpochs",
+                "initialAdapter",
                 "baseDtype",
                 "effectiveBatch",
                 "batchSize",
@@ -96,6 +98,22 @@ def main(argv: list[str] | None = None) -> int:
         },
         "recordedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
+    if cfg.get("initialAdapter"):
+        data = REPO_ROOT / cfg["data"]
+        doc["student"]["trainingInputs"] = {
+            "config": rel(config_path),
+            "data": rel(data),
+            "rows": sum(1 for line in data.read_text(encoding="utf-8").splitlines() if line.strip()),
+            "dataSha256": sha256_file(data),
+            "initialAdapterSha256": sha256_file(REPO_ROOT / cfg["initialAdapter"] / "adapter_model.safetensors"),
+            "systemPromptSha256": sha256_file(VOICE_DIR / "prompts/system.zh.txt"),
+        }
+    if args.runtime_config:
+        cfg_path = args.runtime_config
+        runtime = json.loads(cfg_path.read_text(encoding="utf-8"))
+        runtime.update(model=gguf.name, chosenAt=doc["student"]["recordedAt"], source=rel(config_path))
+        doc["student"]["path"] = str(Path("tools/voice/models/student") / gguf.name).replace("/", "\\")
+        cfg_path.write_text(json.dumps(runtime, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     manifest_path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"[record] 已写入 {manifest_path}：student.file={gguf.name} size={size} sha256={doc['student']['sha256']}")
     return 0

@@ -75,7 +75,7 @@ $python = Join-Path $VoiceDir '.venv-train\Scripts\python.exe'
 $converter = Join-Path $TrainDir 'vendor\convert_hf_to_gguf.py'
 $quantize = Join-Path $VoiceDir 'models\llama\llama-quantize.exe'
 $trainOutDir = Split-Path -Parent $outPath
-$f16Path = Join-Path (Resolve-RepoPath 'tools\voice\train\out') 'merged-f16.gguf'
+$f16Path = "$mergedPath-f16.gguf"
 $partialPath = "$outPath.partial"
 
 # 前置检查：缺一件就直接退出 1，别等跑一半才炸（§6 单测 4 就查这条路径）。
@@ -144,8 +144,14 @@ try {
     Write-Log "提示：量化后 $([math]::Round($finalGb, 2)) GB 落在 1.0-1.4 GB 之外（§7.3 的期望区间），先看是不是被截断"
   }
 
+  $hasher = [System.Security.Cryptography.SHA256]::Create()
+  try {
+    $modelStream = [System.IO.File]::OpenRead($partialPath)
+    try {
+      $sha = [BitConverter]::ToString($hasher.ComputeHash($modelStream)).Replace('-', '').ToLowerInvariant()
+    } finally { $modelStream.Dispose() }
+  } finally { $hasher.Dispose() }
   Move-Item -LiteralPath $partialPath -Destination $outPath -Force
-  $sha = (Get-FileHash -LiteralPath $outPath -Algorithm SHA256).Hash.ToLower()
   Write-Log ("第 3 步完成：{0}  {1:N2} GB  sha256={2}" -f $outPath, $finalGb, $sha)
 
   if (-not $SkipManifest) {

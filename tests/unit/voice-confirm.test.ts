@@ -115,6 +115,29 @@ function mutePlan(): Record<string, unknown> {
   };
 }
 
+it('混合指令先整轮等待确认，通过后一次执行静音和立即项', async () => {
+  const { port } = await startExecutor();
+  const mixed = {
+    ...mutePlan(),
+    ops: [
+      { kind: 'toggle', target: 'mute', on: true },
+      { kind: 'tune', target: 'brightness', direction: 'more', strength: 'slight' },
+    ],
+  };
+  const pending = await request(port, 'POST', '/apply', mixed);
+  expect(pending.json.command.status).toBe('needs_confirm');
+  expect(pending.json.command.say).toContain('请说确认或取消');
+  expect(pending.json.readback.params['mic.mute']).toBe(0);
+  expect(pending.json.readback.params['eq.band7.gain']).toBe(0);
+  const applied = await request(port, 'POST', '/apply', {
+    ...mixed, confirmToken: pending.json.command.confirmToken,
+  });
+  expect(applied.json.command.status).toBe('applied');
+  expect(applied.json.readback.params['mic.mute']).toBe(1);
+  expect(applied.json.readback.params['eq.band7.gain']).toBe(1.5);
+  expect((await request(port, 'GET', '/health')).json.undoDepth).toBe(1);
+});
+
 describe('digest / issue / verify（§4.2 / §6 第 3、4 条）', () => {
   it('3. digest：键顺序不同的两个等价对象 → 同一 digest', () => {
     const a = { v: 1, status: 'ok', ops: [{ kind: 'undo' }], say: '好' };

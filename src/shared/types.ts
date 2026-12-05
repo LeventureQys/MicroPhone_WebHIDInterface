@@ -1,3 +1,5 @@
+import type { StudioVoiceReply, StudioVoiceRequest, VoiceChannel } from './voice';
+
 export type Lang = 'zh' | 'en';
 
 export interface PlatformInfo {
@@ -38,6 +40,9 @@ export interface MicStudioApi {
   setDfuActive(active: boolean): Promise<void>;
   /** 升级期间用户点关闭时触发；返回退订函数 */
   onDfuCloseBlocked(cb: () => void): () => void;
+  onStudioVisibility(cb: (visible: boolean) => void): void;
+  onVoiceRequest(cb: (request: StudioVoiceRequest) => Promise<StudioVoiceReply>): void;
+  reportVoiceChannel(channel: VoiceChannel): void;
 }
 
 declare global {
@@ -51,6 +56,7 @@ export const IPC_GET_PLATFORM_INFO = 'micstudio:get-platform-info';
 export const IPC_SET_HID_WHITELIST = 'micstudio:set-hid-whitelist';
 export const IPC_SET_DFU_ACTIVE = 'micstudio:set-dfu-active';
 export const IPC_DFU_CLOSE_BLOCKED = 'micstudio:dfu-close-blocked';
+export const IPC_STUDIO_VISIBILITY = 'micstudio:studio-visibility';
 
 /** 主进程经 webPreferences.additionalArguments 注入渲染进程 argv 的参数前缀 */
 export const PLATFORM_INFO_ARG = '--micstudio-platform-info=';

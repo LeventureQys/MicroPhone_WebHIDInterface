@@ -27,7 +27,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { REPO_ROOT, VOICE_DIR } from './holdout.mjs';
+import { MIN_HOLDOUT_ROWS, REPO_ROOT, VOICE_DIR } from './holdout.mjs';
 import { latestReportPath, printMetricsTable, readLatestReport, writeCompareReport, relative } from './report.mjs';
 import { TIERS, TIER_NAMES, stamp } from './run.mjs';
 
@@ -46,6 +46,7 @@ export const EXIT_OK = 0;
 export const EXIT_ARGS = 2;
 export const EXIT_INCOMPARABLE = 4;
 export const EXIT_MISSING = 5;
+export const EXIT_GATE = 6;
 
 /**
  * `tier → gguf 文件名`（`config.json.model` 就是这个名字，设计文档 §3.10.1）
@@ -138,9 +139,7 @@ export function tierGate(metrics) {
     overRefusal: metrics.overRefusal <= GATE.overRefusal,
     measurable: { refusalRecall: refusalMeasurable },
   };
-  gate.qualified = gate.actionSetF1 !== false
-    && gate.refusalRecall !== false
-    && gate.overRefusal !== false;
+  gate.qualified = gate.actionSetF1 && gate.refusalRecall === true && gate.overRefusal;
   return gate;
 }
 
@@ -155,11 +154,14 @@ export function choose(metricsByTier) {
   const gates = {};
   for (const tier of TIER_NAMES) gates[tier] = tierGate(metricsByTier[tier]);
 
-  const qualified = TIER_NAMES.filter((tier) => gates[tier].qualified);
+  const baselineP95 = metricsByTier[P95_BASELINE]?.p95Ms ?? 0;
+  const withinLatency = (tier) => baselineP95 <= 0
+    || metricsByTier[tier].p95Ms <= baselineP95 * (1 + GATE.p95Regression);
+  const qualified = TIER_NAMES.filter((tier) => gates[tier].qualified && withinLatency(tier));
   const f1 = (tier) => metricsByTier[tier]?.actionSetF1 ?? 0;
   let pool = qualified;
   if (pool.length === 0) {
-    notes.push('无档满足门禁基本项（F1/拒绝/过度拒绝），按 F1 取最高者——结论只能算"相对最好"');
+    notes.push('没有档位达到全部门禁，按 F1 给出相对排名');
     pool = TIER_NAMES.filter((tier) => metricsByTier[tier]);
   }
   if (pool.length === 0) return { chosen: null, reason: '四份指标都为空，无法择优', gates, notes };
@@ -174,16 +176,12 @@ export function choose(metricsByTier) {
     );
     winners = [preferred];
   }
-  let chosen = winners[0];
-  const baselineP95 = metricsByTier[P95_BASELINE]?.p95Ms ?? 0;
+  const chosen = winners[0];
   const chosenP95 = metricsByTier[chosen]?.p95Ms ?? 0;
   const ratio = baselineP95 > 0 ? chosenP95 / baselineP95 : 1;
-  if (chosen !== P95_BASELINE && ratio > 1 + GATE.p95Regression) {
-    notes.push(
-      `${chosen} P95 ${chosenP95.toFixed(1)} ms 比 ${P95_BASELINE} ${baselineP95.toFixed(1)} ms 高 ` +
-        `${((ratio - 1) * 100).toFixed(1)}%（> 10%）→ 规则 3 降级选 ${P95_BASELINE}`,
-    );
-    chosen = P95_BASELINE;
+  if (qualified.length > 0 && TIER_NAMES.some((tier) => gates[tier].qualified
+    && f1(tier) > f1(chosen) && !withinLatency(tier))) {
+    notes.push(`F1 更高的档位超过延迟门限，降级选 ${chosen}`);
   }
 
   const parts = [];
@@ -215,6 +213,7 @@ export function choose(metricsByTier) {
     chosen,
     reason: parts.join('；') + (notes.length ? `；${notes.join('；')}` : ''),
     gates,
+    latencyQualified: withinLatency(chosen),
     notes,
     pairs: Object.fromEntries(pairs.map(([left, right]) => [
       `${left}-${right}`,
@@ -243,7 +242,7 @@ export function reproDiff(current, other, mode) {
     }
     rows.push({ tier, deltas, p50: [a.p50Ms, b.p50Ms], p95: [a.p95Ms, b.p95Ms] });
   }
-  return { rows, worst, withinOnePoint: worst <= 0.01 };
+  return { rows, worst, withinOnePoint: rows.length === TIER_NAMES.length && worst <= 0.01 };
 }
 
 // ---------------------------------------------------------------------------
@@ -256,24 +255,19 @@ export function reproDiff(current, other, mode) {
  * 四档择优之后：
  *   - `tier` 仍是三值（`voice.ps1` 读它挑 GGUF）：`ft`/`ft-fs` → `ft`，`base-fs` → `fewshot`，`base` → `base`；
  *   - `evalTier` 记四选一的真实结果（评测口径）；
- *   - 生产侧 `llm.py` 的 system 恒带 5 条 few-shot，所以 `ft` 落地后的形态等价于 `ft-fs`，
- *     这条写进 `servingNote`，避免"选了 ft 却以为线上不带 few-shot"。
+ *   - `promptMode` 由 pipeline 读取，提示词与评测档位一致。
  */
 export function buildConfig(chosen) {
   if (!TIER_NAMES.includes(chosen)) throw new Error(`tier 只能是 ${TIER_NAMES.join('|')}，收到 ${chosen}`);
   const tier = SERVING_TIER[chosen];
-  const promptInProduction = TIERS[chosen].promptMode === 'fewshot' ? 'fewshot' : 'fewshot（llm.py 默认恒带 5 条）';
   return {
     v: 1,
     tier,
     evalTier: chosen,
     model: modelFileName(chosen),
-    promptMode: promptInProduction,
+    promptMode: TIERS[chosen].promptMode,
     chosenAt: new Date().toISOString(),
     source: 'tools/voice/eval/compare.mjs',
-    servingNote: chosen === 'ft' || chosen === 'base'
-      ? `评测用的是纯 system；线上 pipeline.py → llm.py 恒带 few-shot，落地形态等价于 ${chosen}-fs`
-      : '评测与线上提示词一致（system + 5 条 few-shot）',
   };
 }
 
@@ -333,7 +327,7 @@ export async function main(argv = process.argv.slice(2)) {
     return EXIT_MISSING;
   }
 
-  // 择优只在 llm 模式上做：`pipeline` 模式四档同值（规则层 100% 命中），选不出东西
+  // 默认按 LLM 单独得分选择候选，发布仍须通过真实链路门禁。
   const decision = choose(metricsByTier);
   const chosenPipelineGate = tierGate(reports[decision.chosen]?.modes?.pipeline?.metrics ?? null);
 
@@ -343,7 +337,11 @@ export async function main(argv = process.argv.slice(2)) {
   if (fs.existsSync(audioFile)) {
     audio = JSON.parse(fs.readFileSync(audioFile, 'utf8'));
   }
-  const e2eGate = audio ? audio.e2eSuccess >= GATE.e2e : null;
+  const chosenReport = reports[decision.chosen];
+  const audioMatches = audio && audio.tier === decision.chosen
+    && audio.wav?.holdoutSha256 === chosenReport?.holdout?.sha256;
+  const e2eGate = audioMatches ? audio.e2eSuccess >= GATE.e2e : null;
+  const audioLatencyGate = audioMatches ? audio.gate?.hP95 === true : null;
 
   // pipeline 模式对照（同一批报告里的另一份口径）
   const pipelineMetrics = {};
@@ -356,8 +354,20 @@ export async function main(argv = process.argv.slice(2)) {
       const file = path.join(options.repro, `eval-${tier}.json`);
       if (fs.existsSync(file)) other[tier] = JSON.parse(fs.readFileSync(file, 'utf8'));
     }
-    return reproDiff(reports, other, options.mode);
+    const repeated = checkComparable(other);
+    const sameInput = repeated.ok && TIER_NAMES.every((tier) => {
+      const original = reports[tier];
+      const repeat = other[tier];
+      return original.commit === repeat.commit && original.holdout?.sha256 === repeat.holdout?.sha256
+        && original.holdout?.limit === repeat.holdout?.limit;
+    });
+    return sameInput ? reproDiff(reports, other, options.mode) : { rows: [], worst: null, withinOnePoint: false };
   })() : null;
+  const sufficientText = TIER_NAMES.every((tier) => metricsByTier[tier].samples >= MIN_HOLDOUT_ROWS);
+  const qualified = sufficientText && decision.gates[decision.chosen]?.qualified === true
+    && decision.latencyQualified && chosenPipelineGate.qualified
+    && e2eGate === true && audioLatencyGate === true && audio.cases?.length >= 30
+    && repro?.withinOnePoint === true;
 
   const table = TIER_NAMES.map((tier) => ({
     tier,
@@ -396,6 +406,9 @@ export async function main(argv = process.argv.slice(2)) {
       refusalRecall: chosenPipelineGate.refusalRecall ?? null,
       overRefusal: chosenPipelineGate.overRefusal ?? null,
       e2e: e2eGate,
+      audioLatency: audioLatencyGate,
+      sufficientText,
+      reproducible: repro?.withinOnePoint ?? null,
     },
     gateBasis: 'pipeline',
     gateLlm: {
@@ -408,15 +421,13 @@ export async function main(argv = process.argv.slice(2)) {
     gatesPipelineByTier: Object.fromEntries(TIER_NAMES.map((tier) => [tier, tierGate(pipelineMetrics[tier])])),
     notes: decision.notes,
     pairs: decision.pairs,
-    qualified: Boolean(decision.gates[decision.chosen]?.qualified),
+    qualified,
     table,
     pipelineCheck: pipelineDecision
       ? {
           chosen: pipelineDecision.chosen,
           reason: pipelineDecision.reason,
           metrics: pipelineMetrics,
-          note: 'pipeline 模式四档同值：holdout 由 kb 派生，规则层词表也来自同一份 kb（kb→数据集→解析器闭环），' +
-            '因此这是"同源性上限"，不代表真实用户语言；四档取舍不看这一列',
           routeStats: Object.fromEntries(TIER_NAMES.map((tier) => [
             tier,
             reports[tier]?.modes?.pipeline?.routeStats ?? null,
@@ -435,7 +446,7 @@ export async function main(argv = process.argv.slice(2)) {
     audit: {
       chosen: decision.chosen,
       direction: reports[decision.chosen]?.modes?.[options.mode]?.audit ?? null,
-      directionFewshot: reports.fewshot?.modes?.[options.mode]?.audit ?? null,
+      directionFewshot: reports['base-fs']?.modes?.[options.mode]?.audit ?? null,
       directionPipeline: reports[decision.chosen]?.modes?.pipeline?.audit ?? null,
     },
     repro,
@@ -454,7 +465,7 @@ export async function main(argv = process.argv.slice(2)) {
 
   printMetricsTable(`[compare] 四档指标（mode=${options.mode}，择优基准）`, table);
   if (pipelineDecision) {
-    console.log('\n[compare] pipeline 模式（规则层优先；四档同值 = 同源性上限，不作择优依据）');
+    console.log('\n[compare] pipeline 模式（规则优先，按 route 核查模型实际覆盖）');
     for (const tier of TIER_NAMES) {
       const metrics = pipelineMetrics[tier];
       console.log(
@@ -463,7 +474,7 @@ export async function main(argv = process.argv.slice(2)) {
           `P95=${metrics.p95Ms.toFixed(1)}ms`,
       );
     }
-    console.log(`  → pipeline 模式按 F1 择优（会全平手）：${pipelineDecision.chosen}`);
+    console.log(`  → pipeline 模式候选：${pipelineDecision.chosen}`);
   }
   if (audio) {
     console.log(`\n[compare] 音频级：tier=${audio.tier} e2e=${audio.e2eSuccess.toFixed(4)}（门禁 ≥ ${GATE.e2e}）`);
@@ -471,10 +482,8 @@ export async function main(argv = process.argv.slice(2)) {
     console.log('\n[compare] 音频级：还没有 eval-audio.json（先跑 audio.mjs）');
   }
   if (repro) {
-    console.log(
-      `\n[compare] 复现性：最大指标差 ${(repro.worst * 100).toFixed(2)} 个百分点 ` +
-        `（门禁 ≤ 1）${repro.withinOnePoint ? ' 通过' : ' 未通过'}`,
-    );
+    const difference = repro.worst === null ? '缺少同条件报告' : `${(repro.worst * 100).toFixed(2)} 个百分点`;
+    console.log(`\n[compare] 复现性：${difference}（门禁 ≤ 1）${repro.withinOnePoint ? ' 通过' : ' 未通过'}`);
   }
   console.log(`\n[compare] 择优：${decision.chosen}（llm 模式；pipeline 模式门禁：` +
     `F1=${chosenPipelineGate.actionSetF1 === null ? '不可测' : chosenPipelineGate.actionSetF1 ? '通过' : '未通过'}）`);
@@ -491,12 +500,14 @@ export async function main(argv = process.argv.slice(2)) {
 
   if (options.dryRun) {
     console.log('[compare] --dry-run：不写 tools/voice/config.json');
-  } else {
+  } else if (qualified) {
     const config = buildConfig(decision.chosen);
     const file = writeConfig(config);
     console.log(`[compare] 已写 ${relative(file)}：${JSON.stringify({ tier: config.tier, model: config.model })}`);
+  } else {
+    console.error('[compare] 验收证据不足或指标未达标，保留当前 config.json');
   }
-  return EXIT_OK;
+  return qualified ? EXIT_OK : EXIT_GATE;
 }
 
 const invoked = process.argv[1] ? path.resolve(process.argv[1]) : '';

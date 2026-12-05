@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -42,14 +43,16 @@ IGNORE_INDEX = -100
 # 否则学生模型看到的助手起始前缀与推理时不同（5.3 的 ft 档就会掉分）。
 CHAT_TEMPLATE_KWARGS: dict[str, Any] = {"enable_thinking": False}
 
-# op 字段顺序：与 prompts/system.zh.txt 里列出的 8 种形态一致（推理侧也是这个顺序）。
+# op 字段顺序：与 prompts/system.zh.txt 里列出的形态一致（推理侧也是这个顺序）。
 OP_FIELD_ORDER: dict[str, tuple[str, ...]] = {
     "tune": ("kind", "target", "direction", "strength"),
     "eq": ("kind", "band", "centerHz", "direction", "strength", "field"),
     "toggle": ("kind", "target", "on"),
     "set": ("kind", "param", "value"),
+    "offset": ("kind", "param", "value"),
     "scene": ("kind", "scene"),
     "tone": ("kind", "tone"),
+    "recipe": ("kind", "recipe"),
     "undo": ("kind",),
 }
 
@@ -271,10 +274,41 @@ def read_jsonl(path: str | Path) -> list[dict[str, Any]]:
             row = json.loads(stripped)
         except json.JSONDecodeError as exc:
             raise ValueError(f"{path}:{lineno} 不是合法 JSON：{exc}") from exc
-        if not isinstance(row, dict) or "text" not in row or "plan" not in row:
-            raise ValueError(f"{path}:{lineno} 需要 text 与 plan 两个字段")
+        if not isinstance(row, dict) or not isinstance(row.get("text"), str) or not isinstance(row.get("plan"), dict):
+            raise ValueError(f"{path}:{lineno} 需要字符串 text 与对象 plan")
         rows.append(row)
     return rows
+
+
+def load_training_rows(
+    data_path: Path, *, include_style: bool
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any] | None]:
+    rows = read_jsonl(data_path)
+    if not rows:
+        raise ValueError(f"{data_path} 一行都没有")
+    holdout_path = data_path.with_name("holdout.jsonl")
+    holdout = read_jsonl(holdout_path) if holdout_path.is_file() else []
+    if not include_style:
+        return rows, holdout, None
+
+    from style_priors import DEFAULT_STYLE_PRIORS, load_style_priors
+
+    protected = {row["text"]: str(data_path) for row in rows}
+    for path in {holdout_path, VOICE_DIR / "data" / "holdout.jsonl", VOICE_DIR / "eval" / "challenge.zh.jsonl"}:
+        if path.is_file():
+            protected.update({row["text"]: str(path) for row in read_jsonl(path)})
+    style = load_style_priors(DEFAULT_STYLE_PRIORS, protected)
+    metadata = {
+        "file": DEFAULT_STYLE_PRIORS.relative_to(REPO_ROOT).as_posix(),
+        "sha256": hashlib.sha256(DEFAULT_STYLE_PRIORS.read_bytes()).hexdigest(),
+        "rows": len(style),
+        "families": len({row["family"] for row in style}),
+        "statuses": {
+            status: sum(row["plan"]["status"] == status for row in style)
+            for status in ("ok", "clarify", "unsupported")
+        },
+    }
+    return [*rows, *style], holdout, metadata
 
 
 def build_sample(
@@ -324,7 +358,13 @@ def build_dataset(
     truncated = 0
     for index, row in enumerate(rows):
         # 每行一个固定随机状态：同一 seed 重跑得到同一份训练集（可复现）。
-        state_line = snapshot_line(random.Random(seed * 100003 + index))
+        if "state" in row:
+            if str(REPO_ROOT) not in sys.path:
+                sys.path.insert(0, str(REPO_ROOT))
+            from tools.voice.llm import full_snapshot_line, load_whitelist
+            state_line = full_snapshot_line(row["state"], load_whitelist().param_ids, row["text"])
+        else:
+            state_line = snapshot_line(random.Random(seed * 100003 + index))
         sample = build_sample(
             row,
             system_text,
@@ -416,11 +456,14 @@ def evaluate_loss(model: Any, samples: list[dict[str, list[int]]], collator: Any
 def build_trainer(
     cfg: dict[str, Any],
     args: argparse.Namespace,
+    rows: list[dict[str, Any]],
+    holdout: list[dict[str, Any]],
     *,
     batch_size: int,
     grad_accum: int,
     run_steps: int | None,
     smoke: bool,
+    dataset_factory: Any = None,
 ):
     """建模型 / 数据 / Trainer。返回 (trainer, eval_samples, collator, eval_collator, counter, model, guard, tokenizer)。"""
     import torch
@@ -442,7 +485,6 @@ def build_trainer(
     base_dir = resolve_path(cfg["base"])
     if not base_dir.is_dir():
         raise ConfigError(f"找不到基座权重目录 {base_dir}（先跑 .\\voice.cmd fetch --only base-hf-shard1 ...）")
-    data_path = resolve_path(cfg["data"])
     system_text = (VOICE_DIR / "prompts" / "system.zh.txt").read_text(encoding="utf-8")
 
     tokenizer = AutoTokenizer.from_pretrained(str(base_dir), trust_remote_code=False)
@@ -450,40 +492,37 @@ def build_trainer(
         tokenizer.pad_token = tokenizer.eos_token
     tokenizer.padding_side = "right"
 
-    encode_prompt, encode_answer, end_of_turn = make_chat_encoders(tokenizer)
-    rows = read_jsonl(data_path)
-    if not rows:
-        raise ValueError(f"{data_path} 一行都没有")
-    samples, stats = build_dataset(
-        rows,
-        system_text,
-        seed=cfg["train"]["seed"],
-        encode_prompt=encode_prompt,
-        encode_answer=encode_answer,
-        end_of_turn=end_of_turn,
-        max_len=cfg["train"]["maxLen"],
-    )
-    print(
-        f"[qlora] 训练样本 {stats['rows']} 条：len max={stats['lenMax']} p50={stats['lenP50']} p95={stats['lenP95']}"
-        f"（maxLen={stats['maxLen']}，被截断 {stats['truncated']} 条）"
-    )
-
-    eval_rows: list[dict[str, Any]] = []
-    holdout_path = data_path.with_name("holdout.jsonl")
-    if holdout_path.is_file():
-        eval_rows = read_jsonl(holdout_path)[:EVAL_ROWS]
-    eval_samples: list[dict[str, list[int]]] = []
-    if eval_rows:
-        eval_samples, eval_stats = build_dataset(
-            eval_rows,
+    if dataset_factory is not None:
+        samples, eval_samples = dataset_factory(tokenizer, system_text)
+        print(f"[qlora] 按需分词，训练 {len(samples)} 条，开发 {len(eval_samples)} 条")
+    else:
+        encode_prompt, encode_answer, end_of_turn = make_chat_encoders(tokenizer)
+        samples, stats = build_dataset(
+            rows,
             system_text,
-            seed=cfg["train"]["seed"] + 1,
+            seed=cfg["train"]["seed"],
             encode_prompt=encode_prompt,
             encode_answer=encode_answer,
             end_of_turn=end_of_turn,
             max_len=cfg["train"]["maxLen"],
         )
-        print(f"[qlora] 评测样本 {eval_stats['rows']} 条（holdout 前 {EVAL_ROWS} 条）：len max={eval_stats['lenMax']}")
+        print(
+            f"[qlora] 训练样本 {stats['rows']} 条：len max={stats['lenMax']} p50={stats['lenP50']} p95={stats['lenP95']}"
+            f"（maxLen={stats['maxLen']}，被截断 {stats['truncated']} 条）"
+        )
+        eval_rows = holdout[:EVAL_ROWS]
+        eval_samples = []
+        if eval_rows:
+            eval_samples, eval_stats = build_dataset(
+                eval_rows,
+                system_text,
+                seed=cfg["train"]["seed"] + 1,
+                encode_prompt=encode_prompt,
+                encode_answer=encode_answer,
+                end_of_turn=end_of_turn,
+                max_len=cfg["train"]["maxLen"],
+            )
+            print(f"[qlora] 评测样本 {eval_stats['rows']} 条（holdout 前 {EVAL_ROWS} 条）：len max={eval_stats['lenMax']}")
 
     quant_bits = int(cfg["quant"]["bits"])
     # QLORA_BASE_DTYPE 是**实测出来的退路**，不是随手加的开关（本机 4070 SUPER 12 GB + Windows）：
@@ -531,7 +570,11 @@ def build_trainer(
         bias="none",
         task_type="CAUSAL_LM",
     )
-    model = get_peft_model(model, lora_cfg)
+    if cfg.get("initialAdapter"):
+        from peft import PeftModel
+        model = PeftModel.from_pretrained(model, str(resolve_path(cfg["initialAdapter"])), is_trainable=True)
+    else:
+        model = get_peft_model(model, lora_cfg)
     model.print_trainable_parameters()
 
     out_dir = resolve_path(cfg["out"])
@@ -548,7 +591,11 @@ def build_trainer(
         fp16=False,
         gradient_checkpointing=True,
         gradient_checkpointing_kwargs={"use_reentrant": False},
-        optim="paged_adamw_8bit",
+        # 三期：优化器改为可配置，默认保持 paged_adamw_8bit（行为不变）。
+        # 本机实测：显存占到 11.9/12.2 GB 后，paged 版每步把优化器状态在 CPU↔GPU 之间换页，
+        # 表现为 GPU 功耗恒在 56 W（TDP 220 W）、SM 满频、util 100%、步时 >50 s。
+        # 换 adamw_torch（17.4 M 可训练参数，状态只有几十 MB）可绕开换页。
+        optim=str((cfg.get("runtime") or {}).get("optim") or "paged_adamw_8bit"),
         logging_strategy="steps",
         logging_steps=1 if smoke else 10,
         logging_first_step=True,
@@ -597,6 +644,9 @@ def build_trainer(
 def train_once(
     cfg: dict[str, Any],
     args: argparse.Namespace,
+    rows: list[dict[str, Any]],
+    holdout: list[dict[str, Any]],
+    style_metadata: dict[str, Any] | None,
     *,
     batch_size: int,
     grad_accum: int,
@@ -611,6 +661,8 @@ def train_once(
         trainer, eval_samples, collator, eval_collator, counter, model, guard, _tokenizer = build_trainer(
             cfg,
             args,
+            rows,
+            holdout,
             batch_size=batch_size,
             grad_accum=grad_accum,
             run_steps=run_steps,
@@ -648,7 +700,7 @@ def train_once(
 
     eval_loss = float("nan")
     if eval_samples:
-        eval_loss = evaluate_loss(model, eval_samples, eval_collator, device)
+        eval_loss = evaluate_loss(model, eval_samples, eval_collator, device, batch_size=batch_size)
 
     peak_mb = torch.cuda.max_memory_allocated() / (1024**2)
     total_mb = torch.cuda.get_device_properties(0).total_memory / (1024**2)
@@ -681,6 +733,7 @@ def train_once(
         (out_dir / "train_metrics.json").write_text(
             json.dumps(
                 {
+                    **({"initialAdapter": cfg["initialAdapter"]} if cfg.get("initialAdapter") else {}),
                     "steps": result["steps"],
                     "runSteps": run_steps,
                     "effectiveEpochs": round(
@@ -697,6 +750,7 @@ def train_once(
                     "gradAccum": grad_accum,
                     "maxLen": int(cfg["train"]["maxLen"]),
                     "epochs": cfg["train"]["epochs"],
+                    **({"stylePriors": style_metadata} if style_metadata is not None else {}),
                     "lr": cfg["train"]["lr"],
                     "seed": cfg["train"]["seed"],
                     "lossPoints": [[item["step"], item["loss"]] for item in history if "loss" in item and item.get("step")],
@@ -718,18 +772,39 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--smoke", action="store_true", help="只跑 20 步验证环境，不落盘适配器")
     parser.add_argument("--max-steps", type=int, default=None, help="只跑 N 步（消融用），仍按正式口径落盘")
     parser.add_argument("--resume", action="store_true", help="从 out/ 里最近的 checkpoint 续训")
+    parser.add_argument("--style-priors", action="store_true", help="混合声音风格先验语料，适配器写入独立目录")
+    parser.add_argument("--check-data", action="store_true", help="只读取并校验语料，无需训练环境或 GPU")
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
 
-    code = check_train_venv()
-    if code != EXIT_OK:
-        return code
+    if not args.check_data:
+        code = check_train_venv()
+        if code != EXIT_OK:
+            return code
 
     try:
         cfg = load_config(args.config)
+    except ConfigError as exc:
+        print(f"[qlora] {exc}", file=sys.stderr)
+        return EXIT_BAD_CONFIG
+
+    try:
+        rows, holdout, style_metadata = load_training_rows(resolve_path(cfg["data"]), include_style=args.style_priors)
+    except (OSError, ValueError) as exc:
+        print(f"[qlora] 语料校验失败：{exc}", file=sys.stderr)
+        return EXIT_BAD_DATA
+    if style_metadata is not None:
+        out = Path(cfg["out"])
+        cfg = {**cfg, "out": str(out.with_name(f"{out.name}-style-priors"))}
+        print(f"[qlora] 声音风格先验 {json.dumps(style_metadata, ensure_ascii=False)}")
+    if args.check_data:
+        print(f"[qlora] 训练集 {len(rows)} 条，原留出集 {len(holdout)} 条，适配器目录 {cfg['out']}")
+        return EXIT_OK
+
+    try:
         runtime = cfg.get("runtime") or {}
         batch_override = env_int("QLORA_BATCH_SIZE", int(runtime.get("batchSize") or cfg["train"]["batchSize"]))
         accum_override = env_int("QLORA_GRAD_ACCUM", int(runtime.get("gradAccum") or cfg["train"]["gradAccum"]))
@@ -782,6 +857,9 @@ def main(argv: list[str] | None = None) -> int:
         result = train_once(
             cfg,
             args,
+            rows,
+            holdout,
+            style_metadata,
             batch_size=batch_size,
             grad_accum=grad_accum,
             run_steps=run_steps,

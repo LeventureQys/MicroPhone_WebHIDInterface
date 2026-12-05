@@ -22,7 +22,12 @@ export default defineConfig({
       },
     },
     build: {
-      rollupOptions: { input: path.resolve(__dirname, 'src/renderer/index.html') },
+      rollupOptions: {
+        input: {
+          index: path.resolve(__dirname, 'src/renderer/index.html'),
+          voice: path.resolve(__dirname, 'src/renderer/voice.html'),
+        },
+      },
     },
   },
 });

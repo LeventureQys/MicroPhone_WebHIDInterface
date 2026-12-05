@@ -14,12 +14,13 @@ import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
 
+import manifest from '../data/manifest.json' with { type: 'json' };
 import { VOICE_DIR } from './holdout.mjs';
 
 export const LLAMA_DIR = path.join(VOICE_DIR, 'models', 'llama');
 export const SERVER_EXE = path.join(LLAMA_DIR, 'llama-server.exe');
 export const BASE_GGUF = path.join(VOICE_DIR, 'models', 'llm', 'Qwen3-1.7B-Q4_K_M.gguf');
-export const STUDENT_GGUF = path.join(VOICE_DIR, 'models', 'student', 'Qwen3-1.7B-ft-Q4_K_M.gguf');
+export const STUDENT_GGUF = path.join(VOICE_DIR, 'models', 'student', manifest.student.file);
 export const PYTHON = path.join(VOICE_DIR, '.venv', 'Scripts', 'python.exe');
 export const DEFAULT_PORT = 8768;
 export const EXECUTOR_URL = 'http://127.0.0.1:8767';
