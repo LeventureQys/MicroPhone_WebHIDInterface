@@ -1,0 +1,293 @@
+{
+ "generatedAt": "2026-12-04T12:46:40.852Z",
+ "version": {
+  "corpus": "four-phase-v1",
+  "contract": "tools/voice/contract/canonicalize.ts#planToCommand",
+  "registerTable": "Document/Update/Alpha/v1.4.0/M001参数表V0.4.xlsx",
+  "schema": "tools/voice/schema/voice-plan.schema.json",
+  "targets": "tools/voice/schema/targets.json"
+ },
+ "counts": {
+  "train": 120000,
+  "dev": 2400,
+  "test": 3600
+ },
+ "quota": [
+  {
+   "package": "A",
+   "split": "train",
+   "target": 30000,
+   "have": 30000,
+   "gap": 0,
+   "new": 24000,
+   "reuse": 6000
+  },
+  {
+   "package": "A",
+   "split": "dev",
+   "target": 600,
+   "have": 600,
+   "gap": 0,
+   "new": 600,
+   "reuse": 6000
+  },
+  {
+   "package": "A",
+   "split": "test",
+   "target": 900,
+   "have": 900,
+   "gap": 0,
+   "new": 900,
+   "reuse": 6000
+  },
+  {
+   "package": "B",
+   "split": "train",
+   "target": 24000,
+   "have": 24000,
+   "gap": 0,
+   "new": 20000,
+   "reuse": 4000
+  },
+  {
+   "package": "B",
+   "split": "dev",
+   "target": 480,
+   "have": 480,
+   "gap": 0,
+   "new": 480,
+   "reuse": 4000
+  },
+  {
+   "package": "B",
+   "split": "test",
+   "target": 720,
+   "have": 720,
+   "gap": 0,
+   "new": 720,
+   "reuse": 4000
+  },
+  {
+   "package": "C",
+   "split": "train",
+   "target": 18000,
+   "have": 18000,
+   "gap": 0,
+   "new": 15000,
+   "reuse": 3000
+  },
+  {
+   "package": "C",
+   "split": "dev",
+   "target": 360,
+   "have": 360,
+   "gap": 0,
+   "new": 360,
+   "reuse": 3000
+  },
+  {
+   "package": "C",
+   "split": "test",
+   "target": 540,
+   "have": 540,
+   "gap": 0,
+   "new": 540,
+   "reuse": 3000
+  },
+  {
+   "package": "D",
+   "split": "train",
+   "target": 18000,
+   "have": 18000,
+   "gap": 0,
+   "new": 12000,
+   "reuse": 6000
+  },
+  {
+   "package": "D",
+   "split": "dev",
+   "target": 360,
+   "have": 360,
+   "gap": 0,
+   "new": 360,
+   "reuse": 6000
+  },
+  {
+   "package": "D",
+   "split": "test",
+   "target": 540,
+   "have": 540,
+   "gap": 0,
+   "new": 540,
+   "reuse": 6000
+  },
+  {
+   "package": "E",
+   "split": "train",
+   "target": 18000,
+   "have": 18000,
+   "gap": 0,
+   "new": 16000,
+   "reuse": 2000
+  },
+  {
+   "package": "E",
+   "split": "dev",
+   "target": 360,
+   "have": 360,
+   "gap": 0,
+   "new": 360,
+   "reuse": 2000
+  },
+  {
+   "package": "E",
+   "split": "test",
+   "target": 540,
+   "have": 540,
+   "gap": 0,
+   "new": 540,
+   "reuse": 2000
+  },
+  {
+   "package": "F",
+   "split": "train",
+   "target": 12000,
+   "have": 12000,
+   "gap": 0,
+   "new": 9000,
+   "reuse": 3000
+  },
+  {
+   "package": "F",
+   "split": "dev",
+   "target": 240,
+   "have": 240,
+   "gap": 0,
+   "new": 240,
+   "reuse": 3000
+  },
+  {
+   "package": "F",
+   "split": "test",
+   "target": 360,
+   "have": 360,
+   "gap": 0,
+   "new": 360,
+   "reuse": 3000
+  }
+ ],
+ "originality": {
+  "trainNew": 96000,
+  "trainReuse": 24000,
+  "note": "新写 = 四期组句器按单元生成；复用 = 首次全量库经执行器复核后挑出"
+ },
+ "diversity": {
+  "trainDistinctText": 113544,
+  "trainSeeds": 48000,
+  "trainNewSeeds": 24000,
+  "note": "训练集 24,000 个新写种子（每种子 4 行新写）+ 24,000 条旧库复用行（逐行带原 ID）",
+  "devDistinctText": 1708,
+  "testDistinctText": 2560,
+  "topEndingSharePct": {
+   "train": 3.25,
+   "dev": 3,
+   "test": 3.17
+  },
+  "topFrameSharePct": {
+   "train": 6.48
+  }
+ },
+ "coverage": {
+  "trainSymptomOnly": 85255,
+  "trainSymptomOnlyTarget": 48000,
+  "trainCrossModule": 18525,
+  "trainCrossModuleTarget": 18000,
+  "perPackageSymptomOnly": {
+   "A": {
+    "symptomOnly": 27893,
+    "train": 30000,
+    "pct": 92.98
+   },
+   "B": {
+    "symptomOnly": 20751,
+    "train": 24000,
+    "pct": 86.46
+   },
+   "C": {
+    "symptomOnly": 12426,
+    "train": 18000,
+    "pct": 69.03
+   },
+   "D": {
+    "symptomOnly": 2522,
+    "train": 18000,
+    "pct": 14.01
+   },
+   "E": {
+    "symptomOnly": 15025,
+    "train": 18000,
+    "pct": 83.47
+   },
+   "F": {
+    "symptomOnly": 6638,
+    "train": 12000,
+    "pct": 55.32
+   }
+  },
+  "devSymptomOnly": 1829,
+  "devSymptomOnlyTarget": 960,
+  "devCrossModule": 391,
+  "devCrossModuleTarget": 360,
+  "devPreserve": 2128,
+  "devPreserveTarget": 600,
+  "devConsult": 268,
+  "devConsultTarget": 240,
+  "devPairs": 788,
+  "devPairsTarget": 600,
+  "testSymptomOnly": 2756,
+  "testSymptomOnlyTarget": 1440,
+  "testCrossModule": 600,
+  "testCrossModuleTarget": 540,
+  "testPreserve": 3200,
+  "testPreserveTarget": 900,
+  "testConsult": 388,
+  "testConsultTarget": 360,
+  "testPairs": 1192,
+  "testPairsTarget": 900
+ },
+ "outcomes": {
+  "train": {
+   "applied": 81740,
+   "unchanged": 3120,
+   "needsConfirm": 644,
+   "noWrite": 10496
+  },
+  "dev": {
+   "applied": 2032,
+   "unchanged": 84,
+   "needsConfirm": 16,
+   "noWrite": 268
+  },
+  "test": {
+   "applied": 3072,
+   "unchanged": 108,
+   "needsConfirm": 32,
+   "noWrite": 388
+  }
+ },
+ "integrity": {
+  "duplicateIds": 0,
+  "devLeakInto": 0,
+  "testLeakInto": 0,
+  "devTestLeak": 0,
+  "textUniqueInTrain": 113544
+ },
+ "knownDefects": {
+  "m3": 232,
+  "m3Quarantined": 232,
+  "m4": 13,
+  "m4Quarantined": 1
+ },
+ "failures": [],
+ "pass": true
+}

@@ -1,0 +1,272 @@
+{
+  "workspaceParserSha256": "cfb0b2c1b56405a8a33c53ef7d6c4cc863887c3edd5c64047ea7cc3fa10f351e",
+  "splits": {
+    "train": {
+      "routes": {
+        "preflight": 11702,
+        "rule": 95394,
+        "modelEligible": 36664,
+        "conditional": 240
+      },
+      "G1SameTargetComparison": {
+        "matchingDirectionOnNamedTarget": 2049,
+        "otherPlan": 865,
+        "explicitOppositeOnNamedTarget": 1692,
+        "modelEligible": 2594
+      },
+      "examples": [
+        {
+          "id": "G1-train-01662",
+          "text": "刚才在家录音听到的：低音收着点，按最大幅度来",
+          "expected": {
+            "direction": "less",
+            "kind": "tune",
+            "strength": "strong",
+            "target": "lowEnd"
+          },
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-train-05482",
+          "text": "接电话录音，压缩放轻，轻轻来一点",
+          "expected": {
+            "direction": "less",
+            "kind": "tune",
+            "strength": "slight",
+            "target": "compression"
+          },
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "compression",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ]
+        },
+        {
+          "id": "G1-train-03124",
+          "text": "刚才做直播复盘听到的：音量调低，轻轻来一点",
+          "expected": {
+            "direction": "less",
+            "kind": "tune",
+            "strength": "slight",
+            "target": "loudness"
+          },
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ]
+        }
+      ]
+    },
+    "dev": {
+      "routes": {
+        "rule": 2307,
+        "modelEligible": 1096,
+        "preflight": 197
+      },
+      "G1SameTargetComparison": {
+        "modelEligible": 115,
+        "otherPlan": 35,
+        "matchingDirectionOnNamedTarget": 118,
+        "explicitOppositeOnNamedTarget": 92
+      },
+      "examples": [
+        {
+          "id": "G1-dev-00004",
+          "text": "低音收着点，稍微动一点点就够。这是给展柜做藏品导览的时候",
+          "expected": {
+            "direction": "less",
+            "kind": "tune",
+            "strength": "slight",
+            "target": "lowEnd"
+          },
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ]
+        },
+        {
+          "id": "G1-dev-00008",
+          "text": "给展柜做藏品导览。低音收着点，别动太多",
+          "expected": {
+            "direction": "less",
+            "kind": "tune",
+            "strength": "slight",
+            "target": "lowEnd"
+          },
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "strong"
+            }
+          ]
+        },
+        {
+          "id": "G1-dev-00012",
+          "text": "低音收着点，别动太多。这是给展柜做藏品导览的时候",
+          "expected": {
+            "direction": "less",
+            "kind": "tune",
+            "strength": "slight",
+            "target": "lowEnd"
+          },
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "strong"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "sixCommands": {
+    "请你把低音调高一点": {
+      "expected": [
+        "lowEnd",
+        "more"
+      ],
+      "route": "rule",
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "say": "把低音的地方提一提",
+        "confidence": 1,
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "more",
+            "strength": "slight"
+          }
+        ]
+      }
+    },
+    "请你把低音调低一点": {
+      "expected": [
+        "lowEnd",
+        "less"
+      ],
+      "route": "rule",
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "say": "把低音的地方收一收",
+        "confidence": 1,
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "less",
+            "strength": "slight"
+          }
+        ]
+      }
+    },
+    "音量调高一点": {
+      "expected": [
+        "loudness",
+        "more"
+      ],
+      "route": "rule",
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "say": "把音量的地方提一提",
+        "confidence": 1,
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "loudness",
+            "direction": "more",
+            "strength": "slight"
+          }
+        ]
+      }
+    },
+    "音量调低一点": {
+      "expected": [
+        "loudness",
+        "less"
+      ],
+      "route": "rule",
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "say": "把音量的地方提一提",
+        "confidence": 1,
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "loudness",
+            "direction": "more",
+            "strength": "slight"
+          }
+        ]
+      }
+    },
+    "把压缩增强一点": {
+      "expected": [
+        "compression",
+        "more"
+      ],
+      "route": "rule",
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "say": "把压缩的地方提一提",
+        "confidence": 1,
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "compression",
+            "direction": "more",
+            "strength": "slight"
+          }
+        ]
+      }
+    },
+    "把压缩减弱一点": {
+      "expected": [
+        "compression",
+        "less"
+      ],
+      "route": "rule",
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "say": "把压缩的地方提一提",
+        "confidence": 1,
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "compression",
+            "direction": "more",
+            "strength": "slight"
+          }
+        ]
+      }
+    }
+  }
+}

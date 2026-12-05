@@ -1,0 +1,144 @@
+{
+ "v": 1,
+ "generated_at": "2026-12-02T15:36:36.173Z",
+ "checked_rows": 7200,
+ "splits": {
+  "train": {
+   "rows": 6000,
+   "review_rows": 6000,
+   "missing_review": 0,
+   "id_mismatch": 0,
+   "schema_fail": 0,
+   "whitelist_fail": 0,
+   "range_fail": 119,
+   "step_fail": 0,
+   "enum_fail": 0,
+   "grounding_fail": 0,
+   "op_cap_fail": 0,
+   "preserve_fail": 0,
+   "delta_mismatch": 0,
+   "outcome_mismatch": 0,
+   "isa_float_delta": 0,
+   "type_without_set": 0,
+   "op_hist": {
+    "0": 942,
+    "1": 3039,
+    "2": 1515,
+    "3": 344,
+    "4": 160
+   },
+   "tier_hist": {
+    "immediate": 5877,
+    "confirm": 123
+   },
+   "modules": {
+    "enc": 787,
+    "eq": 3382,
+    "comp": 656,
+    "noisegate": 726,
+    "limit": 348,
+    "drc3": 320,
+    "rgb": 59
+   }
+  },
+  "dev": {
+   "rows": 600,
+   "review_rows": 600,
+   "missing_review": 0,
+   "id_mismatch": 0,
+   "schema_fail": 0,
+   "whitelist_fail": 0,
+   "range_fail": 13,
+   "step_fail": 0,
+   "enum_fail": 0,
+   "grounding_fail": 0,
+   "op_cap_fail": 0,
+   "preserve_fail": 0,
+   "delta_mismatch": 0,
+   "outcome_mismatch": 0,
+   "isa_float_delta": 0,
+   "type_without_set": 0,
+   "op_hist": {
+    "0": 96,
+    "1": 301,
+    "2": 152,
+    "3": 35,
+    "4": 16
+   },
+   "tier_hist": {
+    "immediate": 588,
+    "confirm": 12
+   },
+   "modules": {
+    "enc": 83,
+    "eq": 329,
+    "comp": 68,
+    "noisegate": 65,
+    "limit": 32,
+    "drc3": 32,
+    "rgb": 6
+   }
+  },
+  "test": {
+   "rows": 600,
+   "review_rows": 600,
+   "missing_review": 0,
+   "id_mismatch": 0,
+   "schema_fail": 0,
+   "whitelist_fail": 0,
+   "range_fail": 15,
+   "step_fail": 0,
+   "enum_fail": 0,
+   "grounding_fail": 0,
+   "op_cap_fail": 0,
+   "preserve_fail": 0,
+   "delta_mismatch": 0,
+   "outcome_mismatch": 0,
+   "isa_float_delta": 0,
+   "type_without_set": 0,
+   "op_hist": {
+    "0": 89,
+    "1": 309,
+    "2": 155,
+    "3": 31,
+    "4": 16
+   },
+   "tier_hist": {
+    "immediate": 592,
+    "confirm": 8
+   },
+   "modules": {
+    "enc": 90,
+    "eq": 340,
+    "comp": 62,
+    "noisegate": 82,
+    "limit": 35,
+    "drc3": 32,
+    "rgb": 5
+   }
+  }
+ },
+ "quarantine": {
+  "rows": 12,
+  "gaps": {
+   "CG-3": 6,
+   "CG-10": 3,
+   "CG-8": 1,
+   "research:直播腔": 2
+  }
+ },
+ "problems": [],
+ "problem_count": 0,
+ "verdict": "pass",
+ "checks": [
+  "JSON Schema 与 L1 语义：调用生产代码 validatePlan（与出库同一份）",
+  "白名单：set/offset 的 param 必须在 72 个可写 paramId 内",
+  "范围：越界值单独计数（B7 的越界题本就该越界，由执行器夹紧）",
+  "步进：由执行器 quantizeValue（toRaw→fromRaw 往返）隐式校验，复算差分一致即通过",
+  "类型枚举：0..4，且只能用 set、不能用 offset、不能走 eq.field=type",
+  "原话数值接地：以执行器 danger.ungrounded-number 为唯一判据",
+  "动作上限：status=ok 时 1–4 项",
+  "保护字段：forbidden_params 与差分不相交",
+  "实测列：每行重跑 planToCommand，diff 与 review 记录逐字段一致"
+ ]
+}

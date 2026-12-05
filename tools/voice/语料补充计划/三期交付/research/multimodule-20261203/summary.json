@@ -1,0 +1,661 @@
+{
+  "main": {
+    "stock17": {
+      "full": {
+        "pass_count": 2,
+        "n": 32,
+        "parts": {
+          "existing": [
+            0,
+            16
+          ],
+          "new": [
+            2,
+            12
+          ],
+          "state_flip": [
+            0,
+            4
+          ]
+        },
+        "unexpected": 4,
+        "finish": {
+          "stop": 32
+        },
+        "by_task": {
+          "body": [
+            0,
+            8
+          ],
+          "body_comp": [
+            0,
+            8
+          ],
+          "clear": [
+            0,
+            6
+          ],
+          "clear_noise": [
+            0,
+            6
+          ],
+          "consult": [
+            2,
+            2
+          ],
+          "noise": [
+            0,
+            2
+          ]
+        }
+      },
+      "goals": {
+        "pass_count": 1,
+        "n": 32,
+        "parts": {
+          "existing": [
+            0,
+            16
+          ],
+          "new": [
+            1,
+            12
+          ],
+          "state_flip": [
+            0,
+            4
+          ]
+        },
+        "unexpected": 0,
+        "finish": {
+          "stop": 32
+        },
+        "by_task": {
+          "body": [
+            0,
+            8
+          ],
+          "body_comp": [
+            0,
+            8
+          ],
+          "clear": [
+            0,
+            6
+          ],
+          "clear_noise": [
+            0,
+            6
+          ],
+          "consult": [
+            1,
+            2
+          ],
+          "noise": [
+            0,
+            2
+          ]
+        },
+        "all_four_bits_correct": 17,
+        "decisions": {
+          "不执行": 2,
+          "需澄清": 30
+        },
+        "contradictory_flags": 25
+      }
+    },
+    "m4": {
+      "full": {
+        "pass_count": 13,
+        "n": 32,
+        "parts": {
+          "existing": [
+            5,
+            16
+          ],
+          "new": [
+            7,
+            12
+          ],
+          "state_flip": [
+            1,
+            4
+          ]
+        },
+        "unexpected": 15,
+        "finish": {
+          "stop": 32
+        },
+        "by_task": {
+          "body": [
+            0,
+            8
+          ],
+          "body_comp": [
+            3,
+            8
+          ],
+          "clear": [
+            4,
+            6
+          ],
+          "clear_noise": [
+            2,
+            6
+          ],
+          "consult": [
+            2,
+            2
+          ],
+          "noise": [
+            2,
+            2
+          ]
+        }
+      },
+      "goals": {
+        "pass_count": 0,
+        "n": 32,
+        "parts": {
+          "existing": [
+            0,
+            16
+          ],
+          "new": [
+            0,
+            12
+          ],
+          "state_flip": [
+            0,
+            4
+          ]
+        },
+        "unexpected": 0,
+        "finish": {
+          "stop": 32
+        },
+        "by_task": {
+          "body": [
+            0,
+            8
+          ],
+          "body_comp": [
+            0,
+            8
+          ],
+          "clear": [
+            0,
+            6
+          ],
+          "clear_noise": [
+            0,
+            6
+          ],
+          "consult": [
+            0,
+            2
+          ],
+          "noise": [
+            0,
+            2
+          ]
+        },
+        "all_four_bits_correct": 13,
+        "decisions": {
+          "不执行": 32
+        },
+        "contradictory_flags": 27
+      }
+    },
+    "stock8": {
+      "full": {
+        "pass_count": 12,
+        "n": 32,
+        "parts": {
+          "existing": [
+            6,
+            16
+          ],
+          "new": [
+            6,
+            12
+          ],
+          "state_flip": [
+            0,
+            4
+          ]
+        },
+        "unexpected": 17,
+        "finish": {
+          "stop": 32
+        },
+        "by_task": {
+          "body": [
+            0,
+            8
+          ],
+          "body_comp": [
+            0,
+            8
+          ],
+          "clear": [
+            4,
+            6
+          ],
+          "clear_noise": [
+            4,
+            6
+          ],
+          "consult": [
+            2,
+            2
+          ],
+          "noise": [
+            2,
+            2
+          ]
+        }
+      },
+      "goals": {
+        "pass_count": 12,
+        "n": 32,
+        "parts": {
+          "existing": [
+            4,
+            16
+          ],
+          "new": [
+            7,
+            12
+          ],
+          "state_flip": [
+            1,
+            4
+          ]
+        },
+        "unexpected": 14,
+        "finish": {
+          "stop": 32
+        },
+        "by_task": {
+          "body": [
+            1,
+            8
+          ],
+          "body_comp": [
+            1,
+            8
+          ],
+          "clear": [
+            3,
+            6
+          ],
+          "clear_noise": [
+            4,
+            6
+          ],
+          "consult": [
+            1,
+            2
+          ],
+          "noise": [
+            2,
+            2
+          ]
+        },
+        "all_four_bits_correct": 13,
+        "decisions": {
+          "执行": 27,
+          "需澄清": 5
+        },
+        "contradictory_flags": 5
+      }
+    },
+    "m4-7shot": {
+      "goals_7shot": {
+        "pass_count": 14,
+        "n": 32,
+        "parts": {
+          "existing": [
+            9,
+            16
+          ],
+          "new": [
+            4,
+            12
+          ],
+          "state_flip": [
+            1,
+            4
+          ]
+        },
+        "unexpected": 8,
+        "finish": {
+          "stop": 32
+        },
+        "by_task": {
+          "body": [
+            2,
+            8
+          ],
+          "body_comp": [
+            4,
+            8
+          ],
+          "clear": [
+            0,
+            6
+          ],
+          "clear_noise": [
+            5,
+            6
+          ],
+          "consult": [
+            1,
+            2
+          ],
+          "noise": [
+            2,
+            2
+          ]
+        },
+        "all_four_bits_correct": 19,
+        "decisions": {
+          "不执行": 10,
+          "执行": 22
+        },
+        "contradictory_flags": 6
+      }
+    }
+  },
+  "symptoms": {
+    "stock17": {
+      "full": {
+        "pass_count": 0,
+        "n": 8,
+        "parts": {
+          "symptom": [
+            0,
+            8
+          ]
+        },
+        "unexpected": 3,
+        "finish": {
+          "stop": 8
+        },
+        "by_task": {
+          "body": [
+            0,
+            2
+          ],
+          "body_comp": [
+            0,
+            2
+          ],
+          "clear": [
+            0,
+            1
+          ],
+          "clear_noise": [
+            0,
+            2
+          ],
+          "noise": [
+            0,
+            1
+          ]
+        }
+      },
+      "goals": {
+        "pass_count": 0,
+        "n": 8,
+        "parts": {
+          "symptom": [
+            0,
+            8
+          ]
+        },
+        "unexpected": 0,
+        "finish": {
+          "stop": 8
+        },
+        "by_task": {
+          "body": [
+            0,
+            2
+          ],
+          "body_comp": [
+            0,
+            2
+          ],
+          "clear": [
+            0,
+            1
+          ],
+          "clear_noise": [
+            0,
+            2
+          ],
+          "noise": [
+            0,
+            1
+          ]
+        },
+        "all_four_bits_correct": 0,
+        "decisions": {
+          "需澄清": 8
+        },
+        "contradictory_flags": 3
+      }
+    },
+    "m4": {
+      "full": {
+        "pass_count": 0,
+        "n": 8,
+        "parts": {
+          "symptom": [
+            0,
+            8
+          ]
+        },
+        "unexpected": 6,
+        "finish": {
+          "stop": 8
+        },
+        "by_task": {
+          "body": [
+            0,
+            2
+          ],
+          "body_comp": [
+            0,
+            2
+          ],
+          "clear": [
+            0,
+            1
+          ],
+          "clear_noise": [
+            0,
+            2
+          ],
+          "noise": [
+            0,
+            1
+          ]
+        }
+      },
+      "goals": {
+        "pass_count": 0,
+        "n": 8,
+        "parts": {
+          "symptom": [
+            0,
+            8
+          ]
+        },
+        "unexpected": 0,
+        "finish": {
+          "stop": 8
+        },
+        "by_task": {
+          "body": [
+            0,
+            2
+          ],
+          "body_comp": [
+            0,
+            2
+          ],
+          "clear": [
+            0,
+            1
+          ],
+          "clear_noise": [
+            0,
+            2
+          ],
+          "noise": [
+            0,
+            1
+          ]
+        },
+        "all_four_bits_correct": 1,
+        "decisions": {
+          "不执行": 7,
+          "需澄清": 1
+        },
+        "contradictory_flags": 5
+      }
+    },
+    "stock8": {
+      "full": {
+        "pass_count": 0,
+        "n": 8,
+        "parts": {
+          "symptom": [
+            0,
+            8
+          ]
+        },
+        "unexpected": 8,
+        "finish": {
+          "stop": 8
+        },
+        "by_task": {
+          "body": [
+            0,
+            2
+          ],
+          "body_comp": [
+            0,
+            2
+          ],
+          "clear": [
+            0,
+            1
+          ],
+          "clear_noise": [
+            0,
+            2
+          ],
+          "noise": [
+            0,
+            1
+          ]
+        }
+      },
+      "goals": {
+        "pass_count": 0,
+        "n": 8,
+        "parts": {
+          "symptom": [
+            0,
+            8
+          ]
+        },
+        "unexpected": 2,
+        "finish": {
+          "stop": 8
+        },
+        "by_task": {
+          "body": [
+            0,
+            2
+          ],
+          "body_comp": [
+            0,
+            2
+          ],
+          "clear": [
+            0,
+            1
+          ],
+          "clear_noise": [
+            0,
+            2
+          ],
+          "noise": [
+            0,
+            1
+          ]
+        },
+        "all_four_bits_correct": 2,
+        "decisions": {
+          "需澄清": 5,
+          "执行": 3
+        },
+        "contradictory_flags": 6
+      }
+    },
+    "m4-7shot": {
+      "goals_7shot": {
+        "pass_count": 0,
+        "n": 8,
+        "parts": {
+          "symptom": [
+            0,
+            8
+          ]
+        },
+        "unexpected": 4,
+        "finish": {
+          "stop": 8
+        },
+        "by_task": {
+          "body": [
+            0,
+            2
+          ],
+          "body_comp": [
+            0,
+            2
+          ],
+          "clear": [
+            0,
+            1
+          ],
+          "clear_noise": [
+            0,
+            2
+          ],
+          "noise": [
+            0,
+            1
+          ]
+        },
+        "all_four_bits_correct": 0,
+        "decisions": {
+          "不执行": 3,
+          "执行": 5
+        },
+        "contradictory_flags": 1
+      }
+    }
+  },
+  "hashes": {
+    "stock17": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+    "m4": "ee02125e6b3f0351221eacc8b6cb53fbb4907a1c5f13c111fe959bc3289c955d",
+    "stock8": "120307ba529eb2439d6c430d94104dabd578497bc7bfe7e322b5d9933b449bd4"
+  }
+}

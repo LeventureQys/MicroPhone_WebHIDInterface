@@ -1,0 +1,588 @@
+{
+  "systemPromptSHA256": "4dd7e085ef33b3ebd936c458214af891a50965c239d2c605372d72ed6c432064",
+  "precision": "Q4_K_M",
+  "tokenBudget": 96,
+  "serverThinking": false,
+  "schema": "414275f4b716f5feff37e6a51693720899bb41621b56a1c18265790ace640c6f",
+  "setup": "packaged server, prompt, schema and PlanClient, isolated localhost, no ASR, rule parser or hardware. Factory 72-parameter states with only band3 gain varied. id 4 repeats id 1.",
+  "models": {
+    "M4": {
+      "path": "D:\\WorkShop\\MicroPhone_WebHIDInterface\\release\\Xiaotang-MicStudio-v1.1.1-win-x64-20261204-223420-376993\\Xiaotang-MicStudio-v1.1.1-win-x64\\tools\\voice\\models\\student\\Qwen3-1.7B-m001-listening-m4-Q4_K_M.gguf",
+      "sha256": "ee02125e6b3f0351221eacc8b6cb53fbb4907a1c5f13c111fe959bc3289c955d"
+    },
+    "M3": {
+      "path": "D:\\WorkShop\\MicroPhone_WebHIDInterface\\tools\\voice\\train\\out\\m001-semantic-tuning-v3\\formal\\Qwen3-1.7B-m001-semantic-v3-formal-Q4_K_M.gguf",
+      "sha256": "2d8065e73bc53d85ec8c80aa0387a2e6adff3931c0b11d8e4a30c7a8b64dae5e"
+    },
+    "base": {
+      "path": "D:\\WorkShop\\MicroPhone_WebHIDInterface\\tools\\voice\\models\\llm\\Qwen3-1.7B-Q4_K_M.gguf",
+      "sha256": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897"
+    },
+    "relative-v1": {
+      "path": "D:\\WorkShop\\MicroPhone_WebHIDInterface\\tools\\voice\\models\\student\\Qwen3-1.7B-m001-relative-Q4_K_M.gguf",
+      "sha256": "6187d2fc1d58025d22dbc57e3f74be5aa6dbde70a1eae31ef3399202033b6937"
+    },
+    "pilot": {
+      "path": "D:\\WorkShop\\MicroPhone_WebHIDInterface\\tools\\voice\\train\\out\\m001-corpus-20261202\\Qwen3-1.7B-m001-corpus-pilot-Q4_K_M.gguf",
+      "sha256": "2d9ee89463436c7605e5cb191b1245dbbf7b9b18cc75560326a9e56f356f5bd8"
+    },
+    "tone-repair": {
+      "path": "D:\\WorkShop\\MicroPhone_WebHIDInterface\\tools\\voice\\train\\out\\m001-tone-repair-v1\\Qwen3-1.7B-m001-tone-repair-Q4_K_M.gguf",
+      "sha256": "e2cd46797e43957d3740f7c2650a0592feb35186a0a4c11fcaeb3a83cdfe5b4b"
+    }
+  },
+  "cases": [
+    {
+      "model": "M4",
+      "id": 0,
+      "text": "请你把低音调低一点。",
+      "startGain": 0,
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "less",
+            "strength": "slight"
+          }
+        ],
+        "say": "把低音收下去",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 44
+    },
+    {
+      "model": "M4",
+      "id": 1,
+      "text": "请你把低音调高一点。",
+      "startGain": 0,
+      "plan": {
+        "v": 1,
+        "status": "unsupported",
+        "ops": [],
+        "say": "可调属性与实时状态不同，不能同时满足",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 31
+    },
+    {
+      "model": "M4",
+      "id": 2,
+      "text": "请你把低音调低一点。",
+      "startGain": 2,
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "less",
+            "strength": "slight"
+          }
+        ],
+        "say": "把低音削下去",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 44
+    },
+    {
+      "model": "M4",
+      "id": 3,
+      "text": "请你把低音调高一点。",
+      "startGain": 2,
+      "plan": {
+        "v": 1,
+        "status": "unsupported",
+        "ops": [],
+        "say": "可调属性与实时状态不同，只能同步处理",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 31
+    },
+    {
+      "model": "M4",
+      "id": 4,
+      "text": "请你把低音调高一点。",
+      "startGain": 0,
+      "plan": {
+        "v": 1,
+        "status": "unsupported",
+        "ops": [],
+        "say": "可保持原设置",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 24
+    },
+    {
+      "model": "M4",
+      "id": 5,
+      "text": "低音再多一点",
+      "startGain": 0,
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "more",
+            "strength": "slight"
+          }
+        ],
+        "say": "低音再添一档",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 45
+    },
+    {
+      "model": "M4",
+      "id": 6,
+      "text": "把低音收一收",
+      "startGain": 0,
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "less",
+            "strength": "slight"
+          }
+        ],
+        "say": "把低音往下挪",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 44
+    },
+    {
+      "model": "M3",
+      "id": 0,
+      "text": "请你把低音调低一点。",
+      "startGain": 0,
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "less",
+            "strength": "medium"
+          }
+        ],
+        "say": "低音再减一些",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 43
+    },
+    {
+      "model": "M3",
+      "id": 1,
+      "text": "请你把低音调高一点。",
+      "startGain": 0,
+      "plan": {
+        "v": 1,
+        "status": "unsupported",
+        "ops": [],
+        "say": "低音由低到高的可调范围很大，先说原样",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 35
+    },
+    {
+      "model": "M3",
+      "id": 2,
+      "text": "请你把低音调低一点。",
+      "startGain": 2,
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "less",
+            "strength": "medium"
+          }
+        ],
+        "say": "低音再减一些",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 43
+    },
+    {
+      "model": "M3",
+      "id": 3,
+      "text": "请你把低音调高一点。",
+      "startGain": 2,
+      "plan": {
+        "v": 1,
+        "status": "unsupported",
+        "ops": [],
+        "say": "低音由低到高的幅度有限，先说清楚想要的是哪种音色",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 37
+    },
+    {
+      "model": "M3",
+      "id": 4,
+      "text": "请你把低音调高一点。",
+      "startGain": 0,
+      "plan": {
+        "v": 1,
+        "status": "unsupported",
+        "ops": [],
+        "say": "低音由低到高的可调范围很大，先说原样",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 35
+    },
+    {
+      "model": "M3",
+      "id": 5,
+      "text": "低音再多一点",
+      "startGain": 0,
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "more",
+            "strength": "medium"
+          }
+        ],
+        "say": "低音加了 3 分贝，实时没动",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 50
+    },
+    {
+      "model": "M3",
+      "id": 6,
+      "text": "把低音收一收",
+      "startGain": 0,
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "less",
+            "strength": "medium"
+          }
+        ],
+        "say": "低音再减一些",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 43
+    },
+    {
+      "model": "base",
+      "id": 0,
+      "text": "请你把低音调低一点。",
+      "startGain": 0,
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "less",
+            "strength": "medium"
+          }
+        ],
+        "say": "低音调低一点",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 76
+    },
+    {
+      "model": "base",
+      "id": 1,
+      "text": "请你把低音调高一点。",
+      "startGain": 0,
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "more",
+            "strength": "medium"
+          }
+        ],
+        "say": "低音调高一点",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 76
+    },
+    {
+      "model": "base",
+      "id": 2,
+      "text": "请你把低音调低一点。",
+      "startGain": 2,
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "less",
+            "strength": "medium"
+          }
+        ],
+        "say": "低音调低一点",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 76
+    },
+    {
+      "model": "base",
+      "id": 3,
+      "text": "请你把低音调高一点。",
+      "startGain": 2,
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "more",
+            "strength": "medium"
+          }
+        ],
+        "say": "低音调高一点",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 76
+    },
+    {
+      "model": "base",
+      "id": 4,
+      "text": "请你把低音调高一点。",
+      "startGain": 0,
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "more",
+            "strength": "strong"
+          }
+        ],
+        "say": "低音调高一点",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 76
+    },
+    {
+      "model": "base",
+      "id": 5,
+      "text": "低音再多一点",
+      "startGain": 0,
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "more",
+            "strength": "strong"
+          }
+        ],
+        "say": "低音再加强",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 75
+    },
+    {
+      "model": "base",
+      "id": 6,
+      "text": "把低音收一收",
+      "startGain": 0,
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "less",
+            "strength": "medium"
+          }
+        ],
+        "say": "低音收一收",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 76
+    },
+    {
+      "model": "relative-v1",
+      "id": 0,
+      "text": "请你把低音调低一点。",
+      "startGain": 0,
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "less",
+            "strength": "slight"
+          }
+        ],
+        "say": "把低频收下来",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 44
+    },
+    {
+      "model": "relative-v1",
+      "id": 1,
+      "text": "请你把低音调高一点。",
+      "startGain": 0,
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "more",
+            "strength": "medium"
+          }
+        ],
+        "say": "把低频量感提起来",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 45
+    },
+    {
+      "model": "pilot",
+      "id": 0,
+      "text": "请你把低音调低一点。",
+      "startGain": 0,
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "less",
+            "strength": "slight"
+          }
+        ],
+        "say": "低频收了一丝，声音轻了",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 48
+    },
+    {
+      "model": "pilot",
+      "id": 1,
+      "text": "请你把低音调高一点。",
+      "startGain": 0,
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "more",
+            "strength": "medium"
+          }
+        ],
+        "say": "低音提了一档，声音更沉",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 47
+    },
+    {
+      "model": "tone-repair",
+      "id": 0,
+      "text": "请你把低音调低一点。",
+      "startGain": 0,
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "less",
+            "strength": "slight"
+          }
+        ],
+        "say": "稍收低频量感",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 45
+    },
+    {
+      "model": "tone-repair",
+      "id": 1,
+      "text": "请你把低音调高一点。",
+      "startGain": 0,
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "more",
+            "strength": "slight"
+          }
+        ],
+        "say": "稍抬低频量感",
+        "confidence": 1
+      },
+      "finish": "stop",
+      "tokens": 45
+    }
+  ]
+}

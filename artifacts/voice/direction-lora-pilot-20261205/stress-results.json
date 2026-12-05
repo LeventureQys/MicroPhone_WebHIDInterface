@@ -1,0 +1,604 @@
+{
+  "note": "Additional challenge selected after inspecting candidate primary results; not part of the predefined test.",
+  "inputSHA256": "162c4f81f9c5044020be8908d31953d317f571b38765a697d6a656ef6e89334b",
+  "models": {
+    "M4": [
+      {
+        "id": "stress-0",
+        "family": "强档",
+        "text": "我想大幅加重低音，力度用强档",
+        "prediction": {
+          "v": 1,
+          "status": "ok",
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "strong"
+            }
+          ],
+          "say": "低音加了三档",
+          "confidence": 1
+        },
+        "expected": {
+          "eq.band3.gain": 6
+        },
+        "actual": {
+          "eq.band3.gain": 6
+        },
+        "strictOK": true
+      },
+      {
+        "id": "stress-1",
+        "family": "强档",
+        "text": "低频给我大幅减下去，用强档",
+        "prediction": {
+          "v": 1,
+          "status": "ok",
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "less",
+              "strength": "strong"
+            }
+          ],
+          "say": "把低频削下去",
+          "confidence": 1
+        },
+        "expected": {
+          "eq.band3.gain": -6
+        },
+        "actual": {
+          "eq.band3.gain": -6
+        },
+        "strictOK": true
+      },
+      {
+        "id": "stress-2",
+        "family": "强档",
+        "text": "总音量要大幅升上去，选最强档",
+        "prediction": {
+          "v": 1,
+          "status": "unsupported",
+          "ops": [],
+          "say": "不支持实时改变总音量",
+          "confidence": 1
+        },
+        "expected": {
+          "comp.MakeUpGain": 6
+        },
+        "actual": {},
+        "strictOK": false
+      },
+      {
+        "id": "stress-3",
+        "family": "强档",
+        "text": "把整体音量大幅收小，力度选强档",
+        "prediction": {
+          "v": 1,
+          "status": "ok",
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "less",
+              "strength": "strong"
+            }
+          ],
+          "say": "按你说的调",
+          "confidence": 1
+        },
+        "expected": {
+          "comp.MakeUpGain": -6
+        },
+        "actual": {
+          "comp.MakeUpGain": -6
+        },
+        "strictOK": true
+      },
+      {
+        "id": "stress-4",
+        "family": "强档",
+        "text": "压缩请大幅加强，强度用最强档",
+        "prediction": {
+          "v": 1,
+          "status": "ok",
+          "ops": [
+            {
+              "kind": "toggle",
+              "target": "compression",
+              "on": true
+            },
+            {
+              "kind": "tune",
+              "target": "compression",
+              "direction": "more",
+              "strength": "strong"
+            }
+          ],
+          "say": "两件事都按你说的改好了",
+          "confidence": 1
+        },
+        "expected": {
+          "comp.Rate": 3,
+          "comp.Threshold": -10
+        },
+        "actual": {
+          "comp.Rate": 3,
+          "comp.Threshold": -10
+        },
+        "strictOK": true
+      },
+      {
+        "id": "stress-5",
+        "family": "强档",
+        "text": "这次把压缩大幅减弱，按最强力度调整",
+        "prediction": {
+          "v": 1,
+          "status": "ok",
+          "ops": [
+            {
+              "kind": "toggle",
+              "target": "compression",
+              "on": false
+            }
+          ],
+          "say": "已按你说的取消压缩",
+          "confidence": 1
+        },
+        "expected": {
+          "comp.Rate": -3,
+          "comp.Threshold": 10
+        },
+        "actual": {
+          "comp.Enable": -1
+        },
+        "strictOK": false
+      },
+      {
+        "id": "stress-6",
+        "family": "双目标",
+        "text": "低音小幅收掉一点，同时让压缩稍微加强",
+        "prediction": {
+          "v": 1,
+          "status": "ok",
+          "ops": [
+            {
+              "kind": "recipe",
+              "recipe": "lowBoom"
+            },
+            {
+              "kind": "tune",
+              "target": "compression",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ],
+          "say": "低音不动，这两项都按你说的改",
+          "confidence": 1
+        },
+        "expected": {
+          "comp.Rate": 1,
+          "comp.Threshold": -3,
+          "eq.band3.gain": -2
+        },
+        "actual": {
+          "comp.Rate": 1,
+          "comp.Threshold": -3,
+          "drc3.Enable": 1,
+          "drc3.low.ratio": 0.3
+        },
+        "strictOK": false
+      },
+      {
+        "id": "stress-7",
+        "family": "双目标",
+        "text": "低音给我添一点点，同时压缩力度放松一点点",
+        "prediction": {
+          "v": 1,
+          "status": "ok",
+          "ops": [
+            {
+              "kind": "recipe",
+              "recipe": "lowBoom"
+            },
+            {
+              "kind": "tune",
+              "target": "compression",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ],
+          "say": "低区加了动态，保持不动",
+          "confidence": 1
+        },
+        "expected": {
+          "comp.Rate": -1,
+          "comp.Threshold": 3,
+          "eq.band3.gain": 2
+        },
+        "actual": {
+          "comp.Rate": 1,
+          "comp.Threshold": -3,
+          "drc3.Enable": 1,
+          "drc3.low.ratio": 0.3
+        },
+        "strictOK": false
+      },
+      {
+        "id": "stress-8",
+        "family": "双目标",
+        "text": "总音量想轻一点，同时低频量感希望略微加回来",
+        "prediction": {
+          "v": 1,
+          "status": "ok",
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "less",
+              "strength": "slight"
+            },
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ],
+          "say": "轻降音量，低频加一点",
+          "confidence": 1
+        },
+        "expected": {
+          "comp.MakeUpGain": -1.5,
+          "eq.band3.gain": 2
+        },
+        "actual": {
+          "comp.MakeUpGain": -1.5,
+          "eq.band3.gain": 2
+        },
+        "strictOK": true
+      },
+      {
+        "id": "stress-9",
+        "family": "双目标",
+        "text": "把整体响度微微加一点，同时低音请轻轻减一点",
+        "prediction": {
+          "v": 1,
+          "status": "ok",
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "slight"
+            },
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "less",
+              "strength": "slight"
+            }
+          ],
+          "say": "音量没动，低频也收了些",
+          "confidence": 1
+        },
+        "expected": {
+          "comp.MakeUpGain": 1.5,
+          "eq.band3.gain": -2
+        },
+        "actual": {
+          "comp.MakeUpGain": 1.5,
+          "eq.band3.gain": -2
+        },
+        "strictOK": true
+      }
+    ],
+    "pilot": [
+      {
+        "id": "stress-0",
+        "family": "强档",
+        "text": "我想大幅加重低音，力度用强档",
+        "prediction": {
+          "v": 1,
+          "status": "ok",
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "strong"
+            }
+          ],
+          "say": "低音加多少由你说",
+          "confidence": 1
+        },
+        "expected": {
+          "eq.band3.gain": 6
+        },
+        "actual": {
+          "eq.band3.gain": 6
+        },
+        "strictOK": true
+      },
+      {
+        "id": "stress-1",
+        "family": "强档",
+        "text": "低频给我大幅减下去，用强档",
+        "prediction": {
+          "v": 1,
+          "status": "ok",
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "less",
+              "strength": "strong"
+            }
+          ],
+          "say": "把低音削下去",
+          "confidence": 1
+        },
+        "expected": {
+          "eq.band3.gain": -6
+        },
+        "actual": {
+          "eq.band3.gain": -6
+        },
+        "strictOK": true
+      },
+      {
+        "id": "stress-2",
+        "family": "强档",
+        "text": "总音量要大幅升上去，选最强档",
+        "prediction": {
+          "v": 1,
+          "status": "ok",
+          "ops": [
+            {
+              "kind": "toggle",
+              "target": "compression",
+              "on": true
+            },
+            {
+              "kind": "set",
+              "param": "comp.MakeUpGain",
+              "value": 12
+            }
+          ],
+          "say": "保持当前设置",
+          "confidence": 1
+        },
+        "expected": {
+          "comp.MakeUpGain": 6
+        },
+        "actual": {},
+        "strictOK": false
+      },
+      {
+        "id": "stress-3",
+        "family": "强档",
+        "text": "把整体音量大幅收小，力度选强档",
+        "prediction": {
+          "v": 1,
+          "status": "ok",
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "less",
+              "strength": "strong"
+            }
+          ],
+          "say": "稍微减少音量",
+          "confidence": 1
+        },
+        "expected": {
+          "comp.MakeUpGain": -6
+        },
+        "actual": {
+          "comp.MakeUpGain": -6
+        },
+        "strictOK": true
+      },
+      {
+        "id": "stress-4",
+        "family": "强档",
+        "text": "压缩请大幅加强，强度用最强档",
+        "prediction": {
+          "v": 1,
+          "status": "ok",
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "compression",
+              "direction": "more",
+              "strength": "strong"
+            }
+          ],
+          "say": "稍微增加压缩",
+          "confidence": 1
+        },
+        "expected": {
+          "comp.Rate": 3,
+          "comp.Threshold": -10
+        },
+        "actual": {
+          "comp.Rate": 3,
+          "comp.Threshold": -10
+        },
+        "strictOK": true
+      },
+      {
+        "id": "stress-5",
+        "family": "强档",
+        "text": "这次把压缩大幅减弱，按最强力度调整",
+        "prediction": {
+          "v": 1,
+          "status": "ok",
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "compression",
+              "direction": "less",
+              "strength": "strong"
+            }
+          ],
+          "say": "稍微减少压缩",
+          "confidence": 1
+        },
+        "expected": {
+          "comp.Rate": -3,
+          "comp.Threshold": 10
+        },
+        "actual": {
+          "comp.Rate": -3,
+          "comp.Threshold": 10
+        },
+        "strictOK": true
+      },
+      {
+        "id": "stress-6",
+        "family": "双目标",
+        "text": "低音小幅收掉一点，同时让压缩稍微加强",
+        "prediction": {
+          "v": 1,
+          "status": "ok",
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "compression",
+              "direction": "more",
+              "strength": "slight"
+            },
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "less",
+              "strength": "slight"
+            }
+          ],
+          "say": "稍微增加压缩，同时减少低音",
+          "confidence": 1
+        },
+        "expected": {
+          "comp.Rate": 1,
+          "comp.Threshold": -3,
+          "eq.band3.gain": -2
+        },
+        "actual": {
+          "comp.Rate": 1,
+          "comp.Threshold": -3,
+          "eq.band3.gain": -2
+        },
+        "strictOK": true
+      },
+      {
+        "id": "stress-7",
+        "family": "双目标",
+        "text": "低音给我添一点点，同时压缩力度放松一点点",
+        "prediction": {
+          "v": 1,
+          "status": "ok",
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "slight"
+            },
+            {
+              "kind": "tune",
+              "target": "compression",
+              "direction": "less",
+              "strength": "slight"
+            }
+          ],
+          "say": "低音加一点，压缩减少",
+          "confidence": 1
+        },
+        "expected": {
+          "comp.Rate": -1,
+          "comp.Threshold": 3,
+          "eq.band3.gain": 2
+        },
+        "actual": {
+          "comp.Rate": -1,
+          "comp.Threshold": 3,
+          "eq.band3.gain": 2
+        },
+        "strictOK": true
+      },
+      {
+        "id": "stress-8",
+        "family": "双目标",
+        "text": "总音量想轻一点，同时低频量感希望略微加回来",
+        "prediction": {
+          "v": 1,
+          "status": "ok",
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "less",
+              "strength": "slight"
+            },
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ],
+          "say": "减少音量，低音加一点",
+          "confidence": 1
+        },
+        "expected": {
+          "comp.MakeUpGain": -1.5,
+          "eq.band3.gain": 2
+        },
+        "actual": {
+          "comp.MakeUpGain": -1.5,
+          "eq.band3.gain": 2
+        },
+        "strictOK": true
+      },
+      {
+        "id": "stress-9",
+        "family": "双目标",
+        "text": "把整体响度微微加一点，同时低音请轻轻减一点",
+        "prediction": {
+          "v": 1,
+          "status": "ok",
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "slight"
+            },
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "less",
+              "strength": "slight"
+            }
+          ],
+          "say": "稍微增加音量，低音少一点",
+          "confidence": 1
+        },
+        "expected": {
+          "comp.MakeUpGain": 1.5,
+          "eq.band3.gain": -2
+        },
+        "actual": {
+          "comp.MakeUpGain": 1.5,
+          "eq.band3.gain": -2
+        },
+        "strictOK": true
+      }
+    ]
+  }
+}

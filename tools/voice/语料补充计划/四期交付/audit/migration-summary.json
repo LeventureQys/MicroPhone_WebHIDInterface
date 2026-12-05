@@ -1,0 +1,48 @@
+{
+ "generatedAt": "2026-12-04T12:46:37.058Z",
+ "scanned": 120000,
+ "actionCount": {
+  "candidate": 83771,
+  "reuse": 24000,
+  "quarantine": 12229
+ },
+ "selection": {
+  "A": {
+   "need": 6000,
+   "available": 9674,
+   "chosen": 6000
+  },
+  "B": {
+   "need": 4000,
+   "available": 11970,
+   "chosen": 4000
+  },
+  "C": {
+   "need": 3000,
+   "available": 4560,
+   "chosen": 3000
+  },
+  "D": {
+   "need": 6000,
+   "available": 18184,
+   "chosen": 6000
+  },
+  "E": {
+   "need": 2000,
+   "available": 36504,
+   "chosen": 2000
+  },
+  "F": {
+   "need": 3000,
+   "available": 26879,
+   "chosen": 3000
+  }
+ },
+ "reuseTotal": 24000,
+ "known": {
+  "m3": 232,
+  "m3Quarantined": 232,
+  "m4": 13,
+  "m4Quarantined": 1
+ }
+}

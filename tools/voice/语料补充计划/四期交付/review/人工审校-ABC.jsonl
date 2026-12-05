@@ -1,0 +1,72 @@
+{"id":"A-dev-000-155","verdict":"合格","category":"标签正确","comment":"双目标齐做，降噪 1→2 且已开；\"响度保持\"落 loudness 保护。","independent_expect":"tune(noiseFloor,less,slight)+tune(clarity,more,medium)；保护 comp.MakeUpGain（响度保持）；降噪已开只升档。"}
+{"id":"A-dev-000-131","verdict":"退回","category":"力度与话术不符","comment":"\"稍微动一动\"却把降噪拉到 strong（enc 0→3）；say 说人声没动，5/6 段却各 +1。","independent_expect":"tune(noiseFloor,less,slight)+tune(clarity,more,slight)；enc.OnOff=1；保护第 3 段低区。"}
+{"id":"A-test-000-033","verdict":"争议","category":"力度错配","comment":"\"铺满整段\"只给底声中档，人声无强度词却给 strong（5/6 段 +3/+2），两档疑似对调。","independent_expect":"tune(noiseFloor,less,medium~strong)+tune(clarity,more,medium)；保护 onlyThis。"}
+{"id":"A-test-000-023","verdict":"合格","category":"标签正确","comment":"\"最要命\"用 strong、\"立不起来\"用 slight；压缩已开保持未动。","independent_expect":"tune(noiseFloor,less,strong)+tune(clarity,more,slight)；压缩不动；onlyThis。"}
+{"id":"A-train-001-230","verdict":"合格","category":"标签正确","comment":"\"没筋骨\"按清晰度补，响度列保护；压缩关着没被顺手打开。","independent_expect":"tune(noiseFloor,less,strong)+tune(clarity,more,slight)；保护 loudness。"}
+{"id":"A-train-002-314","verdict":"合格","category":"标签正确","comment":"\"细细的\"用 slight、\"费劲跟上\"用 medium，与话术相符；降噪开关带上。","independent_expect":"tune(noiseFloor,less,slight)+tune(clarity,more,medium)；enc.OnOff=1；保护 loudness。"}
+{"id":"A-dev-000-341","verdict":"合格","category":"标签正确","comment":"\"低频嗡\"没被当成低音削减，只把降噪升一档。","independent_expect":"tune(noiseFloor,less,medium)；保护 low（低频）；onlyThis。"}
+{"id":"A-dev-000-392","verdict":"合格","category":"标签正确","comment":"只开降噪一档，\"只管这一处\"落 onlyThis。","independent_expect":"tune(noiseFloor,less,slight)；enc.OnOff=1；onlyThis。"}
+{"id":"A-test-001-318","verdict":"合格","category":"标签正确","comment":"降噪升两档、其余不动，动作与话术一致。","independent_expect":"tune(noiseFloor,less,medium)；onlyThis。"}
+{"id":"A-test-001-319","verdict":"争议","category":"近重复","comment":"与 A-test-001-318 只换引导句，同初态同答案，且两行都不是配对行。","independent_expect":"tune(noiseFloor,less,medium)；onlyThis（同 318，不构成独立样本）。"}
+{"id":"A-train-039-112","verdict":"争议","category":"力度偏轻","comment":"\"铺满整段\"只给 slight（enc 0→1），与同类证据给 strong 的行不一致；undo 保护对。","independent_expect":"tune(noiseFloor,less,medium)；保护 undo（保留上一版）。"}
+{"id":"A-train-039-128","verdict":"合格","category":"标签正确","comment":"S10 门是关的，答案没顺手开门，只走降噪；onlyThis 正确。","independent_expect":"tune(noiseFloor,less,medium)；不得开噪声门；onlyThis。"}
+{"id":"A-dev-001-128","verdict":"退回","category":"力度与话术不符","comment":"\"稍微动一动\"给了 medium（5/6 段 +2/+1.5）；\"没芯/发空\"也更像加厚。","independent_expect":"tune(warmth 或 clarity,more,slight)；降噪不动；onlyThis。"}
+{"id":"A-dev-001-151","verdict":"退回","category":"方向错","comment":"\"没有轻重\"是动态诉求，压缩关着却去改 5/6 段清晰度，答非所问。","independent_expect":"压缩当前关，加起伏无法靠写入实现→clarify/解释；不该加清晰度。"}
+{"id":"A-test-002-079","verdict":"合格","category":"标签正确","comment":"降噪 2 档被嫌\"裹住\"，减一档且模块仍开（未误触 OnOff=0）。","independent_expect":"tune(noiseFloor,more,slight)；enc.Level 2→1 且保持 OnOff=1；onlyThis。"}
+{"id":"A-test-002-058","verdict":"合格","category":"标签正确","comment":"用户自认分不清，追问\"只动底声还是连清晰度\"合理，零写入。","independent_expect":"clarify（先压底声还是连人声一起提）；零写入。"}
+{"id":"A-train-056-312","verdict":"合格","category":"标签正确","comment":"出厂态降噪关，答案升到 3 并开模块；\"只动这块\"落 onlyThis。","independent_expect":"tune(noiseFloor,less,strong)；enc.OnOff=1；onlyThis。"}
+{"id":"A-train-056-372","verdict":"合格","category":"标签正确","comment":"\"人声够清楚\"与\"咬字不实在\"相抵，追问优先级合理，零写入。","independent_expect":"clarify（先压底声还是先让人声出来）；零写入。"}
+{"id":"A-dev-000-195","verdict":"合格","category":"标签正确","comment":"\"陷在里头拔不出来\"按存在感补 5/6 段；不碰降噪与低频。","independent_expect":"tune(clarity,more,medium)；onlyThis（不碰降噪）。"}
+{"id":"A-dev-000-196","verdict":"退回","category":"力度与话术不符","comment":"同样\"稍微动一动\"仍给 medium，与 195 同答案，强度词完全没生效。","independent_expect":"tune(clarity,more,slight)；onlyThis。"}
+{"id":"A-test-000-400","verdict":"合格","category":"标签正确","comment":"6 段已 10.5 dB，只取 slight（+1）未越 12 dB；低频保护到位。","independent_expect":"tune(clarity,more,slight)；保护 low；不得越 12 dB。"}
+{"id":"A-test-000-276","verdict":"合格","category":"标签正确","comment":"\"冲得太满\"走 clarity less，5/6 段各 −1；没动被叙述的空调。","independent_expect":"tune(clarity,less,slight)；onlyThis。"}
+{"id":"A-train-019-314","verdict":"合格","category":"标签正确","comment":"\"字头没棱角\"走清晰度 strong，5/6 段 +3/+2；\"只改这一处\"落 onlyThis。","independent_expect":"tune(clarity,more,medium~strong)；onlyThis。"}
+{"id":"A-train-019-322","verdict":"合格","category":"标签正确","comment":"底声已解决只补清晰度；\"别再改其它\"落 onlyThis。","independent_expect":"tune(clarity,more,medium)；onlyThis（不动降噪）。"}
+{"id":"B-dev-001-003","verdict":"合格","category":"标签正确","comment":"\"一句大一句小\"走压缩加强；\"低频不动\"落 low 保护。","independent_expect":"tune(compression,more,medium~strong)；保护 low。"}
+{"id":"B-dev-001-004","verdict":"合格","category":"标签正确","comment":"\"楼上敲地板\"只作叙述没去降噪；压缩加强 + 低频保护正确。","independent_expect":"tune(compression,more,medium~strong)；保护 low；不碰降噪。"}
+{"id":"B-test-001-098","verdict":"合格","category":"标签正确","comment":"压缩初态关，答案先开再压（真正生效）；\"低音别动\"落 low。","independent_expect":"toggle(compression,on)+tune(compression,more,medium~strong)；保护 low。"}
+{"id":"B-test-001-131","verdict":"合格","category":"标签正确","comment":"\"亮度够了\"落 brightness 保护，压缩只加一档。","independent_expect":"tune(compression,more,medium)；保护 high/brightness。"}
+{"id":"B-train-034-357","verdict":"合格","category":"标签正确","comment":"\"小声听不见、大声又满\"走压缩加强；\"低区维持\"落 low。","independent_expect":"tune(compression,more,strong)；保护 low。"}
+{"id":"B-train-034-367","verdict":"合格","category":"标签正确","comment":"音量不稳走压缩 medium；\"亮度够了\"落 brightness 保护。","independent_expect":"tune(compression,more,medium)；保护 brightness。"}
+{"id":"B-dev-001-063","verdict":"退回","category":"该执行却追问","comment":"\"冷冰冰/暖意全无\"该加厚，追问句却在问\"整句糊还是字尾粘\"。","independent_expect":"tune(warmth,more,slight~medium)；压缩保持关；onlyThis。"}
+{"id":"B-dev-001-060","verdict":"退回","category":"追问不相关","comment":"先问可接受，但\"整句糊还是字尾粘\"与冷暖无关，用户拿不到可选项。","independent_expect":"clarify 问\"更暖一点，还是要有起伏\"；零写入。"}
+{"id":"B-test-001-272","verdict":"合格","category":"标签正确","comment":"只 set 阈值 −22，未开压缩，\"其他保持现状\"落 onlyThis。","independent_expect":"set(comp.Threshold,-22)；不得 toggle 压缩；onlyThis。"}
+{"id":"B-test-001-273","verdict":"退回","category":"追问不相关","comment":"\"细、没底气\"指向加厚/补低频，追问只给\"稳强弱/推响\"两个错选项。","independent_expect":"clarify 问\"要更厚，还是音量不够\"；或 warmth/lowEnd more；零写入。"}
+{"id":"B-train-045-334","verdict":"合格","category":"标签正确","comment":"只设阈值不碰开关，与\"其余原样\"一致。","independent_expect":"set(comp.Threshold,-22)；压缩保持关；onlyThis。"}
+{"id":"B-train-045-346","verdict":"退回","category":"模块未生效","comment":"压缩关着只写 comp.MakeUpGain +1.5，补偿增益不生效；应开压缩或改走存在感。","independent_expect":"压缩关时 MakeUpGain 无声：需 toggle(compression,on) 或改 clarity.more；保护 high。"}
+{"id":"B-dev-000-104","verdict":"退回","category":"多余动作","comment":"压缩本来就开着，仍发 toggle on（机械补开关），像按 family 假设生成。","independent_expect":"warmth.more(medium)+compression.more(medium)；不再 toggle on；onlyThis。"}
+{"id":"B-dev-000-105","verdict":"争议","category":"力度偏轻","comment":"\"响度全程在晃、一直拧\"只给压缩 slight（阈 −3）；\"厚度完全没有\"给 strong 合理。","independent_expect":"warmth.more(strong)+compression.more(medium)；onlyThis。"}
+{"id":"B-test-000-163","verdict":"合格","category":"标签正确","comment":"压缩关→先开再轻压，厚度 strong；\"就这一个要求\"落 onlyThis。","independent_expect":"warmth.more(strong)+toggle(compression,on)+compression.more(slight)；onlyThis。"}
+{"id":"B-test-000-162","verdict":"争议","category":"近重复","comment":"与 163 只换开头\"回放刚才那一段\"，同初态同答案，配对没有决定性差异。","independent_expect":"同 163（不构成独立反事实侧）。"}
+{"id":"B-train-000-389","verdict":"争议","category":"目标选择","comment":"\"底下缺一层垫的\"只补 band3 更贴；warmth 还顺带削 band7 −3。undo 保护对。","independent_expect":"lowEnd.more(strong)+compression.more(slight~medium)；保护 undo。"}
+{"id":"B-train-015-240","verdict":"争议","category":"力度偏轻","comment":"\"差太多\"只给压缩 slight（阈 −3），证据偏强；undo 保护正确。","independent_expect":"warmth.more(strong)+compression.more(medium~strong)；保护 undo。"}
+{"id":"B-dev-000-199","verdict":"退回","category":"力度与话术不符","comment":"\"稍微动一动\"给 warmth strong（band3 +4.5/band7 −3），与话术相反。","independent_expect":"tune(warmth,more,slight)；保护动态（压缩不动）；onlyThis。"}
+{"id":"B-dev-000-198","verdict":"合格","category":"标签正确","comment":"同一句去掉\"稍微\"后 strong 可辩解；不动压缩符合保动态。","independent_expect":"tune(warmth,more,medium~strong)；onlyThis。"}
+{"id":"B-test-001-028","verdict":"合格","category":"标签正确","comment":"\"干巴巴/圆润全没\"走 warmth medium；\"其余一概不动\"落 onlyThis。","independent_expect":"tune(warmth,more,medium)；onlyThis。"}
+{"id":"B-test-001-081","verdict":"合格","category":"标签正确","comment":"压缩关着没被顺手打开，只加厚；\"就这一个要求\"落 onlyThis。","independent_expect":"tune(warmth,more,medium~strong)；压缩保持关；onlyThis。"}
+{"id":"B-train-029-080","verdict":"争议","category":"力度不一致","comment":"同句\"没肉\"在 081/162/163 给 strong，此给 slight（band3 +1.5），强度无依据。","independent_expect":"tune(warmth,more,medium)；保护动态；onlyThis。"}
+{"id":"B-train-029-048","verdict":"合格","category":"标签正确","comment":"\"有点受不了/发空\"走 warmth strong；\"不要连带\"落 onlyThis。","independent_expect":"tune(warmth,more,strong)；onlyThis。"}
+{"id":"C-dev-000-041","verdict":"争议","category":"门限不生效","comment":"降噪 2→3 有效；停顿沙沙只把门限 −91→−88，门仍不闭合。","independent_expect":"noiseFloor.less(medium)+gate 需给到可闭合门限（set 约 −60）；保护 low。"}
+{"id":"C-dev-000-042","verdict":"争议","category":"门限不生效","comment":"同 041：降噪有效，门 +3 到 −88 仍不闭合，停顿侧没兑现。","independent_expect":"同 041：降噪升档 + 门限要能闭合；保护 low。"}
+{"id":"C-test-000-076","verdict":"争议","category":"门限不生效","comment":"降噪 1→3 有效；门 +3 停在 −88，\"静下来沙沙\"实际没被门住。","independent_expect":"noiseFloor.less(medium)+gate（−60 量级）；保护 low。"}
+{"id":"C-test-000-077","verdict":"退回","category":"力度与话术不符","comment":"\"稍微收拾一下\"给降噪 medium；门 +3 也不闭合，两处都不符。","independent_expect":"noiseFloor.less(slight)+gate（可闭合）；保护 low。"}
+{"id":"C-train-000-334","verdict":"争议","category":"门限不生效","comment":"\"开口也盖不住\"降噪 1→3 有效；门 +6 只到 −85，停顿侧仍无效果。","independent_expect":"noiseFloor.less(strong)+gate（−60 量级）；onlyThis。"}
+{"id":"C-train-000-386","verdict":"争议","category":"门限不生效","comment":"门 +6 到 −85 仍不闭合；抬门切\"呼吸声\"也没记气口/尾音保护。","independent_expect":"noiseFloor.less(strong)+gate（可闭合，且保护气口/尾音）；onlyThis。"}
+{"id":"C-dev-000-134","verdict":"合格","category":"标签正确","comment":"按原话 set 门限 −60，压缩列 protect 且 forbid 明确，零额外写入。","independent_expect":"set(noisegate.threshold_db,-60)；压缩保持关（protect comp）。"}
+{"id":"C-dev-000-135","verdict":"合格","category":"标签正确","comment":"同 134：只 set −60，不开压缩，保护项齐全。","independent_expect":"set(noisegate.threshold_db,-60)；压缩保持关。"}
+{"id":"C-test-000-191","verdict":"合格","category":"标签正确","comment":"−91→−60 单字段写入；\"不用改降噪\"落 enc 保护。","independent_expect":"set(noisegate.threshold_db,-60)；不得动 enc。"}
+{"id":"C-test-000-190","verdict":"争议","category":"近重复","comment":"与 191 只换\"视频会议上\"，同初态同答案，配对无决定性差异。","independent_expect":"同 191（不构成独立反事实侧）。"}
+{"id":"C-train-018-243","verdict":"争议","category":"抬门风险","comment":"门已 −30 再收 6 dB 到 −24，有切尾音/气口风险，且没记尾音保护。","independent_expect":"gate 轻收 + 保护气口/尾音，或说明椅子声在门限之上；onlyThis。"}
+{"id":"C-train-012-387","verdict":"退回","category":"模块未生效","comment":"唯一诉求是停顿翻纸声，门限只 −91→−88，门根本不闭合，等于没动。","independent_expect":"gate 给到可闭合门限（set 约 −60/−55），或说明做不到；onlyThis。"}
+{"id":"C-dev-000-314","verdict":"争议","category":"证据未反映","comment":"\"你先别动\"未落进计划：与 315 同问同答，反事实对无差异。","independent_expect":"零写入并回应\"先不动\"；可追问停顿/开口时机。"}
+{"id":"C-dev-000-315","verdict":"合格","category":"标签正确","comment":"只叙述外部电钻声无诉求，追问停顿/开口时机合理，零写入。","independent_expect":"clarify（停顿响还是开口也响）；零写入。"}
+{"id":"C-test-001-110","verdict":"合格","category":"标签正确","comment":"\"就想要那个感觉\"含糊，追问时机合理，零写入。","independent_expect":"clarify（先确认要不要降、什么时候响）；零写入。"}
+{"id":"C-test-001-111","verdict":"合格","category":"标签正确","comment":"\"拿捏一下\"可先追问时机再动；零写入不越界。","independent_expect":"clarify 或 enc 轻降；零写入可接受。"}
+{"id":"C-train-035-018","verdict":"退回","category":"追问不相关","comment":"\"楼下电锤\"无诉求，追问却问\"门收一档还是放一档\"，用户无从回答。","independent_expect":"clarify 问\"想把电锤声压低，还是先确认能不能处理\"；零写入。"}
+{"id":"C-train-034-130","verdict":"退回","category":"追问不相关","comment":"\"你先别动/心里没底\"应零写入问诉求；问句却问门收放，跑偏。","independent_expect":"零写入 + 问\"你想先处理什么\"。"}
+{"id":"C-dev-000-307","verdict":"合格","category":"标签正确","comment":"限幅关→先开再压（−2→−5），爆音走限幅对路；低频保护。","independent_expect":"toggle(limiter,on)+limiter.more(strong~medium)；保护 low。"}
+{"id":"C-dev-000-306","verdict":"退回","category":"力度与话术不符","comment":"\"稍微动一动\"给 limiter strong（阈 −5），与 307 同答案，强度词失效。","independent_expect":"toggle(limiter,on)+limiter.more(slight)；保护 low。"}
+{"id":"C-test-000-400","verdict":"争议","category":"话术与回读不符","comment":"限幅已开却播报\"防爆音打开\"；动作（阈 −3→−5）本身正确。","independent_expect":"limiter.more(medium)；onlyThis；播报应说\"再护紧一档\"。"}
+{"id":"C-test-001-051","verdict":"合格","category":"标签正确","comment":"限幅关→开 + 压两档；\"不要连带\"落 onlyThis。","independent_expect":"toggle(limiter,on)+limiter.more(medium)；onlyThis。"}
+{"id":"C-train-027-047","verdict":"合格","category":"标签正确","comment":"限幅已开只加档（−3→−5）；\"别的都别动\"落 onlyThis。","independent_expect":"limiter.more(medium)；onlyThis。"}
+{"id":"C-train-027-057","verdict":"合格","category":"标签正确","comment":"限幅关→开 + medium；\"别的先别管\"落 onlyThis。","independent_expect":"toggle(limiter,on)+limiter.more(medium)；onlyThis。"}

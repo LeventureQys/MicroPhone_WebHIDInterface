@@ -1,0 +1,36 @@
+{
+ "terms": 26,
+ "cards_with_sources": 25,
+ "usable_for_training": 22,
+ "gap_entries": 4,
+ "sources": 89,
+ "first_party": 51,
+ "with_usage": 76,
+ "recent_multi_source": [
+  "播报腔",
+  "磁性",
+  "低沉",
+  "萝莉",
+  "气声",
+  "清亮",
+  "少御",
+  "有声书",
+  "御姐"
+ ],
+ "excluded": [
+  "直播腔"
+ ],
+ "pending": [],
+ "asr": [
+  "低层→低沉(likely_asr_error)",
+  "亲书→青叔(likely_asr_error)"
+ ],
+ "problems": [
+  "直播腔: 零独立来源，不进训练集（保留在索引里说明原因）",
+  "可直接用于 C 包训练的合格词卡 22 张（<24）：其余是带证据的缺口条目，见 voice-styles.jsonl 的 unusable_reason"
+ ],
+ "files": {
+  "sources": "tools/voice/语料补充计划/二期交付/research/sources.jsonl",
+  "cards": "tools/voice/语料补充计划/二期交付/research/voice-styles.jsonl"
+ }
+}

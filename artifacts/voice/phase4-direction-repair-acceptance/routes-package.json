@@ -1,0 +1,394 @@
+{
+  "source": "D:\\WorkShop\\MicroPhone_WebHIDInterface\\release\\Xiaotang-MicStudio-v1.1.1-win-x64-20261204-223420-376993\\Xiaotang-MicStudio-v1.1.1-win-x64",
+  "hashes": {
+    "parser.py": "d636a727e752ea0f77ec11ff62a7cd026e198cad029b5415a1ff6d49df3693fa",
+    "lexicons/zh.json": "6e6c37105de9d9efbf04f385110d339298373c6b5f842fd87edbc7a407bc37eb",
+    "executor.mjs": "93fe9a543d73935958c506a3df158f927fae28f25a7b462a8eec4dd5d6af4f11"
+  },
+  "checks": [
+    {
+      "family": "低音",
+      "reverse": false,
+      "turns": [
+        {
+          "text": "请你把低音调低一点",
+          "route": "rule",
+          "modelMs": 0.0,
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ],
+          "diff": {
+            "eq.band3.gain": 2
+          },
+          "expected": {
+            "eq.band3.gain": -2
+          },
+          "passed": false
+        },
+        {
+          "text": "请你把低音调高一点",
+          "route": "rule",
+          "modelMs": 0.0,
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ],
+          "diff": {
+            "eq.band3.gain": 2
+          },
+          "expected": {
+            "eq.band3.gain": 2
+          },
+          "passed": true
+        }
+      ],
+      "returnedToStart": false
+    },
+    {
+      "family": "低音",
+      "reverse": true,
+      "turns": [
+        {
+          "text": "请你把低音调高一点",
+          "route": "rule",
+          "modelMs": 0.0,
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ],
+          "diff": {
+            "eq.band3.gain": 2
+          },
+          "expected": {
+            "eq.band3.gain": 2
+          },
+          "passed": true
+        },
+        {
+          "text": "请你把低音调低一点",
+          "route": "rule",
+          "modelMs": 0.0,
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ],
+          "diff": {
+            "eq.band3.gain": 2
+          },
+          "expected": {
+            "eq.band3.gain": -2
+          },
+          "passed": false
+        }
+      ],
+      "returnedToStart": false
+    },
+    {
+      "family": "音量",
+      "reverse": false,
+      "turns": [
+        {
+          "text": "音量调低一点",
+          "route": "rule",
+          "modelMs": 0.0,
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ],
+          "diff": {
+            "comp.MakeUpGain": 1.5
+          },
+          "expected": {
+            "comp.MakeUpGain": -1.5
+          },
+          "passed": false
+        },
+        {
+          "text": "音量调高一点",
+          "route": "rule",
+          "modelMs": 0.0,
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ],
+          "diff": {
+            "comp.MakeUpGain": 1.5
+          },
+          "expected": {
+            "comp.MakeUpGain": 1.5
+          },
+          "passed": true
+        }
+      ],
+      "returnedToStart": false
+    },
+    {
+      "family": "音量",
+      "reverse": true,
+      "turns": [
+        {
+          "text": "音量调高一点",
+          "route": "rule",
+          "modelMs": 0.0,
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ],
+          "diff": {
+            "comp.MakeUpGain": 1.5
+          },
+          "expected": {
+            "comp.MakeUpGain": 1.5
+          },
+          "passed": true
+        },
+        {
+          "text": "音量调低一点",
+          "route": "rule",
+          "modelMs": 0.0,
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ],
+          "diff": {
+            "comp.MakeUpGain": 1.5
+          },
+          "expected": {
+            "comp.MakeUpGain": -1.5
+          },
+          "passed": false
+        }
+      ],
+      "returnedToStart": false
+    },
+    {
+      "family": "压缩",
+      "reverse": false,
+      "turns": [
+        {
+          "text": "把压缩减弱一点",
+          "route": "rule",
+          "modelMs": 0.0,
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "compression",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ],
+          "diff": {
+            "comp.Threshold": -3,
+            "comp.Rate": 1
+          },
+          "expected": {
+            "comp.Threshold": 3,
+            "comp.Rate": -1
+          },
+          "passed": false
+        },
+        {
+          "text": "把压缩增强一点",
+          "route": "rule",
+          "modelMs": 0.0,
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "compression",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ],
+          "diff": {
+            "comp.Threshold": -3,
+            "comp.Rate": 1
+          },
+          "expected": {
+            "comp.Threshold": -3,
+            "comp.Rate": 1
+          },
+          "passed": true
+        }
+      ],
+      "returnedToStart": false
+    },
+    {
+      "family": "压缩",
+      "reverse": true,
+      "turns": [
+        {
+          "text": "把压缩增强一点",
+          "route": "rule",
+          "modelMs": 0.0,
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "compression",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ],
+          "diff": {
+            "comp.Threshold": -3,
+            "comp.Rate": 1
+          },
+          "expected": {
+            "comp.Threshold": -3,
+            "comp.Rate": 1
+          },
+          "passed": true
+        },
+        {
+          "text": "把压缩减弱一点",
+          "route": "rule",
+          "modelMs": 0.0,
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "compression",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ],
+          "diff": {
+            "comp.Threshold": -3,
+            "comp.Rate": 1
+          },
+          "expected": {
+            "comp.Threshold": 3,
+            "comp.Rate": -1
+          },
+          "passed": false
+        }
+      ],
+      "returnedToStart": false
+    },
+    {
+      "family": "保护",
+      "reverse": false,
+      "turns": [
+        {
+          "text": "别动低音，只把音量调低一点",
+          "route": "rule",
+          "modelMs": 0.0,
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ],
+          "diff": {
+            "comp.MakeUpGain": 1.5
+          },
+          "expected": {
+            "comp.MakeUpGain": -1.5
+          },
+          "passed": false
+        },
+        {
+          "text": "别动低音，只把音量调高一点",
+          "route": "rule",
+          "modelMs": 0.0,
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ],
+          "diff": {
+            "comp.MakeUpGain": 1.5
+          },
+          "expected": {
+            "comp.MakeUpGain": 1.5
+          },
+          "passed": true
+        }
+      ],
+      "returnedToStart": false
+    },
+    {
+      "family": "保护",
+      "reverse": true,
+      "turns": [
+        {
+          "text": "别动低音，只把音量调高一点",
+          "route": "rule",
+          "modelMs": 0.0,
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ],
+          "diff": {
+            "comp.MakeUpGain": 1.5
+          },
+          "expected": {
+            "comp.MakeUpGain": 1.5
+          },
+          "passed": true
+        },
+        {
+          "text": "别动低音，只把音量调低一点",
+          "route": "rule",
+          "modelMs": 0.0,
+          "ops": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "slight"
+            }
+          ],
+          "diff": {
+            "comp.MakeUpGain": 1.5
+          },
+          "expected": {
+            "comp.MakeUpGain": -1.5
+          },
+          "passed": false
+        }
+      ],
+      "returnedToStart": false
+    }
+  ]
+}

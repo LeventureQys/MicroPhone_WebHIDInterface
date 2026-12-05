@@ -1,0 +1,865 @@
+{
+ "v": 1,
+ "app": "D:\\Temp\\pc-m3\\app\\Xiaotang-MicStudio-v1.1.0-win-x64",
+ "cases": "D:\\WorkShop\\MicroPhone_WebHIDInterface\\tools\\voice\\语料补充计划\\三期交付\\config\\package-smoke-cases.jsonl",
+ "generated_at": "2026-12-02T22:05:01.492Z",
+ "summary": {
+  "total": 48,
+  "pass": 48,
+  "fail": 0
+ },
+ "readback": {
+  "checked_cases": 48,
+  "cases_with_mismatch": 0,
+  "written_fields_total": 87,
+  "note": "包内执行器对每个写入字段做设备回读并回传 mismatch；这里要求全部轮次 mismatch 为空、readback_ok=true，且写入值与期望状态的对应项逐字段相等。整份 72 项状态的比对在工作区侧做（data_gate.py 对 3,632 行重执行并逐字段核对、eval-plan.mjs 返回写前写后 72 项）：包内与工作区共用同一份契约文件，sha256 已对齐。"
+ },
+ "results": [
+  {
+   "id": "DEMO-1",
+   "kind": "demo",
+   "text": "房里很静，声音有点靠后，让字更清楚，别开降噪。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band5.gain": 1,
+    "eq.band6.gain": 1
+   },
+   "delta": {
+    "eq.band5.gain": 1,
+    "eq.band6.gain": 1
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "DEMO-2",
+   "kind": "demo",
+   "text": "人声稍靠前一点，风扇底声也轻一点。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "enc.Level": 1,
+    "enc.OnOff": 1,
+    "eq.band5.gain": 1,
+    "eq.band6.gain": 1
+   },
+   "delta": {
+    "enc.Level": 1,
+    "enc.OnOff": 1,
+    "eq.band5.gain": 1,
+    "eq.band6.gain": 1
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "DEMO-3",
+   "kind": "demo",
+   "text": "说话的时候风扇盖字，声音本身已经够亮了。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "enc.Level": 2,
+    "enc.OnOff": 1
+   },
+   "delta": {
+    "enc.Level": 2,
+    "enc.OnOff": 1
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "DEMO-4",
+   "kind": "demo",
+   "text": "我扫过，1.25 kHz 那一小条特别顶，轻轻削掉，旁边别跟着暗。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band5.freq": 1250,
+    "eq.band5.q": 3,
+    "eq.band5.gain": -2
+   },
+   "delta": {
+    "eq.band5.freq": 250,
+    "eq.band5.gain": -2,
+    "eq.band5.q": 2.3
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "DEMO-5",
+   "kind": "demo",
+   "text": "想要御姐那种声音。我指的是说话稳一点、别那么薄，高音保持。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band3.gain": -2.5
+   },
+   "delta": {
+    "eq.band3.gain": 1
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "A-train-00001-03",
+   "kind": "rule",
+   "text": "录旁白的时候，把人声明显提上来，空调底声不小，环境声略微小一点，别动门控。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "enc.Level": 1,
+    "enc.OnOff": 1
+   },
+   "delta": {
+    "enc.Level": 1,
+    "enc.OnOff": 1
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "B-train-00001-02",
+   "kind": "rule",
+   "text": "不说别的，我在高级参数里逐项调，第 5 段的频率改成 8000 赫兹。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band5.freq": 8000
+   },
+   "delta": {
+    "eq.band5.freq": 7000
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "C-train-00004-01",
+   "kind": "rule",
+   "text": "网课这边，低沉指的不是音量低，是音色。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "comp.MakeUpGain": 3
+   },
+   "delta": {
+    "comp.MakeUpGain": 3
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "D-train-00003-03",
+   "kind": "rule",
+   "text": "另外，想厚一点。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band3.gain": -2,
+    "eq.band7.gain": -1
+   },
+   "delta": {
+    "eq.band3.gain": 1.5,
+    "eq.band7.gain": -1
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "A-train-00001-04",
+   "kind": "rule",
+   "text": "录旁白的时候，人声往前一点，空调底声不小，降噪稍微往上走一点，别动门控。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "enc.Level": 1,
+    "enc.OnOff": 1
+   },
+   "delta": {
+    "enc.Level": 1,
+    "enc.OnOff": 1
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "B-train-00001-03",
+   "kind": "rule",
+   "text": "不说别的，我在高级参数里逐项调，第 5 段中心频率设为 8000 赫兹。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band5.freq": 8000
+   },
+   "delta": {
+    "eq.band5.freq": 7000
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "C-train-00006-01",
+   "kind": "rule",
+   "text": "换个房间录，，要青叔那种厚一点的感觉，别把嗓子压低。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band3.gain": -2,
+    "eq.band7.gain": -1
+   },
+   "delta": {
+    "eq.band3.gain": 1.5,
+    "eq.band7.gain": -1
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "D-train-00004-03",
+   "kind": "rule",
+   "text": "说实话，太闷了。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band4.gain": -4.5,
+    "eq.band7.gain": 3
+   },
+   "delta": {
+    "eq.band4.gain": -4.5,
+    "eq.band7.gain": 3
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "A-train-00003-03",
+   "kind": "rule",
+   "text": "录旁白的时候，想让人声轻轻顶出来，风扇一直在转，底噪彻底压一压，别动门控。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "enc.Level": 1,
+    "enc.OnOff": 1
+   },
+   "delta": {
+    "enc.Level": 1,
+    "enc.OnOff": 1
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "B-train-00004-03",
+   "kind": "rule",
+   "text": "我在高级参数里逐项调，把第 7 段频点调到 200 赫兹。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band7.freq": 200
+   },
+   "delta": {
+    "eq.band7.freq": -12300
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "C-train-00011-01",
+   "kind": "rule",
+   "text": "跟人连麦时，御姐音那种稳重感，别做得太厚。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band3.gain": 1,
+    "eq.band7.gain": -3
+   },
+   "delta": {
+    "eq.band3.gain": 4.5,
+    "eq.band7.gain": -3
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "D-train-00005-03",
+   "kind": "rule",
+   "text": "说实话，想透亮些。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band7.gain": 3,
+    "eq.band6.gain": 2
+   },
+   "delta": {
+    "eq.band6.gain": 2,
+    "eq.band7.gain": 3
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "A-train-00003-04",
+   "kind": "rule",
+   "text": "录旁白的时候，人声略微往前一点，风扇一直在转，底噪听着烦，彻底处理一下，别动门控。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "enc.Level": 1,
+    "enc.OnOff": 1
+   },
+   "delta": {
+    "enc.Level": 1,
+    "enc.OnOff": 1
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "B-train-00013-03",
+   "kind": "rule",
+   "text": "不说别的，把第 3 段频点调到 200 赫兹。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band3.freq": 200
+   },
+   "delta": {
+    "eq.band3.freq": 137
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "C-train-00022-01",
+   "kind": "rule",
+   "text": "换个房间录，，我说的是厚，不是低沉。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band3.gain": -0.5,
+    "eq.band7.gain": -2
+   },
+   "delta": {
+    "eq.band3.gain": 3,
+    "eq.band7.gain": -2
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "D-train-00007-03",
+   "kind": "rule",
+   "text": "刚才试了一下，想透亮些。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band7.gain": 3,
+    "eq.band6.gain": 2
+   },
+   "delta": {
+    "eq.band6.gain": 2,
+    "eq.band7.gain": 3
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "A-train-00004-03",
+   "kind": "rule",
+   "text": "录旁白的时候，空调一直吹着，把底噪大幅收一收；人声再再靠前，尾音要留着。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "enc.Level": 2,
+    "enc.OnOff": 1,
+    "eq.band5.gain": 2,
+    "eq.band6.gain": 1.5
+   },
+   "delta": {
+    "enc.Level": 2,
+    "enc.OnOff": 1,
+    "eq.band5.gain": 2,
+    "eq.band6.gain": 1.5
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "B-train-00014-03",
+   "kind": "rule",
+   "text": "我在高级参数里逐项调，第 1 段的频率改成 80 赫兹。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band1.freq": 80
+   },
+   "delta": {
+    "eq.band1.freq": 30
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "C-train-00046-01",
+   "kind": "rule",
+   "text": "录有声书的时候，太低沉了，提亮，但别削低频。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band7.gain": 5,
+    "eq.band6.gain": 3,
+    "eq.band3.gain": 2.5
+   },
+   "delta": {
+    "eq.band3.gain": 6,
+    "eq.band6.gain": 3,
+    "eq.band7.gain": 5
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "D-train-00011-03",
+   "kind": "rule",
+   "text": "再补一句，太闷了。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band4.gain": -4.5,
+    "eq.band7.gain": 3
+   },
+   "delta": {
+    "eq.band4.gain": -4.5,
+    "eq.band7.gain": 3
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "A-train-00004-04",
+   "kind": "rule",
+   "text": "录旁白的时候，空调一直吹着，降噪尽量往上走一点；人声再再靠前，尾音要留着。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band5.gain": 1,
+    "eq.band6.gain": 1
+   },
+   "delta": {
+    "eq.band5.gain": 1,
+    "eq.band6.gain": 1
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "B-train-00015-03",
+   "kind": "rule",
+   "text": "在编辑界面里，把第 3 段频点调到 12000 赫兹。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band3.freq": 12000
+   },
+   "delta": {
+    "eq.band3.freq": 11937
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "C-train-00048-01",
+   "kind": "rule",
+   "text": "剪片回听时，我说的御姐是成熟女声那种，不是低音炮。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band3.gain": 0.5
+   },
+   "delta": {
+    "eq.band3.gain": 4
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "D-train-00016-03",
+   "kind": "rule",
+   "text": "我这边的情况是，想透亮些。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band7.gain": 3,
+    "eq.band6.gain": 2
+   },
+   "delta": {
+    "eq.band6.gain": 2,
+    "eq.band7.gain": 3
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "A-train-00005-03",
+   "kind": "rule",
+   "text": "配音的时候，空调一直吹着，底噪压一压，字头实一点，低音别动。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "enc.Level": 1,
+    "enc.OnOff": 1
+   },
+   "delta": {
+    "enc.Level": 1,
+    "enc.OnOff": 1
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "B-train-00016-02",
+   "kind": "rule",
+   "text": "照这个起点来，第 3 段的频率改成 3200 赫兹。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band3.freq": 3200
+   },
+   "delta": {
+    "eq.band3.freq": 3137
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "C-train-00057-01",
+   "kind": "rule",
+   "text": "读脚本的时候，要青叔那种厚一点的感觉，别把嗓子压低。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band3.gain": -2,
+    "eq.band7.gain": -1
+   },
+   "delta": {
+    "eq.band3.gain": 1.5,
+    "eq.band7.gain": -1
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "D-train-00018-03",
+   "kind": "rule",
+   "text": "总结一下，字头不实。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band5.gain": 2,
+    "eq.band6.gain": 1.5
+   },
+   "delta": {
+    "eq.band5.gain": 2,
+    "eq.band6.gain": 1.5
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "A-train-00005-04",
+   "kind": "rule",
+   "text": "配音的时候，空调一直吹着，底噪压一压，人声再靠前，低音别动。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "enc.Level": 2,
+    "enc.OnOff": 1,
+    "eq.band5.gain": 2,
+    "eq.band6.gain": 1.5
+   },
+   "delta": {
+    "enc.Level": 2,
+    "enc.OnOff": 1,
+    "eq.band5.gain": 2,
+    "eq.band6.gain": 1.5
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "B-train-00016-03",
+   "kind": "rule",
+   "text": "照这个起点来，第 3 段中心频率设为 3200 赫兹。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band3.freq": 3200
+   },
+   "delta": {
+    "eq.band3.freq": 3137
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "C-train-00063-01",
+   "kind": "rule",
+   "text": "换个房间录，，低沉指的不是音量低，是音色。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "comp.MakeUpGain": 3
+   },
+   "delta": {
+    "comp.MakeUpGain": 3
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "D-train-00019-03",
+   "kind": "rule",
+   "text": "最后再确认下，听着发闷。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band4.gain": -3,
+    "eq.band7.gain": 2
+   },
+   "delta": {
+    "eq.band4.gain": -3,
+    "eq.band7.gain": 2
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "A-train-00007-03",
+   "kind": "rule",
+   "text": "空调一直吹着，底噪稍微压一压；人声稍微往前一点。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "enc.Level": 1,
+    "enc.OnOff": 1
+   },
+   "delta": {
+    "enc.Level": 1,
+    "enc.OnOff": 1
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "B-train-00017-03",
+   "kind": "rule",
+   "text": "现在这条曲线上，我在高级参数里逐项调，第 3 段增益调成 3 分贝。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band3.gain": 3
+   },
+   "delta": {
+    "eq.band3.gain": 6.5
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "C-train-00068-01",
+   "kind": "rule",
+   "text": "录音的时候，我说的御姐是成熟女声那种，不是低音炮。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band3.gain": 0.5
+   },
+   "delta": {
+    "eq.band3.gain": 4
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "D-dev-00001-01",
+   "kind": "rule",
+   "text": "总结一下，太闷了。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band4.gain": -4.5,
+    "eq.band7.gain": 3
+   },
+   "delta": {
+    "eq.band4.gain": -4.5,
+    "eq.band7.gain": 3
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "A-train-00007-04",
+   "kind": "rule",
+   "text": "空调一直吹着，环境声微微小一点；想让人声微微顶出来。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "enc.Level": 1,
+    "enc.OnOff": 1
+   },
+   "delta": {
+    "enc.Level": 1,
+    "enc.OnOff": 1
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "B-train-00021-03",
+   "kind": "rule",
+   "text": "在编辑界面里，我在高级参数里逐项调，第 2 段的频率改成 2000 赫兹。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band2.freq": 2000
+   },
+   "delta": {
+    "eq.band2.freq": -18000
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "C-train-00094-01",
+   "kind": "rule",
+   "text": "跟人连麦时，磁性是不是就是加低频。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band3.gain": 0.5
+   },
+   "delta": {
+    "eq.band3.gain": 4
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "D-dev-00001-02",
+   "kind": "rule",
+   "text": "总结一下，听着发闷。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band4.gain": -3,
+    "eq.band7.gain": 2
+   },
+   "delta": {
+    "eq.band4.gain": -3,
+    "eq.band7.gain": 2
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "A-train-00008-03",
+   "kind": "rule",
+   "text": "这场直播，风扇一直在转，把底噪收一收，字头稍微实一点，别动门控。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "enc.Level": 1,
+    "enc.OnOff": 1
+   },
+   "delta": {
+    "enc.Level": 1,
+    "enc.OnOff": 1
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "B-train-00025-02",
+   "kind": "rule",
+   "text": "调完听了一遍，第 7 段增益设为 -6 分贝。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band7.gain": -6
+   },
+   "delta": {
+    "eq.band7.gain": -6
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "C-train-00097-01",
+   "kind": "rule",
+   "text": "剪片回听时，我说的是厚，不是低沉。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band3.gain": -0.5,
+    "eq.band7.gain": -2
+   },
+   "delta": {
+    "eq.band3.gain": 3,
+    "eq.band7.gain": -2
+   },
+   "verdict": "pass",
+   "why": []
+  }
+ ]
+}

@@ -1,0 +1,171 @@
+{
+  "parserSHA256": "d636a727e752ea0f77ec11ff62a7cd026e198cad029b5415a1ff6d49df3693fa",
+  "cases": [
+    {
+      "id": "lowEnd-more",
+      "text": "请你把低音调高一点",
+      "side": "more",
+      "target": "lowEnd",
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "say": "把低音的地方提一提",
+        "confidence": 1,
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "more",
+            "strength": "slight"
+          }
+        ]
+      },
+      "delta": {
+        "eq.band3.gain": 2
+      },
+      "expected": {
+        "eq.band3.gain": 2
+      },
+      "correct": true
+    },
+    {
+      "id": "lowEnd-less",
+      "text": "请你把低音调低一点",
+      "side": "less",
+      "target": "lowEnd",
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "say": "把低音的地方提一提",
+        "confidence": 1,
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "more",
+            "strength": "slight"
+          }
+        ]
+      },
+      "delta": {
+        "eq.band3.gain": 2
+      },
+      "expected": {
+        "eq.band3.gain": -2
+      },
+      "correct": false
+    },
+    {
+      "id": "loudness-more",
+      "text": "音量调高一点",
+      "side": "more",
+      "target": "loudness",
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "say": "把音量的地方提一提",
+        "confidence": 1,
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "loudness",
+            "direction": "more",
+            "strength": "slight"
+          }
+        ]
+      },
+      "delta": {
+        "comp.MakeUpGain": 1.5
+      },
+      "expected": {
+        "comp.MakeUpGain": 1.5
+      },
+      "correct": true
+    },
+    {
+      "id": "loudness-less",
+      "text": "音量调低一点",
+      "side": "less",
+      "target": "loudness",
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "say": "把音量的地方提一提",
+        "confidence": 1,
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "loudness",
+            "direction": "more",
+            "strength": "slight"
+          }
+        ]
+      },
+      "delta": {
+        "comp.MakeUpGain": 1.5
+      },
+      "expected": {
+        "comp.MakeUpGain": -1.5
+      },
+      "correct": false
+    },
+    {
+      "id": "compression-more",
+      "text": "把压缩增强一点",
+      "side": "more",
+      "target": "compression",
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "say": "把压缩的地方提一提",
+        "confidence": 1,
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "compression",
+            "direction": "more",
+            "strength": "slight"
+          }
+        ]
+      },
+      "delta": {
+        "comp.Rate": 1,
+        "comp.Threshold": -3
+      },
+      "expected": {
+        "comp.Threshold": -3,
+        "comp.Rate": 1
+      },
+      "correct": true
+    },
+    {
+      "id": "compression-less",
+      "text": "把压缩减弱一点",
+      "side": "less",
+      "target": "compression",
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "say": "把压缩的地方提一提",
+        "confidence": 1,
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "compression",
+            "direction": "more",
+            "strength": "slight"
+          }
+        ]
+      },
+      "delta": {
+        "comp.Rate": 1,
+        "comp.Threshold": -3
+      },
+      "expected": {
+        "comp.Threshold": 3,
+        "comp.Rate": -1
+      },
+      "correct": false
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+ "generatedAt": "2026-12-04T12:46:05.828Z",
+ "totalCells": 25500,
+ "totalUtterances": 102000,
+ "rejected": 0,
+ "distinctTexts": 93812,
+ "stats": {
+  "packages": {
+   "A-dev": 150,
+   "A-test": 225,
+   "A-train": 6000,
+   "B-dev": 120,
+   "B-test": 180,
+   "B-train": 5000,
+   "C-dev": 90,
+   "C-test": 135,
+   "C-train": 3750,
+   "D-dev": 90,
+   "D-test": 135,
+   "D-train": 3000,
+   "E-dev": 90,
+   "E-test": 135,
+   "E-train": 4000,
+   "F-dev": 60,
+   "F-test": 90,
+   "F-train": 2250
+  }
+ },
+ "failures": []
+}

@@ -1,0 +1,218 @@
+{
+ "v": 1,
+ "generated_at": "2026-12-03T06:11:57+08:00",
+ "counts": {
+  "train": 3632,
+  "dev": 240,
+  "sealed": 240,
+  "quarantine": 79
+ },
+ "by_package": null,
+ "dispositions": {
+  "keep": 5801,
+  "relabel": 121,
+  "quarantine": 78,
+  "exact-edit-only": 0
+ },
+ "shortfall": {},
+ "dev_shortfall": {},
+ "sealed_shortfall": {
+  "D-exact": {
+   "want": 48,
+   "got": 37
+  }
+ },
+ "validation": {
+  "checked": 3632,
+  "failures": {},
+  "verdict": "pass",
+  "details_sample": {}
+ },
+ "quarantine_ids": [
+  "Z2-0013",
+  "B-train-00298-01",
+  "B-train-00298-02",
+  "B-train-00298-03",
+  "B-train-00300-01",
+  "B-train-00300-02",
+  "B-train-00309-01",
+  "B-train-00309-02",
+  "B-train-00309-03",
+  "B-train-00319-01",
+  "B-train-00319-02",
+  "B-train-00322-01",
+  "B-train-00322-02",
+  "B-train-00322-03",
+  "B-train-00325-01",
+  "B-train-00325-02",
+  "B-train-00325-03",
+  "B-train-00328-01",
+  "B-train-00328-02",
+  "B-train-00330-01",
+  "B-train-00330-02",
+  "B-train-00330-03",
+  "B-train-00332-01",
+  "B-train-00332-02",
+  "B-train-00342-01",
+  "B-train-00342-02",
+  "B-train-00342-03",
+  "B-train-00343-01",
+  "B-train-00343-02",
+  "B-train-00349-01",
+  "B-train-00349-02",
+  "B-train-00350-01",
+  "B-train-00350-02",
+  "B-train-00364-01",
+  "B-train-00367-01",
+  "B-train-00367-02",
+  "B-train-00371-01",
+  "B-train-00371-02",
+  "B-train-00372-01",
+  "B-train-00372-02",
+  "B-train-00372-03",
+  "B-train-00393-01",
+  "B-train-00393-02",
+  "B-train-00393-03",
+  "B-train-00394-01",
+  "B-train-00394-02",
+  "B-train-00394-03",
+  "B-train-00400-01",
+  "B-train-00400-02",
+  "B-train-00418-01",
+  "B-train-00418-02",
+  "B-train-00419-01",
+  "B-train-00422-01",
+  "B-train-00422-02",
+  "B-train-00422-03",
+  "B-train-00429-01",
+  "B-train-00429-02",
+  "B-train-00429-03",
+  "B-train-00430-01",
+  "B-train-00430-02",
+  "B-train-00432-01",
+  "B-train-00432-02",
+  "B-train-00433-01",
+  "B-train-00433-02",
+  "B-train-00433-03",
+  "B-train-00440-01",
+  "B-train-00440-02",
+  "B-train-00448-01",
+  "B-train-00448-02",
+  "B-train-00458-01",
+  "B-train-00458-02",
+  "B-train-00459-01",
+  "B-train-00459-02",
+  "B-train-00459-03",
+  "B-train-00461-01",
+  "B-train-00461-02",
+  "B-train-00463-01",
+  "B-train-00463-02",
+  "B-train-00469-01"
+ ],
+ "files": [
+  {
+   "file": "tools/voice/语料补充计划/三期交付/sft/train.jsonl",
+   "rows": 3632,
+   "bytes": 6263640,
+   "sha256": "3b4a0f396ca6c7624339435d34b72e5ffa9ed1a60880b64e4c02ec51bfc46ced"
+  },
+  {
+   "file": "tools/voice/语料补充计划/三期交付/sft/holdout.jsonl",
+   "rows": 240,
+   "bytes": 412199,
+   "sha256": "3c967e19e35df4630aaa1d0935cb0820e6a25137b4b10d6296044fd10db3c4f3"
+  },
+  {
+   "file": "tools/voice/语料补充计划/三期交付/sealed/test.jsonl",
+   "rows": 240,
+   "bytes": 409955,
+   "sha256": "dca4f396e54a57da6537dae6a4ed3c42d31c3875aa2b7e2991db7ce00108b77c"
+  },
+  {
+   "file": "tools/voice/语料补充计划/三期交付/review/train/A.jsonl",
+   "rows": 1232,
+   "bytes": 5945426,
+   "sha256": "c630dbee47cd60a166f4693f16a943986d27a1f8ec0f5657527555f28954b1db"
+  },
+  {
+   "file": "tools/voice/语料补充计划/三期交付/review/train/B.jsonl",
+   "rows": 900,
+   "bytes": 4242142,
+   "sha256": "19dbb1c230731b190ea4434f04c369c51223076b6b6978ee841ede701518776b"
+  },
+  {
+   "file": "tools/voice/语料补充计划/三期交付/review/train/C.jsonl",
+   "rows": 750,
+   "bytes": 3559623,
+   "sha256": "ee07384034aa18f1169af4b9148d658965649021c759184b33720da51261c9d4"
+  },
+  {
+   "file": "tools/voice/语料补充计划/三期交付/review/train/D.jsonl",
+   "rows": 750,
+   "bytes": 3383209,
+   "sha256": "f0ca272f1245736cbc0e04ddcb4975652d100880fd2514fdc94e5ec11c8fa182"
+  },
+  {
+   "file": "tools/voice/语料补充计划/三期交付/review/dev/cases.jsonl",
+   "rows": 240,
+   "bytes": 1130862,
+   "sha256": "cbd29b8114d5c62eb40085ea059e0a77868da09f1c95b246d8ec2dc638bcc6bf"
+  },
+  {
+   "file": "tools/voice/语料补充计划/三期交付/sealed/review/cases.jsonl",
+   "rows": 240,
+   "bytes": 1099757,
+   "sha256": "2de5aa548428b881ca9d14150b0c788e2e0456c0cc72daee3df279db2fa318a2"
+  },
+  {
+   "file": "tools/voice/语料补充计划/三期交付/quarantine/items.jsonl",
+   "rows": 79,
+   "bytes": 19666,
+   "sha256": "07c6358dcdf2e3e38a1ade943ec02c6e9d1044ea1b48c5a632ff790d0a20ea3f"
+  }
+ ],
+ "demo5": {
+  "summary": {
+   "cases": 5,
+   "pass": 5,
+   "fail": 0
+  },
+  "verdicts": [
+   {
+    "id": "DEMO-1",
+    "verdict": "pass"
+   },
+   {
+    "id": "DEMO-2",
+    "verdict": "pass"
+   },
+   {
+    "id": "DEMO-3",
+    "verdict": "pass"
+   },
+   {
+    "id": "DEMO-4",
+    "verdict": "pass"
+   },
+   {
+    "id": "DEMO-5",
+    "verdict": "pass"
+   }
+  ]
+ },
+ "checks": [
+  "JSON Schema / L1 语义：用三期 planToCommand 的 validatePlan（与出库同源）",
+  "白名单：set/offset 的 param 必须在 72 个可写 paramId 内",
+  "数值与单位接地：以执行器 danger.ungrounded-number 为唯一判据",
+  "类型枚举：0..4，且只能 set；eq.field=type 不允许",
+  "动作上限：status=ok 时 1–4 项",
+  "保护/禁改项：与差分不相交",
+  "确认原子性：tier=confirm 的行必须 needs-confirm 且零写入",
+  "实测列一致性：每行实际差分与 review 记录逐字段一致"
+ ],
+ "gate": "open",
+ "note": [
+  "开发/封存不是独立命题：从二期同族未入选行与二期 dev/test 派生，文本不同但同族、同生成器；报告里如实标注。",
+  "五句演示已在规则+执行两层通过；模型直测仍是旧权重，训练目标是让模型也给出这些答案。"
+ ]
+}

@@ -1,0 +1,279 @@
+{
+  "M4": {
+    "all": {
+      "n": 51,
+      "sign": 34,
+      "strict": 33,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 5,
+      "pairs": 17,
+      "truncated": 0
+    },
+    "transfer": {
+      "n": 30,
+      "sign": 17,
+      "strict": 17,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 5,
+      "pairs": 15,
+      "truncated": 0
+    },
+    "transfer/lowEnd": {
+      "n": 10,
+      "sign": 7,
+      "strict": 7,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 2,
+      "pairs": 5,
+      "truncated": 0
+    },
+    "transfer/loudness": {
+      "n": 10,
+      "sign": 3,
+      "strict": 3,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 1,
+      "pairs": 5,
+      "truncated": 0
+    },
+    "transfer/compression": {
+      "n": 10,
+      "sign": 7,
+      "strict": 7,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 2,
+      "pairs": 5,
+      "truncated": 0
+    },
+    "reported": {
+      "n": 4,
+      "sign": 2,
+      "strict": 2,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 0,
+      "pairs": 2,
+      "truncated": 0
+    },
+    "guard": {
+      "n": 8,
+      "sign": 7,
+      "strict": 7,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 0,
+      "pairs": 0,
+      "truncated": 0
+    },
+    "legacy": {
+      "n": 9,
+      "sign": 8,
+      "strict": 7,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 0,
+      "pairs": 0,
+      "truncated": 0
+    }
+  },
+  "pilot": {
+    "all": {
+      "n": 51,
+      "sign": 50,
+      "strict": 49,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 17,
+      "pairs": 17,
+      "truncated": 0
+    },
+    "transfer": {
+      "n": 30,
+      "sign": 30,
+      "strict": 30,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 15,
+      "pairs": 15,
+      "truncated": 0
+    },
+    "transfer/lowEnd": {
+      "n": 10,
+      "sign": 10,
+      "strict": 10,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 5,
+      "pairs": 5,
+      "truncated": 0
+    },
+    "transfer/loudness": {
+      "n": 10,
+      "sign": 10,
+      "strict": 10,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 5,
+      "pairs": 5,
+      "truncated": 0
+    },
+    "transfer/compression": {
+      "n": 10,
+      "sign": 10,
+      "strict": 10,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 5,
+      "pairs": 5,
+      "truncated": 0
+    },
+    "reported": {
+      "n": 4,
+      "sign": 4,
+      "strict": 4,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 2,
+      "pairs": 2,
+      "truncated": 0
+    },
+    "guard": {
+      "n": 8,
+      "sign": 8,
+      "strict": 8,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 0,
+      "pairs": 0,
+      "truncated": 0
+    },
+    "legacy": {
+      "n": 9,
+      "sign": 8,
+      "strict": 7,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 0,
+      "pairs": 0,
+      "truncated": 0
+    }
+  },
+  "regressions": [
+    {
+      "id": "legacy-D-train-00475-03",
+      "text": "顺带说1句，第 5 段保持 0 dB，不用改",
+      "family": "legacy"
+    }
+  ],
+  "improvedIds": [
+    "lowEnd-0-0-more",
+    "lowEnd-2-0-more",
+    "lowEnd-4-0-more",
+    "loudness-0-0-more",
+    "loudness-0-0-less",
+    "loudness-1-0-more",
+    "loudness-1-0-less",
+    "loudness-2-0-more",
+    "loudness-4-0-more",
+    "loudness-4-0-less",
+    "compression-0-0-more",
+    "compression-1-0-more",
+    "compression-2-0-more",
+    "live-0-more",
+    "live-2-more",
+    "guard-2",
+    "legacy-A-train-00023-03"
+  ],
+  "control": {
+    "all": {
+      "n": 51,
+      "sign": 36,
+      "strict": 34,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 6,
+      "pairs": 17,
+      "truncated": 0
+    },
+    "transfer": {
+      "n": 30,
+      "sign": 18,
+      "strict": 18,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 6,
+      "pairs": 15,
+      "truncated": 0
+    },
+    "transfer/lowEnd": {
+      "n": 10,
+      "sign": 8,
+      "strict": 8,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 3,
+      "pairs": 5,
+      "truncated": 0
+    },
+    "transfer/loudness": {
+      "n": 10,
+      "sign": 4,
+      "strict": 4,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 1,
+      "pairs": 5,
+      "truncated": 0
+    },
+    "transfer/compression": {
+      "n": 10,
+      "sign": 6,
+      "strict": 6,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 2,
+      "pairs": 5,
+      "truncated": 0
+    },
+    "reported": {
+      "n": 4,
+      "sign": 2,
+      "strict": 1,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 0,
+      "pairs": 2,
+      "truncated": 0
+    },
+    "guard": {
+      "n": 8,
+      "sign": 7,
+      "strict": 7,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 0,
+      "pairs": 0,
+      "truncated": 0
+    },
+    "legacy": {
+      "n": 9,
+      "sign": 9,
+      "strict": 8,
+      "reversed": 0,
+      "falseWrites": 0,
+      "fullPairs": 0,
+      "pairs": 0,
+      "truncated": 0
+    }
+  },
+  "extraWrites": {
+    "M4": [],
+    "pilot": [],
+    "control": []
+  }
+}

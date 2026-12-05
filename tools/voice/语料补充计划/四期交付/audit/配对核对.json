@@ -1,0 +1,10 @@
+{
+ "generatedAt": "2026-12-04T12:46:42.456Z",
+ "pairsChecked": 2343,
+ "byKind": {
+  "state": 2047,
+  "evidence": 296
+ },
+ "violations": 0,
+ "examples": []
+}

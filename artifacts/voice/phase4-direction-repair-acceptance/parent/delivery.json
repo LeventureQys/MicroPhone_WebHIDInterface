@@ -1,0 +1,316 @@
+{
+  "version": "phase4-r3",
+  "splits": {
+    "train": {
+      "rows": 144000,
+      "families": {
+        "C": 18000,
+        "G4": 3600,
+        "E": 18000,
+        "A": 30000,
+        "B": 24000,
+        "D": 18000,
+        "G2": 3600,
+        "G5": 3600,
+        "G1": 7200,
+        "F": 12000,
+        "G6": 2400,
+        "G3": 3600
+      },
+      "subclasses": {
+        "G4": {
+          "keepOne": 528,
+          "dualBoth": 964,
+          "shouldAsk": 382,
+          "opposite": 954,
+          "onlyOne": 772
+        },
+        "G2": {
+          "-": 3600
+        },
+        "G5": {
+          "four": 3255,
+          "narrowHint": 220,
+          "single": 85,
+          "broad": 40
+        },
+        "G1": {
+          "-": 7200
+        },
+        "G6": {
+          "capability": 308,
+          "confirm": 309,
+          "forbid": 696,
+          "consult": 396,
+          "noChange": 308,
+          "idempotent": 81,
+          "unclear": 302
+        },
+        "G3": {
+          "open": 1287,
+          "beforeLimit": 324,
+          "closed": 1287,
+          "atLimit": 324,
+          "middle": 198,
+          "hold": 140,
+          "immediate": 20,
+          "presetOnly": 20
+        }
+      },
+      "retainedAF": {
+        "identical": 120000
+      },
+      "missingOldAF": 0,
+      "G1cells": {
+        "lowEnd/more/medium": 400,
+        "lowEnd/less/strong": 400,
+        "loudness/more/strong": 400,
+        "lowEnd/less/slight": 400,
+        "compression/less/medium": 400,
+        "compression/less/strong": 400,
+        "compression/more/strong": 400,
+        "compression/less/slight": 400,
+        "lowEnd/more/strong": 400,
+        "loudness/more/slight": 400,
+        "loudness/less/slight": 400,
+        "compression/more/medium": 400,
+        "loudness/more/medium": 400,
+        "compression/more/slight": 400,
+        "loudness/less/medium": 400,
+        "lowEnd/more/slight": 400,
+        "loudness/less/strong": 400,
+        "lowEnd/less/medium": 400
+      },
+      "G1pairs": 0,
+      "G1coreCounts": {
+        "lowEnd/more": 11,
+        "lowEnd/less": 2,
+        "loudness/more": 12,
+        "compression/less": 4,
+        "compression/more": 9,
+        "loudness/less": 6
+      },
+      "G3changedFieldsInSwitchPairs": {
+        "21": 219,
+        "23": 169,
+        "22": 232,
+        "18": 74,
+        "20": 176,
+        "16": 15,
+        "19": 118,
+        "24": 134,
+        "26": 29,
+        "17": 38,
+        "25": 67,
+        "14": 3,
+        "15": 7,
+        "27": 5,
+        "29": 1
+      },
+      "EQfourActualChanges": {
+        "2": 476,
+        "4": 1320,
+        "3": 1410,
+        "1": 49
+      }
+    },
+    "dev": {
+      "rows": 3600,
+      "families": {
+        "A": 600,
+        "B": 480,
+        "C": 360,
+        "D": 360,
+        "E": 360,
+        "F": 240,
+        "G1": 360,
+        "G2": 180,
+        "G3": 180,
+        "G4": 180,
+        "G5": 180,
+        "G6": 120
+      },
+      "subclasses": {
+        "G1": {
+          "-": 360
+        },
+        "G2": {
+          "-": 180
+        },
+        "G3": {
+          "closed": 90,
+          "open": 90
+        },
+        "G4": {
+          "dualBoth": 180
+        },
+        "G5": {
+          "four": 180
+        },
+        "G6": {
+          "consult": 120
+        }
+      },
+      "retainedAF": {
+        "identical": 2400
+      },
+      "missingOldAF": 0,
+      "G1cells": {
+        "lowEnd/more/slight": 20,
+        "lowEnd/less/slight": 20,
+        "lowEnd/more/medium": 20,
+        "lowEnd/less/medium": 20,
+        "lowEnd/more/strong": 20,
+        "lowEnd/less/strong": 20,
+        "loudness/more/slight": 20,
+        "loudness/less/slight": 20,
+        "loudness/more/medium": 20,
+        "loudness/less/medium": 20,
+        "loudness/more/strong": 20,
+        "loudness/less/strong": 20,
+        "compression/more/slight": 20,
+        "compression/less/slight": 20,
+        "compression/more/medium": 20,
+        "compression/less/medium": 20,
+        "compression/more/strong": 20,
+        "compression/less/strong": 20
+      },
+      "G1pairs": 0,
+      "G1coreCounts": {
+        "lowEnd/more": 2,
+        "lowEnd/less": 2,
+        "loudness/more": 4,
+        "loudness/less": 2,
+        "compression/more": 2,
+        "compression/less": 2
+      },
+      "G3changedFieldsInSwitchPairs": {
+        "22": 14,
+        "21": 21,
+        "20": 16,
+        "17": 2,
+        "24": 9,
+        "25": 2,
+        "26": 2,
+        "27": 3,
+        "23": 11,
+        "19": 5,
+        "18": 5
+      },
+      "EQfourActualChanges": {
+        "1": 9,
+        "2": 70,
+        "3": 101
+      }
+    },
+    "reserved": {
+      "rows": 1800,
+      "families": {
+        "G1": 540,
+        "G2": 270,
+        "G3": 270,
+        "G4": 270,
+        "G5": 270,
+        "G6": 180
+      },
+      "subclasses": {
+        "G1": {
+          "-": 540
+        },
+        "G2": {
+          "-": 270
+        },
+        "G3": {
+          "closed": 135,
+          "open": 135
+        },
+        "G4": {
+          "dualBoth": 270
+        },
+        "G5": {
+          "four": 270
+        },
+        "G6": {
+          "consult": 180
+        }
+      },
+      "retainedAF": {},
+      "missingOldAF": 0,
+      "G1cells": {
+        "lowEnd/more/slight": 30,
+        "lowEnd/less/slight": 30,
+        "lowEnd/more/medium": 30,
+        "lowEnd/less/medium": 30,
+        "lowEnd/more/strong": 30,
+        "lowEnd/less/strong": 30,
+        "loudness/more/slight": 30,
+        "loudness/less/slight": 30,
+        "loudness/more/medium": 30,
+        "loudness/less/medium": 30,
+        "loudness/more/strong": 30,
+        "loudness/less/strong": 30,
+        "compression/more/slight": 30,
+        "compression/less/slight": 30,
+        "compression/more/medium": 30,
+        "compression/less/medium": 30,
+        "compression/more/strong": 30,
+        "compression/less/strong": 30
+      },
+      "G1pairs": 0,
+      "G1coreCounts": {
+        "lowEnd/more": 2,
+        "lowEnd/less": 2,
+        "loudness/more": 4,
+        "loudness/less": 2,
+        "compression/more": 4,
+        "compression/less": 2
+      },
+      "G3changedFieldsInSwitchPairs": {
+        "20": 16,
+        "21": 28,
+        "19": 12,
+        "17": 4,
+        "16": 3,
+        "23": 15,
+        "22": 27,
+        "24": 11,
+        "18": 8,
+        "25": 8,
+        "28": 1,
+        "26": 2
+      },
+      "EQfourActualChanges": {
+        "1": 14,
+        "2": 96,
+        "3": 160
+      }
+    }
+  },
+  "errors": {
+    "G1_missing_pair_id": 8100,
+    "G3_switch_pair_has_other_changes": 1512
+  },
+  "examples": {
+    "G1_missing_pair_id": [
+      "G1-train-01415",
+      "G1-train-01131",
+      "G1-train-01662",
+      "G1-train-04583",
+      "G1-train-00516",
+      "G1-train-06306"
+    ],
+    "G3_switch_pair_has_other_changes": [
+      "G3-train-02922",
+      "G3-train-03600",
+      "G3-train-00252",
+      "G3-train-01545",
+      "G3-train-02869",
+      "G3-train-01294"
+    ]
+  },
+  "G1sharedCoreByObjectDirection": {
+    "train_dev": 10,
+    "train_reserved": 12,
+    "dev_reserved": 14
+  }
+}

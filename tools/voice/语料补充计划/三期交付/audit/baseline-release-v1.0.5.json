@@ -1,0 +1,225 @@
+{
+ "v": 1,
+ "生成时间": "2026-12-03T00:00:48+08:00",
+ "发布包": {
+  "exists": true,
+  "path": "release/Xiaotang-MicStudio-v1.0.5-win-x64-20261202-222219-709321/Xiaotang-MicStudio-v1.0.5-win-x64",
+  "package.json": {
+   "name": "micstudio",
+   "version": "1.1.4",
+   "private": true,
+   "author": "MIC STUDIO",
+   "description": "麦克风上位机（Electron + WebHID）Alpha 版界面",
+   "main": "out/main/index.js",
+   "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "test": "vitest run",
+    "test:device": "node tools/vdevice/selftest.mjs",
+    "test:coverage": "vitest run --coverage",
+    "vdevice": "node tools/vdevice/run.mjs",
+    "typecheck": "tsc --noEmit",
+    "screenshot": "node scripts/screenshot.mjs",
+    "dist:win": "electron-vite build && electron-builder --win portable",
+    "dist:portable": "electron-vite build && electron-builder --win portable",
+    "dist:installer": "electron-vite build && electron-builder --win nsis"
+   },
+   "devDependencies": {
+    "@types/node": "20.19.43",
+    "@vitest/coverage-v8": "1.6.1",
+    "electron": "33.4.11",
+    "electron-builder": "26.15.3",
+    "electron-vite": "5.0.0",
+    "happy-dom": "20.14.6",
+    "typescript": "5.6.3",
+    "vite": "5.4.21",
+    "vitest": "1.6.1"
+   }
+  },
+  "tools/voice/config.json": {
+   "v": 1,
+   "tier": "ft",
+   "evalTier": "ft",
+   "model": "Qwen3-1.7B-m001-tone-repair-Q4_K_M.gguf",
+   "promptMode": "system",
+   "chosenAt": "2026-12-02T14:19:32+00:00",
+   "source": "tools\\voice\\train\\out\\m001-tone-repair-v1\\config.json"
+  },
+  "data/manifest.json → student": {
+   "file": "Qwen3-1.7B-m001-tone-repair-Q4_K_M.gguf",
+   "path": "tools\\voice\\models\\student\\Qwen3-1.7B-m001-tone-repair-Q4_K_M.gguf",
+   "size": 1107408608,
+   "sha256": "e2cd46797e43957d3740f7c2650a0592feb35186a0a4c11fcaeb3a83cdfe5b4b",
+   "quant": "Q4_K_M",
+   "base": "Qwen/Qwen3-1.7B（HF bf16，models/base-hf/Qwen3-1.7B）",
+   "lora": {
+    "r": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "target_modules": [
+     "q_proj",
+     "k_proj",
+     "v_proj",
+     "o_proj",
+     "gate_proj",
+     "up_proj",
+     "down_proj"
+    ]
+   },
+   "train": {
+    "epochs": 1,
+    "batchSize": 1,
+    "gradAccum": 4,
+    "lr": 5e-05,
+    "maxLen": 3584,
+    "warmupRatio": 0.03,
+    "seed": 20261202
+   },
+   "metrics": {
+    "steps": 65,
+    "train_loss": 0.2018392760020036,
+    "eval_loss": 0.5716777893147714,
+    "tokens_per_s": 1870.7,
+    "peak_mem_mb": 9026.9,
+    "elapsed_s": 374.3
+   },
+   "run": {
+    "runSteps": null,
+    "effectiveEpochs": 1.0,
+    "initialAdapter": "tools/voice/train/out/m001-corpus-20261202/adapter",
+    "baseDtype": "bf16",
+    "effectiveBatch": 4,
+    "batchSize": 1,
+    "gradAccum": 4,
+    "maxLen": 3584,
+    "lr": 5e-05,
+    "seed": 20261202
+   },
+   "recordedAt": "2026-12-02T14:19:32+00:00",
+   "trainingInputs": {
+    "config": "tools\\voice\\train\\out\\m001-tone-repair-v1\\config.json",
+    "data": "tools\\voice\\train\\out\\m001-tone-repair-v1\\train.jsonl",
+    "rows": 260,
+    "dataSha256": "7802b6761197a9859aac522f5b9c4da61b7bb19e69e512330d050234790ba7b7",
+    "initialAdapterSha256": "2d64f8985b79f53227dc03f09b09f4ffbcc8fcd3a3219fe3b2c13b5de16147c5",
+    "systemPromptSha256": "4dd7e085ef33b3ebd936c458214af891a50965c239d2c605372d72ed6c432064"
+   }
+  },
+  "包内 GGUF": {
+   "Qwen3-1.7B-m001-tone-repair-Q4_K_M.gguf": {
+    "bytes": 1107408608,
+    "sha256": "e2cd46797e43957d3740f7c2650a0592feb35186a0a4c11fcaeb3a83cdfe5b4b"
+   }
+  },
+  "包内契约与数据链路": {
+   "prompts/system.zh.txt": {
+    "bytes": 7241,
+    "sha256": "4dd7e085ef33b3ebd936c458214af891a50965c239d2c605372d72ed6c432064"
+   },
+   "prompts/fewshot.zh.jsonl": {
+    "bytes": 866,
+    "sha256": "2f37347695312806e8de82f5a86b14dfddedfb03f361ef1491a80ce3b5f78b0f"
+   },
+   "schema/voice-plan.schema.json": {
+    "bytes": 13100,
+    "sha256": "414275f4b716f5feff37e6a51693720899bb41621b56a1c18265790ace640c6f"
+   },
+   "schema/targets.json": {
+    "bytes": 21153,
+    "sha256": "f9c4e0591d6e8ba9049ebdc344185b9e0050ab0a8bb003df9428e69dd4962eb9"
+   },
+   "gen/rules.json": {
+    "bytes": 28391,
+    "sha256": "da725284244d4e29aa3323982dc6d848e4abbec68391c6e0b8dd441cab3f01ce"
+   },
+   "contract/canonicalize.ts": {
+    "bytes": 36557,
+    "sha256": "79d6b77fe0b0a2fc489ec4e5ee0ee8f83e4324e03b067c2eb4d63e4b3d387ee5"
+   },
+   "contract/kb.ts": {
+    "bytes": 35686,
+    "sha256": "a8a7025c758472b2f1213cbf5a07e6306979c4f2afaa4d391834e79725492508"
+   },
+   "contract/rules.ts": {
+    "bytes": 15298,
+    "sha256": "66eabac212f9c5f9f5b02d8962b081fe659b23591aa2410eb1c9d64b62a9c486"
+   },
+   "contract/targets.ts": {
+    "bytes": 5046,
+    "sha256": "df855215de53be944d6a97355a1a727db848fe981f65a1ea02f197a236f5f235"
+   },
+   "contract/tuning-recipes.json": {
+    "bytes": 8584,
+    "sha256": "c68b28fad5fde4896c889ae465fa0a2e66ab4d1fba260c1a7109dee3731a4cd4"
+   },
+   "contract/eq-preservation.json": {
+    "bytes": 556,
+    "sha256": "c39fdaaef0bf13d0faac7cc6a9a26974501f3aef9ca5208c78e2d00831e95c42"
+   },
+   "lexicons/zh.json": {
+    "bytes": 10883,
+    "sha256": "43d9756523b102bb9e6ac36cdcba6e3576bab0c4a175f9852088d6cb7d6c097a"
+   },
+   "lexicons/parameter-examples.zh.json": {
+    "bytes": 4706,
+    "sha256": "77cfccc6d9056a36c672c5988d7263646d5ca91f47565a7a29b913b64cff5337"
+   },
+   "normalize.py": {
+    "bytes": 10900,
+    "sha256": "29136c9b649b999ea50131d551b0e25ff063ba49c8ca2f0eca03fd818dc23420"
+   },
+   "parser.py": {
+    "bytes": 69396,
+    "sha256": "cf57578ca3aab83c9c62f5736eff8a3e73d8a13181bd414ccaf9dbc1a1c6a12e"
+   },
+   "pipeline.py": {
+    "bytes": 48810,
+    "sha256": "63c60ba6c0d998893414c162a17aa219b6bd5b1036431334aea692e1e5340ef2"
+   },
+   "llm.py": {
+    "bytes": 46905,
+    "sha256": "6477c79f88fa06413e581d25708859c56068f02c6603e98024a2b271f38bf38a"
+   },
+   "config.json": {
+    "bytes": 255,
+    "sha256": "9a5372fdb2678271748e1cbf8271a39e8e20dec56a51840716ce146a59a5ce67"
+   },
+   "data/manifest.json": {
+    "bytes": 12642,
+    "sha256": "b19ad45d14feaeff1360dbda0e4af2d62dd49b9ee1d63df94d9bc370eda1f0b6"
+   }
+  },
+  "与工作区的差异": {
+   "prompts/system.zh.txt": "一致",
+   "prompts/fewshot.zh.jsonl": "一致",
+   "schema/voice-plan.schema.json": "一致",
+   "schema/targets.json": "一致",
+   "gen/rules.json": "一致",
+   "contract/canonicalize.ts": "一致",
+   "contract/kb.ts": "一致",
+   "contract/rules.ts": "一致",
+   "contract/targets.ts": "一致",
+   "contract/tuning-recipes.json": "一致",
+   "contract/eq-preservation.json": "一致",
+   "lexicons/zh.json": "一致",
+   "lexicons/parameter-examples.zh.json": "一致",
+   "normalize.py": "一致",
+   "parser.py": "一致",
+   "pipeline.py": "一致",
+   "llm.py": "一致",
+   "config.json": "不同",
+   "data/manifest.json": "不同"
+  }
+ },
+ "包内 GGUF 自检": {
+  "Qwen3-1.7B-m001-tone-repair-Q4_K_M.gguf": {
+   "actual": "e2cd46797e43957d3740f7c2650a0592feb35186a0a4c11fcaeb3a83cdfe5b4b",
+   "declared": "e2cd46797e43957d3740f7c2650a0592feb35186a0a4c11fcaeb3a83cdfe5b4b",
+   "match": true
+  }
+ },
+ "说明": [
+  "包内 data/manifest.json 的 student.sha256 应与包内 GGUF 实际哈希一致；不一致说明包被改过。",
+  "「与工作区的差异」是候选分支的改动面：一致的文件不需要重新生成派生产物。"
+ ]
+}

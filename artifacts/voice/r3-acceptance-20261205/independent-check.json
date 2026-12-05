@@ -1,0 +1,925 @@
+{
+  "dataSha256": "1b572aa3f7bc0925e5f32b55dbf2959672e0efbe4b727b95ab023cfc58965e75",
+  "hashMismatches": {
+    "files": [],
+    "generatorHashes": [],
+    "contractHashes": [],
+    "lexicons": []
+  },
+  "splits": {
+    "train": {
+      "families": {
+        "C": 18000,
+        "G4": 3600,
+        "E": 18000,
+        "A": 30000,
+        "B": 24000,
+        "D": 18000,
+        "G2": 3600,
+        "G5": 3600,
+        "G1": 7200,
+        "F": 12000,
+        "G6": 2400,
+        "G3": 3600
+      },
+      "subclasses": {
+        "G4": {
+          "keepOne": 528,
+          "dualBoth": 964,
+          "shouldAsk": 382,
+          "opposite": 954,
+          "onlyOne": 772
+        },
+        "G2": {
+          "-": 3600
+        },
+        "G5": {
+          "four": 3255,
+          "narrowHint": 220,
+          "single": 85,
+          "broad": 40
+        },
+        "G1": {
+          "-": 7200
+        },
+        "G6": {
+          "capability": 308,
+          "confirm": 309,
+          "forbid": 696,
+          "consult": 396,
+          "noChange": 308,
+          "idempotent": 81,
+          "unclear": 302
+        },
+        "G3": {
+          "open": 1287,
+          "beforeLimit": 324,
+          "closed": 1287,
+          "atLimit": 324,
+          "middle": 198,
+          "hold": 140,
+          "immediate": 20,
+          "presetOnly": 20
+        }
+      },
+      "G5fourChangedFields": {
+        "2": 476,
+        "4": 1320,
+        "3": 1410,
+        "1": 49
+      },
+      "legacy": {
+        "legacyTermInText": 18000,
+        "legacyPureSymptomMultipleEffectiveModules": 22349,
+        "legacyCurveChecked": 6000,
+        "legacyEQExplicitFourTargets": 4000
+      },
+      "G3sameTextOpenClosedFieldDifferenceHistogram": {
+        "21": 219,
+        "23": 169,
+        "22": 232,
+        "18": 74,
+        "20": 176,
+        "16": 15,
+        "19": 118,
+        "24": 134,
+        "26": 29,
+        "17": 38,
+        "25": 67,
+        "14": 3,
+        "15": 7,
+        "27": 5,
+        "29": 1
+      },
+      "G1expectedDiffMatches": 7200,
+      "G1rowCount": 7200,
+      "G1cells": {
+        "lowEnd/more/slight": 400,
+        "lowEnd/less/slight": 400,
+        "lowEnd/more/medium": 400,
+        "lowEnd/less/medium": 400,
+        "lowEnd/more/strong": 400,
+        "lowEnd/less/strong": 400,
+        "loudness/more/slight": 400,
+        "loudness/less/slight": 400,
+        "loudness/more/medium": 400,
+        "loudness/less/medium": 400,
+        "loudness/more/strong": 400,
+        "loudness/less/strong": 400,
+        "compression/more/slight": 400,
+        "compression/less/slight": 400,
+        "compression/more/medium": 400,
+        "compression/less/medium": 400,
+        "compression/more/strong": 400,
+        "compression/less/strong": 400
+      },
+      "G1nonemptyPairId": 0,
+      "G1adjacentOppositePairsSameStateStrengthAndProtection": 3600,
+      "G1evidenceClauses": {
+        "lowEnd/more": {
+          "低频往上提": 20,
+          "脚下空荡荡的": 152,
+          "低频托不住人声": 84,
+          "人声脚下踩空": 161,
+          "底下那层撑不住": 214,
+          "低音再给点": 186,
+          "把低音调高": 135,
+          "低音再加一层": 137,
+          "低处是空的": 84,
+          "声音沉不下去": 9,
+          "底子给我垫起来": 18
+        },
+        "lowEnd/less": {
+          "低音收着点": 496,
+          "低处糊成一团": 704
+        },
+        "loudness/more": {
+          "整体电平压得太低": 164,
+          "输出电平拉高": 171,
+          "响度偏低": 214,
+          "把总音量调高": 94,
+          "输出电平太低": 99,
+          "拿到耳机里听着小": 49,
+          "声音整体放大": 180,
+          "总音量不够用": 94,
+          "整体音量推上去": 70,
+          "声音整体偏小": 42,
+          "整体太轻": 11,
+          "整体再响点": 12
+        },
+        "compression/less": {
+          "听着像播报机": 480,
+          "压得太平": 214,
+          "压缩放轻": 186,
+          "别压那么狠": 320
+        },
+        "compression/more": {
+          "把声音压平": 99,
+          "忽大忽小": 180,
+          "凑近喊就冲出去": 214,
+          "声音忽轻忽响": 146,
+          "强弱差拉得太开": 118,
+          "把压缩调重": 143,
+          "说重话就蹦出去": 36,
+          "把音量拉齐": 186,
+          "动态再收收": 78
+        },
+        "loudness/less": {
+          "音量调低": 196,
+          "整体太响": 185,
+          "音量太大": 486,
+          "整体音量压下来": 329,
+          "输出电平过高": 2,
+          "把总音量降下去": 2
+        }
+      },
+      "G6confirmation": {
+        "differentTarget": 206,
+        "oppositeDirection": 54,
+        "clean/oppositeDirection": 39,
+        "match": 49,
+        "clean/match": 36
+      },
+      "GseedCount": 189
+    },
+    "dev": {
+      "families": {
+        "A": 600,
+        "B": 480,
+        "C": 360,
+        "D": 360,
+        "E": 360,
+        "F": 240,
+        "G1": 360,
+        "G2": 180,
+        "G3": 180,
+        "G4": 180,
+        "G5": 180,
+        "G6": 120
+      },
+      "subclasses": {
+        "G1": {
+          "-": 360
+        },
+        "G2": {
+          "-": 180
+        },
+        "G3": {
+          "closed": 90,
+          "open": 90
+        },
+        "G4": {
+          "dualBoth": 180
+        },
+        "G5": {
+          "four": 180
+        },
+        "G6": {
+          "consult": 120
+        }
+      },
+      "G5fourChangedFields": {
+        "1": 9,
+        "2": 70,
+        "3": 101
+      },
+      "legacy": {
+        "legacyPureSymptomMultipleEffectiveModules": 436,
+        "legacyCurveChecked": 120,
+        "legacyEQExplicitFourTargets": 80,
+        "legacyTermInText": 360
+      },
+      "G3sameTextOpenClosedFieldDifferenceHistogram": {
+        "22": 14,
+        "21": 21,
+        "20": 16,
+        "17": 2,
+        "24": 9,
+        "25": 2,
+        "26": 2,
+        "27": 3,
+        "23": 11,
+        "19": 5,
+        "18": 5
+      },
+      "G1expectedDiffMatches": 360,
+      "G1rowCount": 360,
+      "G1cells": {
+        "lowEnd/more/slight": 20,
+        "lowEnd/less/slight": 20,
+        "lowEnd/more/medium": 20,
+        "lowEnd/less/medium": 20,
+        "lowEnd/more/strong": 20,
+        "lowEnd/less/strong": 20,
+        "loudness/more/slight": 20,
+        "loudness/less/slight": 20,
+        "loudness/more/medium": 20,
+        "loudness/less/medium": 20,
+        "loudness/more/strong": 20,
+        "loudness/less/strong": 20,
+        "compression/more/slight": 20,
+        "compression/less/slight": 20,
+        "compression/more/medium": 20,
+        "compression/less/medium": 20,
+        "compression/more/strong": 20,
+        "compression/less/strong": 20
+      },
+      "G1nonemptyPairId": 0,
+      "G1adjacentOppositePairsSameStateStrengthAndProtection": 180,
+      "G1evidenceClauses": {
+        "lowEnd/more": {
+          "底下那层撑不住": 30,
+          "低音再给点": 30
+        },
+        "lowEnd/less": {
+          "低处糊成一团": 30,
+          "低音收着点": 30
+        },
+        "loudness/more": {
+          "整体太轻": 15,
+          "整体再响点": 17,
+          "音量给我提上来": 15,
+          "音量不够": 13
+        },
+        "loudness/less": {
+          "整体太响": 28,
+          "音量调低": 32
+        },
+        "compression/more": {
+          "把压缩调重": 30,
+          "忽大忽小": 30
+        },
+        "compression/less": {
+          "压缩减弱": 30,
+          "起伏被压没了": 30
+        }
+      },
+      "G6confirmation": {},
+      "GseedCount": 97
+    },
+    "test": {
+      "families": {
+        "G1": 540,
+        "G2": 270,
+        "G3": 270,
+        "G4": 270,
+        "G5": 270,
+        "G6": 180
+      },
+      "subclasses": {
+        "G1": {
+          "-": 540
+        },
+        "G2": {
+          "-": 270
+        },
+        "G3": {
+          "closed": 135,
+          "open": 135
+        },
+        "G4": {
+          "dualBoth": 270
+        },
+        "G5": {
+          "four": 270
+        },
+        "G6": {
+          "consult": 180
+        }
+      },
+      "G5fourChangedFields": {
+        "1": 14,
+        "2": 96,
+        "3": 160
+      },
+      "legacy": {},
+      "G3sameTextOpenClosedFieldDifferenceHistogram": {
+        "20": 16,
+        "21": 28,
+        "19": 12,
+        "17": 4,
+        "16": 3,
+        "23": 15,
+        "22": 27,
+        "24": 11,
+        "18": 8,
+        "25": 8,
+        "28": 1,
+        "26": 2
+      },
+      "G1expectedDiffMatches": 540,
+      "G1rowCount": 540,
+      "G1cells": {
+        "lowEnd/more/slight": 30,
+        "lowEnd/less/slight": 30,
+        "lowEnd/more/medium": 30,
+        "lowEnd/less/medium": 30,
+        "lowEnd/more/strong": 30,
+        "lowEnd/less/strong": 30,
+        "loudness/more/slight": 30,
+        "loudness/less/slight": 30,
+        "loudness/more/medium": 30,
+        "loudness/less/medium": 30,
+        "loudness/more/strong": 30,
+        "loudness/less/strong": 30,
+        "compression/more/slight": 30,
+        "compression/less/slight": 30,
+        "compression/more/medium": 30,
+        "compression/less/medium": 30,
+        "compression/more/strong": 30,
+        "compression/less/strong": 30
+      },
+      "G1nonemptyPairId": 0,
+      "G1adjacentOppositePairsSameStateStrengthAndProtection": 270,
+      "G1evidenceClauses": {
+        "lowEnd/more": {
+          "底下那层撑不住": 45,
+          "低音再给点": 45
+        },
+        "lowEnd/less": {
+          "低处糊成一团": 45,
+          "低音收着点": 45
+        },
+        "loudness/more": {
+          "整体再响点": 2,
+          "整体太轻": 2,
+          "音量给我提上来": 47,
+          "音量不够": 39
+        },
+        "loudness/less": {
+          "音量调低": 49,
+          "整体太响": 41
+        },
+        "compression/more": {
+          "把压缩调重": 1,
+          "忽大忽小": 1,
+          "把声音压平": 44,
+          "声音忽轻忽响": 44
+        },
+        "compression/less": {
+          "压缩减弱": 45,
+          "起伏被压没了": 45
+        }
+      },
+      "G6confirmation": {},
+      "GseedCount": 97
+    }
+  },
+  "confirmationDisagreements": [
+    "G6-train-00950",
+    "G6-train-00980",
+    "G6-train-02357",
+    "G6-train-00938",
+    "G6-train-01076",
+    "G6-train-01055",
+    "G6-train-01073",
+    "G6-train-00914",
+    "G6-train-01150",
+    "G6-train-01139",
+    "G6-train-01094",
+    "G6-train-00919",
+    "G6-train-01146",
+    "G6-train-01077",
+    "G6-train-00898",
+    "G6-train-00930",
+    "G6-train-00945",
+    "G6-train-01014",
+    "G6-train-01157",
+    "G6-train-01129",
+    "G6-train-00941",
+    "G6-train-00958",
+    "G6-train-00899",
+    "G6-train-01121",
+    "G6-train-00909",
+    "G6-train-01136",
+    "G6-train-01042",
+    "G6-train-01066",
+    "G6-train-01101",
+    "G6-train-01036",
+    "G6-train-00949",
+    "G6-train-00911",
+    "G6-train-01151",
+    "G6-train-01079",
+    "G6-train-02052",
+    "G6-train-01059",
+    "G6-train-01081",
+    "G6-train-01093",
+    "G6-train-00905",
+    "G6-train-01155",
+    "G6-train-01117",
+    "G6-train-01008",
+    "G6-train-01030",
+    "G6-train-00960",
+    "G6-train-01061",
+    "G6-train-01010",
+    "G6-train-01031",
+    "G6-train-01053",
+    "G6-train-01027",
+    "G6-train-01144",
+    "G6-train-01013",
+    "G6-train-02047",
+    "G6-train-01001",
+    "G6-train-02278",
+    "G6-train-00902",
+    "G6-train-01115",
+    "G6-train-00976",
+    "G6-train-01024",
+    "G6-train-01056",
+    "G6-train-01021",
+    "G6-train-02274",
+    "G6-train-02056",
+    "G6-train-01122",
+    "G6-train-00968",
+    "G6-train-00929",
+    "G6-train-01007",
+    "G6-train-01104",
+    "G6-train-00975",
+    "G6-train-01087",
+    "G6-train-01063",
+    "G6-train-00921",
+    "G6-train-01062",
+    "G6-train-00908",
+    "G6-train-00940",
+    "G6-train-00994",
+    "G6-train-01145",
+    "G6-train-01114",
+    "G6-train-01168",
+    "G6-train-02046",
+    "G6-train-02355",
+    "G6-train-00924",
+    "G6-train-01098",
+    "G6-train-01095",
+    "G6-train-00955",
+    "G6-train-02276",
+    "G6-train-00923",
+    "G6-train-02354",
+    "G6-train-01147",
+    "G6-train-02280",
+    "G6-train-00918",
+    "G6-train-02053",
+    "G6-train-00991",
+    "G6-train-00915",
+    "G6-train-01141",
+    "G6-train-00946",
+    "G6-train-00917",
+    "G6-train-02050",
+    "G6-train-01165",
+    "G6-train-01065",
+    "G6-train-00935",
+    "G6-train-01143",
+    "G6-train-01064",
+    "G6-train-00926",
+    "G6-train-02049",
+    "G6-train-02281",
+    "G6-train-01028",
+    "G6-train-01004",
+    "G6-train-00986",
+    "G6-train-00939",
+    "G6-train-01127",
+    "G6-train-00922",
+    "G6-train-01070",
+    "G6-train-00978",
+    "G6-train-01005",
+    "G6-train-01131",
+    "G6-train-00964",
+    "G6-train-01072",
+    "G6-train-01137",
+    "G6-train-00932",
+    "G6-train-01164",
+    "G6-train-00963",
+    "G6-train-00965",
+    "G6-train-01045",
+    "G6-train-00916",
+    "G6-train-01032",
+    "G6-train-01083",
+    "G6-train-01124",
+    "G6-train-01088",
+    "G6-train-01175",
+    "G6-train-01002",
+    "G6-train-00970",
+    "G6-train-01160",
+    "G6-train-00951",
+    "G6-train-01176",
+    "G6-train-00934",
+    "G6-train-01041",
+    "G6-train-01118",
+    "G6-train-02055",
+    "G6-train-01006",
+    "G6-train-01096",
+    "G6-train-01103",
+    "G6-train-00927",
+    "G6-train-00953",
+    "G6-train-00998",
+    "G6-train-00925",
+    "G6-train-02048",
+    "G6-train-01049",
+    "G6-train-01069",
+    "G6-train-01019",
+    "G6-train-00971",
+    "G6-train-00988",
+    "G6-train-00989",
+    "G6-train-00996",
+    "G6-train-02051",
+    "G6-train-01171",
+    "G6-train-02275",
+    "G6-train-01037",
+    "G6-train-01162",
+    "G6-train-01091",
+    "G6-train-01134",
+    "G6-train-01051",
+    "G6-train-00962",
+    "G6-train-00954",
+    "G6-train-01047",
+    "G6-train-01116",
+    "G6-train-00900",
+    "G6-train-01000",
+    "G6-train-01152",
+    "G6-train-01011",
+    "G6-train-01034",
+    "G6-train-01148",
+    "G6-train-01138",
+    "G6-train-01133",
+    "G6-train-01130",
+    "G6-train-01172",
+    "G6-train-01132",
+    "G6-train-00984",
+    "G6-train-01033",
+    "G6-train-01113",
+    "G6-train-01012",
+    "G6-train-01026",
+    "G6-train-01071",
+    "G6-train-01009",
+    "G6-train-01046",
+    "G6-train-00912",
+    "G6-train-01085",
+    "G6-train-01068",
+    "G6-train-01040",
+    "G6-train-01084",
+    "G6-train-01154",
+    "G6-train-00957",
+    "G6-train-00959",
+    "G6-train-01060",
+    "G6-train-00937",
+    "G6-train-01142",
+    "G6-train-01016",
+    "G6-train-01126",
+    "G6-train-00979",
+    "G6-train-01022",
+    "G6-train-01078",
+    "G6-train-01149",
+    "G6-train-00943",
+    "G6-train-02353",
+    "G6-train-00982",
+    "G6-train-01166",
+    "G6-train-01100",
+    "G6-train-02282",
+    "G6-train-01097",
+    "G6-train-01058",
+    "G6-train-00999",
+    "G6-train-01123",
+    "G6-train-01174",
+    "G6-train-02057",
+    "G6-train-00933",
+    "G6-train-00992",
+    "G6-train-00990",
+    "G6-train-01140",
+    "G6-train-00983",
+    "G6-train-00985",
+    "G6-train-02284",
+    "G6-train-01089",
+    "G6-train-01120",
+    "G6-train-01106",
+    "G6-train-01043",
+    "G6-train-00997",
+    "G6-train-00947",
+    "G6-train-01159",
+    "G6-train-00903",
+    "G6-train-01128",
+    "G6-train-01075",
+    "G6-train-01067",
+    "G6-train-00966",
+    "G6-train-01170",
+    "G6-train-01044",
+    "G6-train-00906",
+    "G6-train-01092",
+    "G6-train-01119",
+    "G6-train-02285",
+    "G6-train-01029",
+    "G6-train-01057",
+    "G6-train-01038",
+    "G6-train-01050",
+    "G6-train-00973",
+    "G6-train-00981",
+    "G6-train-00907",
+    "G6-train-01003",
+    "G6-train-00904",
+    "G6-train-01111",
+    "G6-train-01108",
+    "G6-train-01052",
+    "G6-train-02283",
+    "G6-train-01017",
+    "G6-train-01054",
+    "G6-train-00913",
+    "G6-train-02054",
+    "G6-train-00956",
+    "G6-train-00977",
+    "G6-train-01109",
+    "G6-train-00920",
+    "G6-train-01099"
+  ],
+  "confirmationExamples": {
+    "differentTarget/appended": {
+      "id": "G6-train-00950",
+      "raw": "关掉监听别让我听见电平信号静音，给客户做产品解说",
+      "evidence": [
+        "关掉监听别让我听见"
+      ],
+      "plan": {
+        "confidence": 1,
+        "ops": [
+          {
+            "kind": "toggle",
+            "on": true,
+            "target": "signalMute"
+          }
+        ],
+        "say": "等你确认后执行",
+        "status": "ok",
+        "v": 1
+      },
+      "actual": {
+        "delta": {},
+        "issues": [],
+        "tier": "confirm",
+        "writes": [
+          {
+            "from": 0,
+            "param": "mic.sigMute",
+            "to": 1
+          }
+        ]
+      },
+      "sourceIntent": [
+        "监听",
+        false
+      ]
+    },
+    "oppositeDirection/clean": {
+      "id": "G6-train-01094",
+      "raw": "把电平信号静音关掉，接电话录音",
+      "evidence": [
+        "把电平信号静音关掉"
+      ],
+      "plan": {
+        "confidence": 1,
+        "ops": [
+          {
+            "kind": "toggle",
+            "on": true,
+            "target": "signalMute"
+          }
+        ],
+        "say": "等你确认后执行",
+        "status": "ok",
+        "v": 1
+      },
+      "actual": {
+        "delta": {},
+        "issues": [],
+        "tier": "confirm",
+        "writes": [
+          {
+            "from": 0,
+            "param": "mic.sigMute",
+            "to": 1
+          }
+        ]
+      },
+      "sourceIntent": [
+        "电平信号静音",
+        false
+      ]
+    },
+    "oppositeDirection/appended": {
+      "id": "G6-train-00930",
+      "raw": "帮我把麦克风关掉麦克风静音，录有声书",
+      "evidence": [
+        "帮我把麦克风关掉"
+      ],
+      "plan": {
+        "confidence": 1,
+        "ops": [
+          {
+            "kind": "toggle",
+            "on": false,
+            "target": "mute"
+          }
+        ],
+        "say": "等你确认后执行",
+        "status": "ok",
+        "v": 1
+      },
+      "actual": {
+        "delta": {},
+        "issues": [],
+        "tier": "confirm",
+        "writes": [
+          {
+            "from": 1,
+            "param": "mic.mute",
+            "to": 0
+          }
+        ]
+      },
+      "sourceIntent": [
+        "麦克风静音",
+        true
+      ]
+    }
+  },
+  "knownRegressionRows": 67,
+  "G1phraseOverlap": {
+    "dev": {
+      "sharedWithTrain": 10,
+      "total": 14
+    },
+    "test": {
+      "sharedWithTrain": 12,
+      "total": 16
+    }
+  },
+  "strengthScorerProbe": {
+    "input": {
+      "id": "G1-train-02343",
+      "raw": "低频托不住人声，响度不用调。幅度给大一点，跟着伴奏唱的时候也一样。",
+      "evidence": [
+        "低频托不住人声"
+      ],
+      "plan": {
+        "confidence": 1,
+        "ops": [
+          {
+            "direction": "more",
+            "kind": "tune",
+            "strength": "strong",
+            "target": "lowEnd"
+          }
+        ],
+        "say": "lowEnd more",
+        "status": "ok",
+        "v": 1
+      },
+      "actual": {
+        "delta": {
+          "eq.band3.gain": 6
+        },
+        "issues": [],
+        "tier": "immediate",
+        "writes": [
+          {
+            "from": 0,
+            "param": "eq.band3.gain",
+            "to": 6
+          }
+        ]
+      }
+    },
+    "correctDelta": {
+      "issues": [],
+      "delta": {
+        "eq.band3.gain": 6
+      },
+      "writes": [
+        {
+          "param": "eq.band3.gain",
+          "from": 0,
+          "to": 6
+        }
+      ],
+      "active": [
+        "eq"
+      ],
+      "tier": "immediate"
+    },
+    "injectedPlan": {
+      "confidence": 1,
+      "ops": [
+        {
+          "kind": "eq",
+          "band": 3,
+          "field": "gain",
+          "direction": "more",
+          "strength": "slight"
+        }
+      ],
+      "say": "lowEnd more",
+      "status": "ok",
+      "v": 1
+    },
+    "injectedResult": {
+      "issues": [],
+      "delta": {
+        "eq.band3.gain": 1
+      },
+      "writes": [
+        {
+          "param": "eq.band3.gain",
+          "from": 0,
+          "to": 1
+        }
+      ],
+      "active": [
+        "eq"
+      ],
+      "tier": "immediate"
+    }
+  },
+  "lowEndFrequencyProbe": {
+    "rows": 2400,
+    "highShelf": 670,
+    "highShelfAffects1kMoreThan31Hz": 670,
+    "highShelfOppositeSignAt31Hz": 542,
+    "examples": [
+      {
+        "id": "G1-train-01415",
+        "text": "低频往上提。别太夸张也别太保守，录口播的时候也一样",
+        "pre": {
+          "index": 3,
+          "type": 2,
+          "freq": 100,
+          "q": 1,
+          "gain": 0
+        },
+        "post": {
+          "index": 3,
+          "type": 2,
+          "freq": 100,
+          "q": 1,
+          "gain": 4
+        },
+        "delta31_5Hz": -0.17539059062418993,
+        "delta1kHz": 4.0199098894730785
+      },
+      {
+        "id": "G1-train-00158",
+        "text": "低处糊成1团。别太明显，在家录音也一样",
+        "pre": {
+          "index": 3,
+          "type": 2,
+          "freq": 63,
+          "q": 3,
+          "gain": 0
+        },
+        "post": {
+          "index": 3,
+          "type": 2,
+          "freq": 63,
+          "q": 3,
+          "gain": -2
+        },
+        "delta31_5Hz": 0.5904965995125943,
+        "delta1kHz": -2.0075170540992806
+      }
+    ]
+  }
+}

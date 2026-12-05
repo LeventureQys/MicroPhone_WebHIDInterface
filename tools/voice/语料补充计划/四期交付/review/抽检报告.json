@@ -1,0 +1,17 @@
+{
+ "generatedAt": "2026-12-04T12:46:44.190Z",
+ "perShard": 50,
+ "shardsCovered": 261,
+ "checked": 13050,
+ "failed": 0,
+ "passRate": 100,
+ "byPackage": {
+  "A": 3250,
+  "B": 2700,
+  "C": 2050,
+  "D": 1650,
+  "E": 2150,
+  "F": 1250
+ },
+ "failures": []
+}

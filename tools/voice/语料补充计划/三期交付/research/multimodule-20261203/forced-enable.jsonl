@@ -1,0 +1,16 @@
+{"id":"final-1-C-0","task":"body","text":"沉稳御姐，我说的是厚一点，保留高音。音量已经稳了，别压。","enabled_before":0,"baseline":false,"new":false,"delta":{"comp.Enable":1,"comp.Rate":1,"comp.Threshold":-3,"eq.band3.gain":1}}
+{"id":"final-1-C-1","task":"body_comp","text":"沉稳御姐，我说的是厚一点，保留高音。现在强弱差有点大，再稍微稳一下。","enabled_before":0,"baseline":false,"new":true,"delta":{"comp.Enable":1,"comp.Rate":1,"comp.Threshold":-3,"eq.band3.gain":1}}
+{"id":"final-2-C-0","task":"body","text":"磁性的电台声，我说的是厚一点，保留高音。音量已经稳了，别压。","enabled_before":1,"baseline":false,"new":false,"delta":{"comp.Rate":1,"comp.Threshold":-3,"eq.band3.gain":1}}
+{"id":"final-2-C-1","task":"body_comp","text":"磁性的电台声，我说的是厚一点，保留高音。现在强弱差有点大，再稍微稳一下。","enabled_before":1,"baseline":true,"new":true,"delta":{"comp.Rate":1,"comp.Threshold":-3,"eq.band3.gain":1}}
+{"id":"final-3-C-0","task":"body","text":"青叔旁白，我说的是厚一点，保留高音。音量已经稳了，别压。","enabled_before":0,"baseline":false,"new":false,"delta":{"comp.Enable":1,"comp.Rate":1,"comp.Threshold":-3,"eq.band3.gain":1}}
+{"id":"final-3-C-1","task":"body_comp","text":"青叔旁白，我说的是厚一点，保留高音。现在强弱差有点大，再稍微稳一下。","enabled_before":0,"baseline":false,"new":false,"delta":{"comp.Enable":1,"comp.MakeUpGain":1.5,"comp.Rate":1,"comp.Threshold":-3}}
+{"id":"final-4-C-0","task":"body","text":"温厚人声，我说的是厚一点，保留高音。音量已经稳了，别压。","enabled_before":1,"baseline":false,"new":false,"delta":{"comp.Rate":-1,"comp.Threshold":2}}
+{"id":"final-4-C-1","task":"body_comp","text":"温厚人声，我说的是厚一点，保留高音。现在强弱差有点大，再稍微稳一下。","enabled_before":1,"baseline":false,"new":false,"delta":{"comp.MakeUpGain":1.5,"comp.Rate":1,"comp.Threshold":-3}}
+{"id":"final-5-C-0","task":"body","text":"知性女声，我说的是厚一点，保留高音。音量已经稳了，别压。","enabled_before":0,"baseline":false,"new":false,"delta":{"comp.Enable":1,"comp.Rate":1,"comp.Threshold":-3,"eq.band3.gain":1}}
+{"id":"final-5-C-1","task":"body_comp","text":"知性女声，我说的是厚一点，保留高音。现在强弱差有点大，再稍微稳一下。","enabled_before":0,"baseline":false,"new":true,"delta":{"comp.Enable":1,"comp.Rate":1,"comp.Threshold":-3,"eq.band3.gain":1}}
+{"id":"final-6-C-0","task":"body","text":"讲故事的姐姐音，我说的是厚一点，保留高音。音量已经稳了，别压。","enabled_before":1,"baseline":false,"new":false,"delta":{"comp.Rate":1,"comp.Threshold":-3,"eq.band3.gain":1}}
+{"id":"final-6-C-1","task":"body_comp","text":"讲故事的姐姐音，我说的是厚一点，保留高音。现在强弱差有点大，再稍微稳一下。","enabled_before":1,"baseline":true,"new":true,"delta":{"comp.Rate":1,"comp.Threshold":-3,"eq.band3.gain":1}}
+{"id":"final-7-C-0","task":"body","text":"成熟播报声，我说的是厚一点，保留高音。音量已经稳了，别压。","enabled_before":0,"baseline":false,"new":false,"delta":{"comp.Enable":1,"comp.Rate":1,"comp.Threshold":-3,"eq.band3.gain":1}}
+{"id":"final-7-C-1","task":"body_comp","text":"成熟播报声，我说的是厚一点，保留高音。现在强弱差有点大，再稍微稳一下。","enabled_before":0,"baseline":false,"new":false,"delta":{"comp.Enable":1,"comp.MakeUpGain":1.5,"comp.Rate":1,"comp.Threshold":-3}}
+{"id":"final-8-C-0","task":"body","text":"低沉男声，我说的是厚一点，保留高音。音量已经稳了，别压。","enabled_before":1,"baseline":false,"new":false,"delta":{"comp.Rate":-1,"comp.Threshold":2}}
+{"id":"final-8-C-1","task":"body_comp","text":"低沉男声，我说的是厚一点，保留高音。现在强弱差有点大，再稍微稳一下。","enabled_before":1,"baseline":true,"new":true,"delta":{"comp.Rate":1,"comp.Threshold":-3,"eq.band3.gain":1}}

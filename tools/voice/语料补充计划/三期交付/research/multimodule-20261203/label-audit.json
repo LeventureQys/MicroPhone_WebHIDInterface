@@ -1,0 +1,47 @@
+{
+  "M3": {
+    "train": 3632,
+    "compression_more_while_off": 232,
+    "still_off": 232,
+    "families": {
+      "A-防爆音与动态": 87,
+      "A-同一句不同初态": 13,
+      "A-停顿门控与轻压缩": 109,
+      "C-角色声线其余": 9,
+      "C-场景表达": 7,
+      "Z-边界-角色词可调": 6,
+      "Z-边界-存在感与方向": 1
+    },
+    "presence_and_noise_labels": {
+      "A-底噪与人声存在感": 120
+    },
+    "dual_start_enc_switch_level": {
+      "(0, 0)": 120
+    },
+    "matching_research_cases": []
+  },
+  "M4": {
+    "train": 450,
+    "compression_more_while_off": 13,
+    "still_off": 1,
+    "families": {
+      "回放-Z-边界-存在感与方向": 1
+    },
+    "presence_and_noise_labels": {
+      "新标-持续噪声双目标": 24
+    },
+    "dual_start_enc_switch_level": {
+      "(0, 0)": 24
+    },
+    "new_dual_last_clause": {
+      "还想让人声更清楚一些。": 24
+    },
+    "matching_research_cases": []
+  },
+  "reference": {
+    "n": 40,
+    "ok": 40,
+    "main": 32,
+    "symptoms": 8
+  }
+}

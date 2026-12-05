@@ -1,0 +1,330 @@
+{
+ "v": 1,
+ "generated_at": null,
+ "cases": [
+  {
+   "id": "DEMO-1",
+   "text": "房里很静，声音有点靠后，让字更清楚，别开降噪。",
+   "verdict": "pass",
+   "reasons": [],
+   "model": {
+    "v": 1,
+    "status": "ok",
+    "ops": [
+     {
+      "kind": "tune",
+      "target": "clarity",
+      "direction": "more",
+      "strength": "slight"
+     }
+    ],
+    "say": "人声靠前，只把字弄清楚",
+    "confidence": 1
+   },
+   "rules": {
+    "preflight": null,
+    "parse": {
+     "v": 1,
+     "status": "ok",
+     "say": "把清晰的地方提一提",
+     "confidence": 1,
+     "ops": [
+      {
+       "kind": "tune",
+       "target": "clarity",
+       "direction": "more",
+       "strength": "slight"
+      }
+     ]
+    },
+    "control": null
+   },
+   "route": "rule",
+   "plan": {
+    "v": 1,
+    "status": "ok",
+    "say": "把清晰的地方提一提",
+    "confidence": 1,
+    "ops": [
+     {
+      "kind": "tune",
+      "target": "clarity",
+      "direction": "more",
+      "strength": "slight"
+     }
+    ]
+   },
+   "delta": {
+    "eq.band5.gain": 1,
+    "eq.band6.gain": 1
+   },
+   "changed": 2,
+   "unchanged": 70
+  },
+  {
+   "id": "DEMO-2",
+   "text": "人声稍靠前一点，风扇底声也轻一点。",
+   "verdict": "pass",
+   "reasons": [],
+   "model": {
+    "v": 1,
+    "status": "ok",
+    "ops": [
+     {
+      "kind": "tune",
+      "target": "clarity",
+      "direction": "more",
+      "strength": "slight"
+     },
+     {
+      "kind": "tune",
+      "target": "noiseFloor",
+      "direction": "less",
+      "strength": "slight"
+     }
+    ],
+    "say": "人声靠前，底噪也降了",
+    "confidence": 1
+   },
+   "rules": {
+    "preflight": null,
+    "parse": {
+     "v": 1,
+     "status": "ok",
+     "say": "把清晰、底噪的地方一起调一调",
+     "confidence": 1,
+     "ops": [
+      {
+       "kind": "tune",
+       "target": "clarity",
+       "direction": "more",
+       "strength": "slight"
+      },
+      {
+       "kind": "tune",
+       "target": "noiseFloor",
+       "direction": "less",
+       "strength": "slight"
+      }
+     ]
+    },
+    "control": null
+   },
+   "route": "rule",
+   "plan": {
+    "v": 1,
+    "status": "ok",
+    "say": "把清晰、底噪的地方一起调一调",
+    "confidence": 1,
+    "ops": [
+     {
+      "kind": "tune",
+      "target": "clarity",
+      "direction": "more",
+      "strength": "slight"
+     },
+     {
+      "kind": "tune",
+      "target": "noiseFloor",
+      "direction": "less",
+      "strength": "slight"
+     }
+    ]
+   },
+   "delta": {
+    "enc.Level": 1,
+    "enc.OnOff": 1,
+    "eq.band5.gain": 1,
+    "eq.band6.gain": 1
+   },
+   "changed": 4,
+   "unchanged": 68
+  },
+  {
+   "id": "DEMO-3",
+   "text": "说话的时候风扇盖字，声音本身已经够亮了。",
+   "verdict": "pass",
+   "reasons": [],
+   "model": {
+    "v": 1,
+    "status": "ok",
+    "ops": [
+     {
+      "kind": "tune",
+      "target": "noiseFloor",
+      "direction": "less",
+      "strength": "medium"
+     }
+    ],
+    "say": "把底噪压下去，音色没变",
+    "confidence": 1
+   },
+   "rules": {
+    "preflight": null,
+    "parse": {
+     "v": 1,
+     "status": "ok",
+     "say": "把底噪的地方收一收",
+     "confidence": 1,
+     "ops": [
+      {
+       "kind": "tune",
+       "target": "noiseFloor",
+       "direction": "less",
+       "strength": "medium"
+      }
+     ]
+    },
+    "control": null
+   },
+   "route": "rule",
+   "plan": {
+    "v": 1,
+    "status": "ok",
+    "say": "把底噪的地方收一收",
+    "confidence": 1,
+    "ops": [
+     {
+      "kind": "tune",
+      "target": "noiseFloor",
+      "direction": "less",
+      "strength": "medium"
+     }
+    ]
+   },
+   "delta": {
+    "enc.Level": 2,
+    "enc.OnOff": 1
+   },
+   "changed": 2,
+   "unchanged": 70
+  },
+  {
+   "id": "DEMO-4",
+   "text": "我扫过，1.25 kHz 那一小条特别顶，轻轻削掉，旁边别跟着暗。",
+   "verdict": "pass",
+   "reasons": [],
+   "model": {
+    "v": 1,
+    "status": "ok",
+    "ops": [
+     {
+      "kind": "tune",
+      "target": "gate",
+      "direction": "more",
+      "strength": "slight"
+     }
+    ],
+    "say": "门收紧一点，底噪没动",
+    "confidence": 1
+   },
+   "rules": {
+    "preflight": null,
+    "parse": {
+     "v": 1,
+     "status": "ok",
+     "say": "把1250Hz 附近增益压一压",
+     "confidence": 1,
+     "ops": [
+      {
+       "kind": "eq",
+       "centerHz": 1250,
+       "field": "gain",
+       "direction": "less",
+       "strength": "slight"
+      }
+     ]
+    },
+    "control": null
+   },
+   "route": "rule",
+   "plan": {
+    "v": 1,
+    "status": "ok",
+    "say": "把1250Hz 附近增益压一压",
+    "confidence": 1,
+    "ops": [
+     {
+      "kind": "eq",
+      "centerHz": 1250,
+      "field": "gain",
+      "direction": "less",
+      "strength": "slight"
+     }
+    ]
+   },
+   "delta": {
+    "eq.band5.freq": 250,
+    "eq.band5.gain": -2,
+    "eq.band5.q": 2.3
+   },
+   "changed": 3,
+   "unchanged": 69
+  },
+  {
+   "id": "DEMO-5",
+   "text": "想要御姐那种声音。我指的是说话稳一点、别那么薄，高音保持。",
+   "verdict": "pass",
+   "reasons": [],
+   "model": {
+    "v": 1,
+    "status": "ok",
+    "ops": [
+     {
+      "kind": "tune",
+      "target": "compression",
+      "direction": "more",
+      "strength": "medium"
+     }
+    ],
+    "say": "动态压紧一些",
+    "confidence": 1
+   },
+   "rules": {
+    "preflight": null,
+    "parse": {
+     "v": 1,
+     "status": "ok",
+     "say": "把温暖的地方提一提",
+     "confidence": 1,
+     "ops": [
+      {
+       "kind": "eq",
+       "band": 3,
+       "field": "gain",
+       "direction": "more",
+       "strength": "slight"
+      }
+     ]
+    },
+    "control": null
+   },
+   "route": "rule",
+   "plan": {
+    "v": 1,
+    "status": "ok",
+    "say": "把温暖的地方提一提",
+    "confidence": 1,
+    "ops": [
+     {
+      "kind": "eq",
+      "band": 3,
+      "field": "gain",
+      "direction": "more",
+      "strength": "slight"
+     }
+    ]
+   },
+   "delta": {
+    "eq.band3.gain": 1
+   },
+   "changed": 1,
+   "unchanged": 71
+  }
+ ],
+ "summary": {
+  "cases": 5,
+  "pass": 5,
+  "fail": 0
+ }
+}

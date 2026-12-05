@@ -1,0 +1,51 @@
+{
+  "sft/train.jsonl": {
+    "rows": 120000,
+    "bytes": 210732813,
+    "sha256": "342ac8b01ac22892a405d4dc9e79170442c7bb9907506abcddab7b3657a40092",
+    "parts": [
+      {
+        "part": "part-001.jsonl.gz",
+        "rows": 19156,
+        "bytes": 33555972,
+        "sha256": "60c7e875e28b7a9fa8f07f876a348ac141384cf43dca460b63a64eb4fe8fa491"
+      },
+      {
+        "part": "part-002.jsonl.gz",
+        "rows": 19113,
+        "bytes": 33555190,
+        "sha256": "28d3f04e03cab2b73174c6fccf881fb0e67001a89c33e63e76ee8befab5e4116"
+      },
+      {
+        "part": "part-003.jsonl.gz",
+        "rows": 19080,
+        "bytes": 33555673,
+        "sha256": "5763791ff4bc23910acfa3c40cf8419850fce7148a6d1d83402b64f38194e39f"
+      },
+      {
+        "part": "part-004.jsonl.gz",
+        "rows": 19126,
+        "bytes": 33555145,
+        "sha256": "b42754548cdf273e74fdf2ee27c4b52f626827f238cf74dd8ce8190eefc8e62e"
+      },
+      {
+        "part": "part-005.jsonl.gz",
+        "rows": 19090,
+        "bytes": 33555183,
+        "sha256": "1f2e6354e42f9e2ddb572008cf1c7a3f5ae4d74d33958588d6e2de658771fcab"
+      },
+      {
+        "part": "part-006.jsonl.gz",
+        "rows": 19074,
+        "bytes": 33555963,
+        "sha256": "8e8b33537546a19298acf5849c0e3c1d8148880480a3ab4b203ae215b236cbd8"
+      },
+      {
+        "part": "part-007.jsonl.gz",
+        "rows": 5361,
+        "bytes": 9399687,
+        "sha256": "172560244b8d6811eb2c23167a1a6662a70d3da5161fd2f156bdbd394f4561cf"
+      }
+    ]
+  }
+}

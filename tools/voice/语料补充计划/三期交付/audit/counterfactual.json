@@ -1,0 +1,16 @@
+{
+ "dev": {
+  "rows": 240,
+  "real_pairs": 103,
+  "described": 226,
+  "annotated": 238,
+  "ratio": 0.992
+ },
+ "sealed": {
+  "rows": 240,
+  "real_pairs": 106,
+  "described": 232,
+  "annotated": 240,
+  "ratio": 1.0
+ }
+}

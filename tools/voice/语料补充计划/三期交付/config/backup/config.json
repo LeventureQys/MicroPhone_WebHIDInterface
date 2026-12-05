@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "tier": "ft",
+  "evalTier": "ft",
+  "model": "Qwen3-1.7B-m001-relative-Q4_K_M.gguf",
+  "promptMode": "system",
+  "chosenAt": "2026-12-01T02:37:38+00:00",
+  "source": "tools/voice/eval/tuning.py"
+}

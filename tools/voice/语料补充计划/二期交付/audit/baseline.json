@@ -1,0 +1,650 @@
+{
+ "v": 1,
+ "generated_at": null,
+ "repo": "D:\\WorkShop\\MicroPhone_WebHIDInterface",
+ "inputs": {
+  "sft/train.jsonl": {
+   "bytes": 204846418,
+   "sha256": "761cc00ab33afbda293579a4d2e00d58d36353332f65d6bdec8213d36afea342"
+  },
+  "sft/holdout.jsonl": {
+   "bytes": 4093501,
+   "sha256": "602178f5073ffcbfd603b9545b18fde82d9d2faf916632f10d5ebdc65b4bfe38"
+  },
+  "sealed/test.jsonl": {
+   "bytes": 6148195,
+   "sha256": "5988963e31d1db7094b9cf6075c4f0d5b9c9e71275538a7c1f305a9a13631cb3"
+  },
+  "review/train/（清单哈希）": {
+   "files": 1239,
+   "bytes": 328119681,
+   "sha256": "f8bdaba55535e0158d1b83485abacb329b7324deff7b5f29674c7393c6627a37"
+  },
+  "review/dev/（清单哈希）": {
+   "files": 28,
+   "bytes": 6504477,
+   "sha256": "9882b63092c77eeaf46ea8bab24f61d0d18c0576ed81c7470847a4a36af50a04"
+  },
+  "sealed/review/（清单哈希）": {
+   "files": 40,
+   "bytes": 9786887,
+   "sha256": "9624849029af13636e637f1df6bdcb5f671a7ac7e38e1645fa8ba28378017530"
+  },
+  "shards/（清单哈希）": {
+   "files": 339,
+   "bytes": 329243879,
+   "sha256": "61c7eb93942eb730478e4f73122583260fa51b595d8de1209651cff49a555566"
+  },
+  "cells/（清单哈希）": {
+   "files": 339,
+   "bytes": 14637343,
+   "sha256": "22dc124549113540084491d698ef249920acae9916cfbff57ca6663429d1061f"
+  },
+  "seeds/（清单哈希）": {
+   "files": 339,
+   "bytes": 14392562,
+   "sha256": "50401636c37b8a96eef84ef7619d76af3071bf952bc43b4118a3d4f1dbd2d0b2"
+  },
+  "工具/（清单哈希）": {
+   "files": 12,
+   "bytes": 137419,
+   "sha256": "4ed4d4df039554f390cba229e26477232088810ff090bef63bab8c7b6c068c26"
+  },
+  "清单/（清单哈希）": {
+   "files": 10,
+   "bytes": 303175,
+   "sha256": "d4880335907f8a2105a25d2dbbb4c5c50d3c69e1d6f0c3e89ae7935891015699"
+  },
+  "knowledge/（清单哈希）": {
+   "files": 3,
+   "bytes": 316536,
+   "sha256": "713ddefa50194098b7cdd7ec5a89822e256ef0e6555a083d29cdbedb9afd2f1e"
+  }
+ },
+ "row_counts": {
+  "sft/train.jsonl": 120000,
+  "sft/holdout.jsonl": 2400,
+  "sealed/test.jsonl": 3600,
+  "review/train 唯一 ID 数": 120672,
+  "review/train 有而 sft/train 没有的 ID": 672,
+  "review/train ID 重复": 0,
+  "已按 sft/train ID 过滤": true,
+  "过滤后纳入统计的行数": 120000,
+  "与 sft/train 行数一致": true
+ },
+ "actions": {
+  "定义": "len(plan.ops)，按 review/train 全量 120000 行统计",
+  "分母": 120000,
+  "按动作数": {
+   "1": 114000,
+   "0": 6000
+  },
+  "单动作": 114000,
+  "零动作": 6000,
+  "二到四动作": 0,
+  "动作 kind 次数": {
+   "tune": 59671,
+   "offset": 16058,
+   "set": 15471,
+   "eq": 9600,
+   "recipe": 7200,
+   "toggle": 3669,
+   "tone": 1067,
+   "scene": 1055,
+   "undo": 209
+  }
+ },
+ "t01": {
+  "定义": "T01 行内 expect.delta 涉及的顶层字段组（eq 算一组）",
+  "行数": 30000,
+  "只改 EQ": 29642,
+  "无差分": 358,
+  "其它": 0,
+  "只改EQ占比": 0.988067
+ },
+ "multi_group": {
+  "定义": "expect.delta 中非零字段的顶层组数 ≥2；7 个 EQ 段共用一个组",
+  "分子": 2209,
+  "分母": 120000,
+  "按组数分布": {
+   "1": 102369,
+   "0": 15422,
+   "2": 1154,
+   "5": 702,
+   "3": 221,
+   "4": 132
+  },
+  "按包": {
+   "T07": 1154,
+   "T08": 1055
+  },
+  "样本ID": [
+   "T07-train-101-41",
+   "T07-train-101-42",
+   "T07-train-101-43",
+   "T07-train-101-44",
+   "T07-train-101-45",
+   "T07-train-101-46",
+   "T07-train-101-47",
+   "T07-train-101-48",
+   "T07-train-101-89",
+   "T07-train-101-90",
+   "T07-train-101-91",
+   "T07-train-101-92",
+   "T07-train-101-93",
+   "T07-train-101-94",
+   "T07-train-101-95",
+   "T07-train-101-96",
+   "T07-train-102-37",
+   "T07-train-102-38",
+   "T07-train-102-39",
+   "T07-train-102-40"
+  ]
+ },
+ "t04": {
+  "定义": "T04 行内 expect.delta 出现的 EQ 字段集合",
+  "行数": 9600,
+  "只动 q": 3395,
+  "只动 gain": 3348,
+  "只动 freq": 2829,
+  "只动 type": 0,
+  "同段≥2类字段": 0,
+  "无差分": 28,
+  "四项之和": 9600
+ },
+ "eq_type": {
+  "定义": "plan 中 set/offset 的 param 以 .type 结尾（或 eq 动作 field=type）的行数",
+  "分子": 1596,
+  "分母": 120000,
+  "取值分布": {
+   "2": 536,
+   "1": 531,
+   "0": 529
+  },
+  "按包": {
+   "T03": 1596
+  }
+ },
+ "literals": {
+  "定义": "text 字段逐字包含（不做同义、不做分词）；只计这些字面形式",
+  "分母": 120000,
+  "计数": {
+   "御姐": 0,
+   "萝莉": 0,
+   "正太": 0,
+   "青叔": 0,
+   "亲书": 0,
+   "低层": 0,
+   "低沉": 21,
+   "磁性": 284
+  },
+  "按包": {
+   "低沉": {
+    "T09": 9,
+    "T01": 5,
+    "T05": 3,
+    "T02": 2,
+    "T06": 1,
+    "T07": 1
+   },
+   "磁性": {
+    "T01": 263,
+    "T10": 10,
+    "T02": 8,
+    "T09": 3
+   }
+  },
+  "样本": {
+   "低沉": [
+    {
+     "id": "T01-train-148-55",
+     "text": "想要一点低沉的托底，音量别动。"
+    },
+    {
+     "id": "T01-train-159-90",
+     "text": "不是嫌低沉，是这段真得亮起来。"
+    },
+    {
+     "id": "T01-train-232-70",
+     "text": "现在低沉得有点拖。"
+    },
+    {
+     "id": "T01-train-307-85",
+     "text": "要暗很多，那种低沉的播报感。"
+    },
+    {
+     "id": "T01-train-366-67",
+     "text": "语音日记想听着低沉，顶上收很多，响度别跟着变。"
+    }
+   ],
+   "磁性": [
+    {
+     "id": "T01-train-101-32",
+     "text": "要有点磁性，中间那段不用改。"
+    },
+    {
+     "id": "T01-train-102-98",
+     "text": "人声太干，加些暖意和磁性。"
+    },
+    {
+     "id": "T01-train-104-66",
+     "text": "人声缺厚度，加点磁性。"
+    },
+    {
+     "id": "T01-train-106-29",
+     "text": "睡前想让人声厚一点点，带点磁性。"
+    },
+    {
+     "id": "T01-train-106-34",
+     "text": "人声太瘦了，添点厚度和磁性。"
+    }
+   ]
+  }
+ },
+ "packages": {
+  "T01": {
+   "行数": 30000,
+   "动作数": {
+    "1": 30000
+   },
+   "status": {
+    "ok": 30000
+   },
+   "顶层组数": {
+    "1": 29642,
+    "0": 358
+   },
+   "来源": {
+    "合成": 30000
+   },
+   "expect.outcome": {
+    "applied": 29642,
+    "unchanged": 358
+   },
+   "配方": {},
+   "family 数": 7,
+   "top family": {
+    "音色-brightness": 4320,
+    "音色-warmth": 4313,
+    "音色-lowEnd": 4293,
+    "音色-sibilance": 4292,
+    "音色-muddiness": 4270,
+    "音色-clarity": 4267
+   }
+  },
+  "T02": {
+   "行数": 18000,
+   "动作数": {
+    "1": 18000
+   },
+   "status": {
+    "ok": 18000
+   },
+   "顶层组数": {
+    "1": 17788,
+    "0": 212
+   },
+   "来源": {
+    "合成": 18000
+   },
+   "expect.outcome": {
+    "applied": 17788,
+    "unchanged": 212
+   },
+   "配方": {},
+   "family 数": 7,
+   "top family": {
+    "方向-brightness": 2589,
+    "方向-lowEnd": 2582,
+    "方向-sibilance": 2575,
+    "方向-muddiness": 2571,
+    "方向-warmth": 2570,
+    "方向-clarity": 2567
+   }
+  },
+  "T03": {
+   "行数": 16800,
+   "动作数": {
+    "1": 16800
+   },
+   "status": {
+    "ok": 16800
+   },
+   "顶层组数": {
+    "1": 13336,
+    "0": 3464
+   },
+   "来源": {
+    "合成": 16800
+   },
+   "expect.outcome": {
+    "applied": 13336,
+    "unchanged": 3076,
+    "needs-confirm": 388
+   },
+   "配方": {},
+   "family 数": 3,
+   "top family": {
+    "绝对设值": 8624,
+    "枚举与开关设值": 4118,
+    "相对增减": 4058
+   }
+  },
+  "T04": {
+   "行数": 9600,
+   "动作数": {
+    "1": 9600
+   },
+   "status": {
+    "ok": 9600
+   },
+   "顶层组数": {
+    "1": 9572,
+    "0": 28
+   },
+   "来源": {
+    "合成": 9600
+   },
+   "expect.outcome": {
+    "applied": 9572,
+    "unchanged": 28
+   },
+   "配方": {},
+   "family 数": 17,
+   "top family": {
+    "EQ 第 3 段 q": 587,
+    "EQ 第 4 段 freq": 577,
+    "EQ 第 3 段 freq": 576,
+    "EQ 第 4 段 q": 576,
+    "EQ 第 5 段 q": 576,
+    "EQ 第 4 段 gain": 575
+   }
+  },
+  "T05": {
+   "行数": 12000,
+   "动作数": {
+    "1": 12000
+   },
+   "status": {
+    "ok": 12000
+   },
+   "顶层组数": {
+    "1": 10341,
+    "0": 1659
+   },
+   "来源": {
+    "合成": 12000
+   },
+   "expect.outcome": {
+    "applied": 10341,
+    "unchanged": 1659
+   },
+   "配方": {},
+   "family 数": 1,
+   "top family": {
+    "相对增减": 12000
+   }
+  },
+  "T06": {
+   "行数": 9600,
+   "动作数": {
+    "1": 9600
+   },
+   "status": {
+    "ok": 9600
+   },
+   "顶层组数": {
+    "1": 8775,
+    "0": 825
+   },
+   "来源": {
+    "合成": 9600
+   },
+   "expect.outcome": {
+    "applied": 8775,
+    "unchanged": 825
+   },
+   "配方": {},
+   "family 数": 1,
+   "top family": {
+    "动态与噪声": 9600
+   }
+  },
+  "T07": {
+   "行数": 7200,
+   "动作数": {
+    "1": 7200
+   },
+   "status": {
+    "ok": 7200
+   },
+   "顶层组数": {
+    "1": 6021,
+    "2": 1154,
+    "0": 25
+   },
+   "来源": {
+    "合成": 7200
+   },
+   "expect.outcome": {
+    "applied": 7175,
+    "unchanged": 25
+   },
+   "配方": {
+    "speechLevel": 620,
+    "singDynamics": 612,
+    "peakGuard": 610,
+    "quietTail": 600,
+    "keyboardGap": 599,
+    "highEss": 597,
+    "lowBoom": 597,
+    "gentleGate": 596,
+    "fanNoise": 594,
+    "midForward": 594,
+    "meeting": 592,
+    "liveGuard": 589
+   },
+   "family 数": 2,
+   "top family": {
+    "点名配方": 3670,
+    "配方内单项": 3530
+   }
+  },
+  "T08": {
+   "行数": 6000,
+   "动作数": {
+    "1": 6000
+   },
+   "status": {
+    "ok": 6000
+   },
+   "顶层组数": {
+    "0": 2851,
+    "1": 2094,
+    "5": 702,
+    "3": 221,
+    "4": 132
+   },
+   "来源": {
+    "合成": 6000
+   },
+   "expect.outcome": {
+    "applied": 3149,
+    "unchanged": 2250,
+    "needs-confirm": 601
+   },
+   "配方": {},
+   "family 数": 4,
+   "top family": {
+    "开关": 3669,
+    "音色": 1067,
+    "场景": 1055,
+    "撤销": 209
+   }
+  },
+  "T09": {
+   "行数": 6000,
+   "动作数": {
+    "0": 6000
+   },
+   "status": {
+    "unsupported": 4016,
+    "clarify": 1984
+   },
+   "顶层组数": {
+    "0": 6000
+   },
+   "来源": {
+    "合成": 6000
+   },
+   "expect.outcome": {
+    "no-write": 6000
+   },
+   "配方": {},
+   "family 数": 2,
+   "top family": {
+    "能力边界-拒绝": 4016,
+    "能力边界-追问": 1984
+   }
+  },
+  "T10": {
+   "行数": 4800,
+   "动作数": {
+    "1": 4800
+   },
+   "status": {
+    "ok": 4800
+   },
+   "顶层组数": {
+    "1": 4800
+   },
+   "来源": {
+    "合成": 4800
+   },
+   "expect.outcome": {
+    "applied": 4800
+   },
+   "配方": {},
+   "family 数": 5,
+   "top family": {
+    "口语-同音误听": 964,
+    "口语-自我纠正": 962,
+    "口语-语气词与停顿": 961,
+    "口语-重复词": 958,
+    "口语-数字单位误听": 955
+   }
+  }
+ },
+ "seeds": {
+  "定义": "seed_id 在 review/train 中出现的行数分布",
+  "独立 seed_id 数": 30614,
+  "每个 seed 的行数分布": {
+   "4": 28591,
+   "3": 1652,
+   "2": 309,
+   "1": 62
+  },
+  "跨包 seed（同 seed_id 出现在多个包）": 0,
+  "重复文本（同 text 出现 >1 次）": 0,
+  "重复文本行占比": 0.0
+ },
+ "replay": {
+  "定义": "历史入口与首轮试训的动作数分布；只读，缺文件为 null",
+  "historical_data/train.jsonl": {
+   "path": "tools/voice/data/train.jsonl",
+   "sha256": "b21b1db739facb847d232eca32a79107cf754bd1c4e1ad7ac249c98248c7c93b",
+   "行数": 4549,
+   "动作数分布": {
+    "1": 3659,
+    "0": 708,
+    "2": 120,
+    "3": 62
+   }
+  },
+  "train_out_jsonl": [
+   {
+    "path": "tools/voice/train/out/relative-data/holdout.jsonl",
+    "行数": 36,
+    "bytes": 61138
+   },
+   {
+    "path": "tools/voice/train/out/relative-data/train.jsonl",
+    "行数": 266,
+    "bytes": 447411
+   },
+   {
+    "path": "tools/voice/train/out/relative-v1-data/effects.jsonl",
+    "行数": 48,
+    "bytes": 81716
+   },
+   {
+    "path": "tools/voice/train/out/relative-v1-data/holdout.jsonl",
+    "行数": 42,
+    "bytes": 71127
+   },
+   {
+    "path": "tools/voice/train/out/relative-v1-data/test.jsonl",
+    "行数": 22,
+    "bytes": 37232
+   },
+   {
+    "path": "tools/voice/train/out/relative-v1-data/train.jsonl",
+    "行数": 337,
+    "bytes": 565391
+   },
+   {
+    "path": "tools/voice/train/out/tuning-data/holdout.jsonl",
+    "行数": 521,
+    "bytes": 147842
+   },
+   {
+    "path": "tools/voice/train/out/tuning-data/train.jsonl",
+    "行数": 686,
+    "bytes": 150267
+   }
+  ],
+  "听感纠偏文件": [
+   {
+    "path": "tools/voice/语料补充计划/听感纠偏/prepare.py",
+    "bytes": 6285
+   },
+   {
+    "path": "tools/voice/语料补充计划/听感纠偏/verify_device.py",
+    "bytes": 2414
+   },
+   {
+    "path": "tools/voice/语料补充计划/听感纠偏/修复与验收.md",
+    "bytes": 4402
+   }
+  ]
+ },
+ "notes": [
+  "本表全部由 review/train 的 expect.delta 现算；与 sft/train.jsonl 的 ID 集合已对齐（行数一致即为通过）。",
+  "「顶层字段组」= paramId 第一个点之前的段名；eq.band1..7 共用一个组。",
+  "零差分指 expect.delta 为空对象；它不等于「计划非法」，需结合 plan.status 与 expect.outcome 一起看。"
+ ],
+ "全局分布": {
+  "status": {
+   "ok": 114000,
+   "unsupported": 4016,
+   "clarify": 1984
+  },
+  "expect.outcome": {
+   "applied": 104578,
+   "unchanged": 8433,
+   "no-write": 6000,
+   "needs-confirm": 989
+  },
+  "source_type": {
+   "合成": 120000
+  },
+  "顶层组数": {
+   "1": 102369,
+   "0": 15422,
+   "2": 1154,
+   "5": 702,
+   "3": 221,
+   "4": 132
+  }
+ }
+}

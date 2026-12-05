@@ -17,3 +17,13 @@ src/renderer/src/eq/curve.ts -text
 # r3 的清单按字节哈希检出，禁止换行转换
 tools/voice/语料补充计划/四期方向修复/版本/** -text
 tools/voice/语料补充计划/四期方向修复/工具/** -text
+
+# 保留历史交付与暂停证据的原始字节，避免 Windows 检出后改变哈希。
+tools/voice/语料补充计划/二期交付/** -text
+tools/voice/语料补充计划/三期交付/** -text
+tools/voice/语料补充计划/四期交付/** -text
+tools/voice/语料补充计划/听感纠偏/** -text
+tools/voice/语料补充计划/四期方向修复/返修工具/** -text
+tools/voice/语料补充计划/四期方向修复/临时/r4-probe.jsonl -text
+artifacts/voice/phase4-direction-repair-acceptance/** -text
+artifacts/voice/r3-acceptance-20261205/** -text

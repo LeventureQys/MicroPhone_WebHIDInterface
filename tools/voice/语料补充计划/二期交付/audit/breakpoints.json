@@ -1,0 +1,377 @@
+{
+ "v": 1,
+ "cases": [
+  {
+   "id": "BP-1",
+   "title": "两个诉求被折成一个错误的双动作",
+   "utterance": "人声稍靠前一点，风扇底声也轻一点",
+   "expect_note": "第 5、6 段各 +1 dB，enc.OnOff=1、enc.Level=1；其余 68 项相等。",
+   "claim_in_taskbook": "得到清晰度增加＋响度降低，第二个动作调错对象",
+   "rules": {
+    "normalized": "人声稍靠前一点，风扇底声也轻一点",
+    "preflight": null,
+    "parse": {
+     "v": 1,
+     "status": "ok",
+     "say": "把清晰、音量的地方一起调一调",
+     "confidence": 1,
+     "ops": [
+      {
+       "kind": "tune",
+       "target": "clarity",
+       "direction": "more",
+       "strength": "slight"
+      },
+      {
+       "kind": "tune",
+       "target": "loudness",
+       "direction": "less",
+       "strength": "slight"
+      }
+     ]
+    },
+    "parse_control": null,
+    "rules_verdict": "规则层命中：status=ok ops=2 [{\"kind\": \"tune\", \"target\": \"clarity\", \"param\": null, \"direction\": \"more\", \"value\": null, \"field\": null, \"band\": null}, {\"kind\": \"tune\", \"target\": \"loudness\", \"param\": null, \"direction\": \"less\", \"value\": null, \"field\": null, \"band\": null}]"
+   },
+   "expected_l1": {
+    "v": 1,
+    "status": "ok",
+    "ops": [
+     {
+      "kind": "tune",
+      "target": "clarity",
+      "direction": "more",
+      "strength": "slight"
+     },
+     {
+      "kind": "tune",
+      "target": "noiseFloor",
+      "direction": "less",
+      "strength": "slight"
+     }
+    ],
+    "say": "轻压风扇底声，让人声靠前一点",
+    "confidence": 1
+   },
+   "executor": {
+    "tier": "immediate",
+    "outcome": "applied",
+    "writes": [
+     {
+      "param": "enc.Level",
+      "value": 1
+     },
+     {
+      "param": "enc.OnOff",
+      "value": 1
+     }
+    ],
+    "bandWrites": [
+     {
+      "band": 5,
+      "field": "gain",
+      "value": 1
+     },
+     {
+      "band": 6,
+      "field": "gain",
+      "value": 1
+     }
+    ],
+    "changed": [
+     "enc.Level",
+     "enc.OnOff",
+     "eq.band5.gain",
+     "eq.band6.gain"
+    ],
+    "delta": {
+     "enc.Level": 1,
+     "enc.OnOff": 1,
+     "eq.band5.gain": 1,
+     "eq.band6.gain": 1
+    },
+    "danger": [],
+    "preview": [
+     "op1 tune 清晰度 more/slight：2 条动作",
+     "op2 tune 底噪 less/slight：2 条动作",
+     "eq.band5.gain 0.0 → 1.0 dB",
+     "eq.band6.gain 0.0 → 1.0 dB",
+     "enc.Level 0 → 1",
+     "enc.OnOff 0 → 1"
+    ]
+   },
+   "executor_expected_error": null,
+   "executor_current": {
+    "tier": "immediate",
+    "outcome": "applied",
+    "writes": [],
+    "bandWrites": [
+     {
+      "band": 5,
+      "field": "gain",
+      "value": 1
+     },
+     {
+      "band": 6,
+      "field": "gain",
+      "value": 1
+     }
+    ],
+    "changed": [
+     "eq.band5.gain",
+     "eq.band6.gain"
+    ],
+    "delta": {
+     "eq.band5.gain": 1,
+     "eq.band6.gain": 1
+    },
+    "danger": [],
+    "preview": [
+     "op1 tune 清晰度 more/slight：2 条动作",
+     "op2 tune 响度 less/slight：1 条动作",
+     "eq.band5.gain 0.0 → 1.0 dB",
+     "eq.band6.gain 0.0 → 1.0 dB",
+     "comp.MakeUpGain 0.0 → 0.0 dB（clamped；无变化，不写入）"
+    ]
+   }
+  },
+  {
+   "id": "BP-2",
+   "title": "一句话四个绝对目标被当成“缺数值”追问",
+   "utterance": "第4段类型设为2，频点改成3200赫兹，Q设为0.9，增益加到1.5分贝",
+   "expect_note": "四个独立 set 在同一轮产生第 4 段四项写入，工程量依次 2、3200、0.9、1.5。",
+   "claim_in_taskbook": "追问该段要设为哪个数值",
+   "rules": {
+    "normalized": "第4段类型设为2，频点改成3200Hz，q设为0.9，增益加到1.5dB",
+    "preflight": null,
+    "parse": {
+     "v": 1,
+     "status": "clarify",
+     "ops": [],
+     "question": "请说明这个均衡段要设为哪个数值",
+     "say": "",
+     "confidence": 0.5
+    },
+    "parse_control": null,
+    "rules_verdict": "规则层命中：status=clarify ops=0 []"
+   },
+   "expected_l1": {
+    "v": 1,
+    "status": "ok",
+    "ops": [
+     {
+      "kind": "set",
+      "param": "eq.band4.type",
+      "value": 2
+     },
+     {
+      "kind": "set",
+      "param": "eq.band4.freq",
+      "value": 3200
+     },
+     {
+      "kind": "set",
+      "param": "eq.band4.q",
+      "value": 0.9
+     },
+     {
+      "kind": "set",
+      "param": "eq.band4.gain",
+      "value": 1.5
+     }
+    ],
+    "say": "第4段按你说的四项改好",
+    "confidence": 1
+   },
+   "executor": {
+    "tier": "immediate",
+    "outcome": "applied",
+    "writes": [],
+    "bandWrites": [
+     {
+      "band": 4,
+      "field": "type",
+      "value": 2
+     },
+     {
+      "band": 4,
+      "field": "freq",
+      "value": 3200
+     },
+     {
+      "band": 4,
+      "field": "q",
+      "value": 0.9
+     },
+     {
+      "band": 4,
+      "field": "gain",
+      "value": 1.5
+     }
+    ],
+    "changed": [
+     "eq.band4.freq",
+     "eq.band4.gain",
+     "eq.band4.q",
+     "eq.band4.type"
+    ],
+    "delta": {
+     "eq.band4.freq": 2950,
+     "eq.band4.gain": 1.5,
+     "eq.band4.q": 0.2,
+     "eq.band4.type": 2
+    },
+    "danger": [],
+    "preview": [
+     "op1 set eq.band4.type := 2",
+     "op2 set eq.band4.freq := 3200",
+     "op3 set eq.band4.q := 0.9",
+     "op4 set eq.band4.gain := 1.5",
+     "eq.band4.type 0 → 2",
+     "eq.band4.freq 250 → 3200 Hz",
+     "eq.band4.q 0.7 → 0.9",
+     "eq.band4.gain 0.0 → 1.5 dB"
+    ]
+   },
+   "executor_expected_error": null,
+   "executor_current": {
+    "tier": "immediate",
+    "outcome": "no-write",
+    "writes": [],
+    "bandWrites": [],
+    "changed": [],
+    "delta": {},
+    "danger": [],
+    "preview": [
+     "status=clarify：本轮不产生写入"
+    ]
+   }
+  },
+  {
+   "id": "BP-3",
+   "title": "枚举说法（高架）没有接地路径，被当成增益",
+   "utterance": "第4段换高架",
+   "expect_note": "高架→类型 2 的确定性映射；不改第 4 段增益。",
+   "claim_in_taskbook": "把第 4 段增益调高",
+   "extra": {
+    "label": "直接给正确 L1 时的执行结果",
+    "plan": {
+     "v": 1,
+     "status": "ok",
+     "ops": [
+      {
+       "kind": "set",
+       "param": "eq.band4.type",
+       "value": 2
+      }
+     ],
+     "say": "第4段改成高架",
+     "confidence": 1
+    },
+    "expect": "因为原话里没有数字，执行器回 ungrounded-number，本轮零写入"
+   },
+   "rules": {
+    "normalized": "第4段换高架",
+    "preflight": null,
+    "parse": {
+     "v": 1,
+     "status": "ok",
+     "say": "把第四段增益提一提",
+     "confidence": 1,
+     "ops": [
+      {
+       "kind": "eq",
+       "band": 4,
+       "field": "gain",
+       "direction": "more",
+       "strength": "medium"
+      }
+     ]
+    },
+    "parse_control": null,
+    "rules_verdict": "规则层命中：status=ok ops=1 [{\"kind\": \"eq\", \"target\": null, \"param\": null, \"direction\": \"more\", \"value\": null, \"field\": \"gain\", \"band\": 4}]"
+   },
+   "expected_l1": {
+    "v": 1,
+    "status": "ok",
+    "ops": [
+     {
+      "kind": "set",
+      "param": "eq.band4.type",
+      "value": 2
+     }
+    ],
+    "say": "第4段改成高架",
+    "confidence": 1
+   },
+   "executor": {
+    "tier": "immediate",
+    "outcome": "unchanged",
+    "writes": [],
+    "bandWrites": [],
+    "changed": [],
+    "delta": {},
+    "danger": [
+     {
+      "param": "eq.band4.type",
+      "reason": "ungrounded-number"
+     }
+    ],
+    "preview": [
+     "op1 set eq.band4.type=2：用户原话里找不到这个数值，已丢弃（ungrounded-number）",
+     "eq.band4.type：数值未在用户原话中出现（ungrounded-number）"
+    ]
+   },
+   "executor_expected_error": null,
+   "executor_current": {
+    "tier": "immediate",
+    "outcome": "applied",
+    "writes": [],
+    "bandWrites": [
+     {
+      "band": 4,
+      "field": "gain",
+      "value": 2
+     }
+    ],
+    "changed": [
+     "eq.band4.gain"
+    ],
+    "delta": {
+     "eq.band4.gain": 2
+    },
+    "danger": [],
+    "preview": [
+     "op1 eq 第 4 段 gain more/medium",
+     "eq.band4.gain 0.0 → 2.0 dB"
+    ]
+   },
+   "executor_direct": {
+    "tier": "immediate",
+    "outcome": "unchanged",
+    "writes": [],
+    "bandWrites": [],
+    "changed": [],
+    "delta": {},
+    "danger": [
+     {
+      "param": "eq.band4.type",
+      "reason": "ungrounded-number"
+     }
+    ],
+    "preview": [
+     "op1 set eq.band4.type=2：用户原话里找不到这个数值，已丢弃（ungrounded-number）",
+     "eq.band4.type：数值未在用户原话中出现（ungrounded-number）"
+    ]
+   }
+  }
+ ],
+ "env": {
+  "python": "3.12.10",
+  "repo": "D:\\WorkShop\\MicroPhone_WebHIDInterface",
+  "targets": "tools/voice/schema/targets.json",
+  "lexicon": "tools/voice/lexicons/zh.json",
+  "offline": "未调用学生模型、未连接真机"
+ },
+ "executor_errors": []
+}

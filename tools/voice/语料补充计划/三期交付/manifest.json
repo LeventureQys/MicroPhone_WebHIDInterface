@@ -1,0 +1,215 @@
+{
+ "v": 1,
+ "name": "小唐三期数据（清洗二期 + 三期契约重算）",
+ "generated_at": "2026-12-02T19:00:57.504Z",
+ "build_ms": 438,
+ "quota": {
+  "A": 1200,
+  "B": 900,
+  "C": 750,
+  "D": 750
+ },
+ "shortfall": {},
+ "dev_shortfall": {},
+ "sealed_shortfall": {
+  "D-exact": {
+   "want": 48,
+   "got": 37
+  }
+ },
+ "dispositions": {
+  "keep": 5801,
+  "relabel": 121,
+  "quarantine": 78,
+  "exact-edit-only": 0
+ },
+ "quarantine": 79,
+ "counts": {
+  "train": 3632,
+  "dev": 240,
+  "sealed": 240
+ },
+ "available": {
+  "A": 2000,
+  "B": 1522,
+  "C": 1600,
+  "D": 800
+ },
+ "stats": {
+  "train": {
+   "rows": 3632,
+   "opCounts": {
+    "0": 695,
+    "1": 1851,
+    "2": 840,
+    "3": 156,
+    "4": 90
+   },
+   "outcome": {
+    "applied": 2743,
+    "no-write": 695,
+    "needs-confirm": 104,
+    "unchanged": 90
+   },
+   "modules": {
+    "enc": 483,
+    "noisegate": 436,
+    "eq": 1865,
+    "rgb": 34,
+    "comp": 363,
+    "limit": 208,
+    "drc3": 189
+   },
+   "groups": {
+    "0": 889,
+    "1": 1908,
+    "2": 835
+   },
+   "eqFields": {
+    "gain": 1125,
+    "type": 208,
+    "freq+gain+q+type": 77,
+    "freq": 156,
+    "freq+q+type": 55,
+    "q": 74,
+    "freq+q": 37,
+    "freq+gain+q": 64,
+    "freq+gain+type": 50,
+    "gain+type": 19
+   },
+   "familyCount": 41
+  },
+  "dev": {
+   "rows": 240,
+   "opCounts": {
+    "0": 39,
+    "1": 151,
+    "2": 50
+   },
+   "outcome": {
+    "applied": 175,
+    "unchanged": 19,
+    "no-write": 39,
+    "needs-confirm": 7
+   },
+   "modules": {
+    "enc": 49,
+    "eq": 172,
+    "comp": 2,
+    "noisegate": 2
+   },
+   "groups": {
+    "0": 65,
+    "1": 125,
+    "2": 50
+   },
+   "eqFields": {
+    "gain": 137,
+    "freq": 16,
+    "q": 10,
+    "type": 9
+   },
+   "familyCount": 11
+  },
+  "sealed": {
+   "rows": 240,
+   "opCounts": {
+    "0": 60,
+    "1": 130,
+    "2": 50
+   },
+   "outcome": {
+    "applied": 154,
+    "unchanged": 24,
+    "no-write": 60,
+    "needs-confirm": 2
+   },
+   "modules": {
+    "enc": 50,
+    "eq": 147,
+    "comp": 3,
+    "noisegate": 3,
+    "limit": 1
+   },
+   "groups": {
+    "0": 86,
+    "1": 104,
+    "2": 50
+   },
+   "eqFields": {
+    "gain": 113,
+    "freq": 6,
+    "q": 10,
+    "type": 18
+   },
+   "familyCount": 16
+  }
+ },
+ "files": [
+  {
+   "file": "tools/voice/语料补充计划/三期交付/sft/train.jsonl",
+   "rows": 3632,
+   "bytes": 6263640,
+   "sha256": "3b4a0f396ca6c7624339435d34b72e5ffa9ed1a60880b64e4c02ec51bfc46ced"
+  },
+  {
+   "file": "tools/voice/语料补充计划/三期交付/sft/holdout.jsonl",
+   "rows": 240,
+   "bytes": 412199,
+   "sha256": "3c967e19e35df4630aaa1d0935cb0820e6a25137b4b10d6296044fd10db3c4f3"
+  },
+  {
+   "file": "tools/voice/语料补充计划/三期交付/sealed/test.jsonl",
+   "rows": 240,
+   "bytes": 409955,
+   "sha256": "dca4f396e54a57da6537dae6a4ed3c42d31c3875aa2b7e2991db7ce00108b77c"
+  },
+  {
+   "file": "tools/voice/语料补充计划/三期交付/review/train/A.jsonl",
+   "rows": 1232,
+   "bytes": 5945426,
+   "sha256": "c630dbee47cd60a166f4693f16a943986d27a1f8ec0f5657527555f28954b1db"
+  },
+  {
+   "file": "tools/voice/语料补充计划/三期交付/review/train/B.jsonl",
+   "rows": 900,
+   "bytes": 4242142,
+   "sha256": "19dbb1c230731b190ea4434f04c369c51223076b6b6978ee841ede701518776b"
+  },
+  {
+   "file": "tools/voice/语料补充计划/三期交付/review/train/C.jsonl",
+   "rows": 750,
+   "bytes": 3559623,
+   "sha256": "ee07384034aa18f1169af4b9148d658965649021c759184b33720da51261c9d4"
+  },
+  {
+   "file": "tools/voice/语料补充计划/三期交付/review/train/D.jsonl",
+   "rows": 750,
+   "bytes": 3383209,
+   "sha256": "f0ca272f1245736cbc0e04ddcb4975652d100880fd2514fdc94e5ec11c8fa182"
+  },
+  {
+   "file": "tools/voice/语料补充计划/三期交付/review/dev/cases.jsonl",
+   "rows": 240,
+   "bytes": 1130862,
+   "sha256": "cbd29b8114d5c62eb40085ea059e0a77868da09f1c95b246d8ec2dc638bcc6bf"
+  },
+  {
+   "file": "tools/voice/语料补充计划/三期交付/sealed/review/cases.jsonl",
+   "rows": 240,
+   "bytes": 1099757,
+   "sha256": "2de5aa548428b881ca9d14150b0c788e2e0456c0cc72daee3df279db2fa318a2"
+  },
+  {
+   "file": "tools/voice/语料补充计划/三期交付/quarantine/items.jsonl",
+   "rows": 79,
+   "bytes": 19666,
+   "sha256": "07c6358dcdf2e3e38a1ade943ec02c6e9d1044ea1b48c5a632ff790d0a20ea3f"
+  }
+ ],
+ "notes": [
+  "本轮入训文件由二期 6,000 条清洗而来（不是重新命题）；240 开发 / 240 封存从二期同族未入选行与二期 dev/test 派生并同样处置重算，属于\"同族不同文本\"，**不是独立命题**，报告里如实标注。",
+  "所有 actual_diff 都用三期的 planToCommand 重算：执行器这一轮改了症状驱动 EQ 策略与保留约束，旧差分不能再用。",
+  "dev/sealed 五个主包：A 跨模块 / B EQ 设计 / C 声线用语 / D-exact 精确编辑 / E-protect 保护与能力边界。"
+ ]
+}

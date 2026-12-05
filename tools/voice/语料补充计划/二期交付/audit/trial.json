@@ -1,0 +1,54 @@
+{
+ "v": 1,
+ "generated_at": "2026-12-02T15:36:36.476Z",
+ "file": "tools/voice/语料补充计划/二期交付/config/trial-index.jsonl",
+ "trial": {
+  "rows": 240,
+  "seeds": 146,
+  "by_pkg": {
+   "D": 35,
+   "B": 77,
+   "C": 65,
+   "A": 63
+  },
+  "by_status": {
+   "unsupported": 16,
+   "clarify": 21,
+   "ok": 203
+  },
+  "by_ops": {
+   "0": 37,
+   "1": 138,
+   "2": 44,
+   "3": 17,
+   "4": 4
+  }
+ },
+ "dev_probe": {
+  "rows": 120,
+  "seeds": 76,
+  "by_pkg": {
+   "C": 36,
+   "A": 31,
+   "B": 39,
+   "D": 14
+  },
+  "by_status": {
+   "unsupported": 10,
+   "ok": 97,
+   "clarify": 13
+  },
+  "by_ops": {
+   "0": 23,
+   "1": 53,
+   "2": 26,
+   "3": 16,
+   "4": 2
+  }
+ },
+ "note": [
+  "240 条训练试标与 120 条开发试题都是**量产同批**抽出的，不额外生成；索引只存 ID 与判据，正文以 sft/ 为准。",
+  "开发试题取自 dev 分区，与训练分区原话零重叠（见 audit/validation.json 与 manifest.dedupe）。",
+  "本机没有第二审校者，两份清单的 semantic 复核标\"待人工全审\"；程序侧已按 audit/validation.json 全绿。"
+ ]
+}

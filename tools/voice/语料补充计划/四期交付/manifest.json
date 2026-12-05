@@ -1,0 +1,169 @@
+{
+ "generatedAt": "2026-12-04T12:46:40.852Z",
+ "counts": {
+  "train": 120000,
+  "dev": 2400,
+  "test": 3600
+ },
+ "files": {
+  "sft/train.jsonl": {
+   "rows": 120000,
+   "sha256": "342ac8b01ac22892a405d4dc9e79170442c7bb9907506abcddab7b3657a40092",
+   "bytes": 210732813
+  },
+  "sft/holdout.jsonl": {
+   "rows": 2400,
+   "sha256": "8635310c4d3f01a08803e57148a8e37dd72e5e3453222d66354a40c6afe77c17",
+   "bytes": 4220343
+  },
+  "dev/cases.jsonl": {
+   "rows": 2400,
+   "sha256": "bbde1982554ada224a0060293960b5fe7d8a66479c09bd55904c8d40d0468cfe",
+   "bytes": 6643202
+  },
+  "sealed/test.jsonl": {
+   "rows": 3600,
+   "sha256": "807b7d58fd223487f0e960b64e501d7cf1e8604a92d54b4fbc1af6c37e2fc3f3",
+   "bytes": 6336099
+  }
+ },
+ "packages": {
+  "A": {
+   "name": "持续噪声与人声清晰度",
+   "train": 30000,
+   "dev": 600,
+   "test": 900
+  },
+  "B": {
+   "name": "人声厚度、动态与高频保护",
+   "train": 24000,
+   "dev": 480,
+   "test": 720
+  },
+  "C": {
+   "name": "噪声时机与声源对象",
+   "train": 18000,
+   "dev": 360,
+   "test": 540
+  },
+  "D": {
+   "name": "EQ 定位及四字段",
+   "train": 18000,
+   "dev": 360,
+   "test": 540
+  },
+  "E": {
+   "name": "人声音色词与可调范围",
+   "train": 18000,
+   "dev": 360,
+   "test": 540
+  },
+  "F": {
+   "name": "旧能力回放与不执行场景",
+   "train": 12000,
+   "dev": 240,
+   "test": 360
+  }
+ },
+ "seeds": {
+  "train": 48000,
+  "dev": 600,
+  "test": 900
+ },
+ "distinctText": {
+  "train": 113544,
+  "dev": 1708,
+  "test": 2560
+ },
+ "stateDistribution": {
+  "train": {
+   "S02": 6380,
+   "S01": 36244,
+   "S04": 10772,
+   "S20": 4268,
+   "S24": 6800,
+   "S16": 4848,
+   "S14": 1744,
+   "S21": 4004,
+   "S05": 320,
+   "S12": 76,
+   "S19": 668,
+   "S09": 4552,
+   "S23": 872,
+   "S06": 576,
+   "S13": 2856,
+   "S10": 52,
+   "S17": 668,
+   "S07": 3372,
+   "S11": 1984,
+   "S18": 684,
+   "S08": 2928,
+   "S15": 76,
+   "S22": 108,
+   "S03": 1148,
+   "?": 24000
+  },
+  "dev": {
+   "S02": 372,
+   "S01": 916,
+   "S04": 220,
+   "S20": 72,
+   "S24": 128,
+   "S14": 36,
+   "S16": 100,
+   "S21": 80,
+   "S03": 20,
+   "S07": 92,
+   "S13": 68,
+   "S06": 32,
+   "S05": 4,
+   "S09": 88,
+   "S08": 48,
+   "S11": 44,
+   "S17": 28,
+   "S18": 20,
+   "S19": 16,
+   "S23": 12,
+   "S15": 4
+  },
+  "test": {
+   "S02": 564,
+   "S01": 1336,
+   "S04": 336,
+   "S20": 104,
+   "S24": 204,
+   "S14": 60,
+   "S16": 156,
+   "S21": 112,
+   "S17": 48,
+   "S07": 136,
+   "S03": 32,
+   "S13": 96,
+   "S06": 52,
+   "S05": 4,
+   "S19": 24,
+   "S09": 144,
+   "S08": 76,
+   "S11": 72,
+   "S18": 20,
+   "S23": 20,
+   "S15": 4
+  }
+ },
+ "shards": {
+  "total": 261,
+  "done": 261
+ },
+ "gate": {
+  "pass": true,
+  "failures": []
+ },
+ "reproduce": [
+  "node --import ./tools/voice/register-loader.mjs \"tools/voice/语料补充计划/四期交付/工具/规划.mjs\"",
+  "node --import ./tools/voice/register-loader.mjs \"tools/voice/语料补充计划/四期交付/工具/生成种子.mjs\"",
+  "node --import ./tools/voice/register-loader.mjs \"tools/voice/语料补充计划/四期交付/工具/展开.mjs\"",
+  "node --import ./tools/voice/register-loader.mjs \"tools/voice/语料补充计划/四期交付/工具/迁移.mjs\"",
+  "node --import ./tools/voice/register-loader.mjs \"tools/voice/语料补充计划/四期交付/工具/导出.mjs\"",
+  "python \"tools/voice/语料补充计划/四期交付/工具/校验.py\""
+ ]
+}

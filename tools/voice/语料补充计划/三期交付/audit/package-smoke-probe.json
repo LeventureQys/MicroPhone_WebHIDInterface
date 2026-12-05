@@ -1,0 +1,77 @@
+{
+ "v": 1,
+ "app": "D:\\Temp\\pc-m2\\Xiaotang-MicStudio-v1.1.0-win-x64",
+ "cases": "D:\\WorkShop\\MicroPhone_WebHIDInterface\\tools\\voice\\语料补充计划\\三期交付\\config\\package-smoke-cases.jsonl",
+ "generated_at": "2026-12-02T19:11:52.928Z",
+ "summary": {
+  "total": 3,
+  "pass": 3,
+  "fail": 0
+ },
+ "readback": {
+  "checked_cases": 3,
+  "cases_with_mismatch": 0,
+  "written_fields_total": 8,
+  "note": "包内执行器对每个写入字段做设备回读并回传 mismatch；这里要求全部轮次 mismatch 为空、readback_ok=true，且写入值与期望状态的对应项逐字段相等。整份 72 项状态的比对在工作区侧做（data_gate.py 对 3,632 行重执行并逐字段核对、eval-plan.mjs 返回写前写后 72 项）：包内与工作区共用同一份契约文件，sha256 已对齐。"
+ },
+ "results": [
+  {
+   "id": "DEMO-1",
+   "kind": "demo",
+   "text": "房里很静，声音有点靠后，让字更清楚，别开降噪。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "eq.band5.gain": 1,
+    "eq.band6.gain": 1
+   },
+   "delta": {
+    "eq.band5.gain": 1,
+    "eq.band6.gain": 1
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "DEMO-2",
+   "kind": "demo",
+   "text": "人声稍靠前一点，风扇底声也轻一点。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "enc.Level": 1,
+    "enc.OnOff": 1,
+    "eq.band5.gain": 1,
+    "eq.band6.gain": 1
+   },
+   "delta": {
+    "enc.Level": 1,
+    "enc.OnOff": 1,
+    "eq.band5.gain": 1,
+    "eq.band6.gain": 1
+   },
+   "verdict": "pass",
+   "why": []
+  },
+  {
+   "id": "DEMO-3",
+   "kind": "demo",
+   "text": "说话的时候风扇盖字，声音本身已经够亮了。",
+   "status": "applied",
+   "readback_ok": true,
+   "mismatch": 0,
+   "writes": {
+    "enc.Level": 2,
+    "enc.OnOff": 1
+   },
+   "delta": {
+    "enc.Level": 2,
+    "enc.OnOff": 1
+   },
+   "verdict": "pass",
+   "why": []
+  }
+ ]
+}

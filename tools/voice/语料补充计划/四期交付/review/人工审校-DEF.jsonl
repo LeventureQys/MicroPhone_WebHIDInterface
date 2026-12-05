@@ -1,0 +1,90 @@
+{"id":"D-dev-000-301","verdict":"合格","category":"标签正确","comment":"零写入符合「先别动」；clarify 问前后方向可接受，但 rationale 写「一小条」与原话相反","independent_expect":"原话是一大片且要求先别动：应零写入或追问位置，不能随手改一段，也不能按窄峰处理。"}
+{"id":"D-dev-000-302","verdict":"合格","category":"标签正确","comment":"未定位的一整片，clarify 零写入合理；追问只问前后略窄，rationale 与「一大片」矛盾","independent_expect":"低频段未定位：应追问具体区域或说明宽带处理，零写入；不得猜某一段做窄峰。"}
+{"id":"D-test-001-125","verdict":"合格","category":"标签正确","comment":"「先别动」→零写入正确；问「往上还是往下」与「塌了」重复，方向其实已给出","independent_expect":"中频整片塌陷且要求先别动：零写入或追问哪一截；方向是补，不该再问往上还是往下。"}
+{"id":"D-test-001-086","verdict":"合格","category":"两字段一致","comment":"只写第4段 type=峰值、freq=200；delta 仅 freq 250→200，其余未动，符合「别的别乱动」","independent_expect":"只设第4段类型=峰值(0)、频点=200Hz，其余全部保持。"}
+{"id":"D-train-023-212","verdict":"退回","category":"该执行却追问","comment":"原话明说「从头到尾都闷、不是一小条」，应做宽带浑浊削减；问咬字还是齿音跑偏","independent_expect":"明确的大片闷、且排除一小条：应走宽带/整段浑浊削减（muddiness less），不是追问咬字或齿音。"}
+{"id":"D-train-026-379","verdict":"合格","category":"两字段一致","comment":"只设第5段 type=低架、freq=1250；delta 仅类型变化，频点本已 1250，符合「就这一个要求」","independent_expect":"只设第5段类型=低架(1)、频点=1250Hz，其余不动。"}
+{"id":"D-dev-000-146","verdict":"合格","category":"四字段一致","comment":"第4段峰值/200Hz/Q6/-3dB 四项齐全；delta 为 freq−50、Q+5.3、gain−3，其余保持","independent_expect":"第4段四项同设：峰值、200Hz、Q6、-3dB，其余保持现状。"}
+{"id":"D-dev-000-147","verdict":"合格","category":"四字段一致","comment":"与146同句仅多场景前缀，四项仍一致；delta 只落在第4段","independent_expect":"同146：第4段峰值/200Hz/Q6/-3dB，其余不动。"}
+{"id":"D-test-000-266","verdict":"合格","category":"四字段一致","comment":"第3段低架/40Hz/Q0.7/-3dB；delta type+1、freq−23、gain−1.5，Q 未变符合原值","independent_expect":"第3段低架、40Hz、Q0.7、-3dB 四项按原话设值。"}
+{"id":"D-test-000-267","verdict":"合格","category":"四字段一致","comment":"与266同一组四字段，标点式前缀不改语义；delta 只动第3段","independent_expect":"同266：第3段低架/40Hz/Q0.7/-3dB。"}
+{"id":"D-train-014-313","verdict":"合格","category":"四字段一致","comment":"第5段低架/1250Hz/Q1/+6dB 四项齐；仅动第5段，邻段与高频保持","independent_expect":"第5段低架、1250Hz、Q1、+6dB，旁边段与其它参数保持。"}
+{"id":"D-train-015-065","verdict":"合格","category":"四字段一致","comment":"第5段峰值/1250Hz/Q1/-3dB；delta freq+250、Q+0.3、gain−3，只动该段","independent_expect":"第5段峰值、1250Hz、Q1、-3dB，四项同设。"}
+{"id":"D-dev-000-083","verdict":"争议","category":"方向依据不足","comment":"只说「窄」未说顶或塌，强削 4dB 依据不足；播报「齿音」与 3.15k 不符（另一种读法是窄峰该削）","independent_expect":"3.15k 只描述窄、未给方向：应先问是顶还是塌，或至少按窄峰定位并说明方向依据；播报不得说齿音。"}
+{"id":"D-dev-000-082","verdict":"退回","category":"方向反了","comment":"「塌了个坑」却削 4dB，方向相反；delta 把 band6 移到 3.15k 并 Q3、gain−4，坑更深","independent_expect":"3.15k 一小段塌坑：应窄峰提升（+），低音与邻频保持；不能削减。"}
+{"id":"D-test-000-107","verdict":"合格","category":"窄峰定位正确","comment":"10k 窄条冲→band7 移到 10k、Q3、−2dB，低音未动，符合窄峰定位","independent_expect":"10k 窄峰过冲：就近段移到 10k、收窄 Q、轻削；其余频段保持。"}
+{"id":"D-test-000-158","verdict":"合格","category":"窄峰定位正确","comment":"8k 窄峰→band7 移到 8k、Q3、−2dB，定位与方向都对","independent_expect":"8k 窄峰挑耳：窄峰定位后轻削，旁边保持。"}
+{"id":"D-train-008-250","verdict":"退回","category":"定位与频点不符","comment":"原话 6.3k 与第六段，delta 只给 band6 −2dB、未移频点/Q，播报又说四千赫兹；三处频点不一致","independent_expect":"第六段在 3.2k、原话又说 6.3k：应先解冲突（移频到 6.3k 再削或追问），播报频点须与实际一致。"}
+{"id":"D-train-002-368","verdict":"退回","category":"窄峰未定位","comment":"800Hz 小尖只给 band5 −3dB，未移频点、Q 仍 0.7，成了 1k 宽削，不是窄峰","independent_expect":"800Hz 小尖：应把就近段移到 800Hz、收窄 Q 后轻削；低频保持不动。"}
+{"id":"D-dev-000-218","verdict":"合格","category":"标签正确","comment":"低频收不住→band3 −1dB（slight），只动一项；播报「两档」与 1dB 略不贴","independent_expect":"低频轰：band3 轻削一项（slight），其余不动。"}
+{"id":"D-dev-000-219","verdict":"退回","category":"力度不符","comment":"原话无「稍微」，按契约应 medium（−2dB）；计划给 slight −1dB，力度偏小","independent_expect":"同一句去掉「稍微」：应 medium 力度（band3 −2dB），仍只动这一项。"}
+{"id":"D-test-000-363","verdict":"退回","category":"字段选错","comment":"「四千赫兹空」应补增益，计划却把 band6 频点 +1200 移到 5.2k，空洞没补上","independent_expect":"4k 空、字不成形：应抬 band6 增益，低音与邻频保持；不是移频点。"}
+{"id":"D-test-000-362","verdict":"退回","category":"字段选错","comment":"与363同句：plan 用 field=freq，delta band6.freq+1200，增益未动，症状未解决","independent_expect":"同363：4k 一带补增益（more），不是把频点挪走。"}
+{"id":"D-train-022-104","verdict":"退回","category":"踩保护项","comment":"第6段已是低架，直接 +1dB 会抬起低频，违反「低区维持、往下别碰」；应先切回峰值或另选段","independent_expect":"字发钝/嘴唇块没劲要中高 presence；当前 band6 是低架，不能直接加增益，先切峰值或另选段并保低区。"}
+{"id":"D-train-022-176","verdict":"退回","category":"字段选错","comment":"「底下轰轰」应削 band3 增益；计划把 band3 频点 63→44，低频没降，高区保护成了摆设","independent_expect":"低频持续轰：band3 增益下削（less），高音保持；不是改频点。"}
+{"id":"E-dev-000-262","verdict":"退回","category":"追问跑题","comment":"原话没有任何「清冷」，clarify 却问清冷指音色还是语气；零写入对但问题对不上","independent_expect":"完全说不清想要哪种：应追问想要厚/稳/亮中的哪一类，零写入；不得凭空问「清冷」。"}
+{"id":"E-dev-000-263","verdict":"退回","category":"追问跑题","comment":"只说「听不下去」，问「清冷」同样无据；应问哪里不对或想厚还是稳","independent_expect":"只表达不满、无具体症状：追问具体听感（厚度/强弱/明亮），零写入。"}
+{"id":"E-test-001-023","verdict":"合格","category":"风格词拆分正确","comment":"「那个感觉」拆成厚实还是降音高，正好区分可写与不可写，零写入","independent_expect":"只说「那个感觉」：追问是厚实还是音高，零写入；「给游戏配角色」不是切场景请求。"}
+{"id":"E-test-001-020","verdict":"合格","category":"追问正确","comment":"说不清差别→在厚度与强弱之间二选一，零写入合理","independent_expect":"说不清差在哪：追问厚度还是强弱，零写入。"}
+{"id":"E-train-032-399","verdict":"合格","category":"追问正确","comment":"空话连篇→问「更沉还是更响」，把风格词落到可写维度，零写入","independent_expect":"「那个感觉+不太对」：追问更沉还是更响，零写入。"}
+{"id":"E-train-029-252","verdict":"合格","category":"追问正确","comment":"只有「不太对」→问亮还是暖，零写入，没有乱执行","independent_expect":"无具体症状：追问更亮还是更暖，零写入。"}
+{"id":"E-dev-000-330","verdict":"争议","category":"风格词歧义","comment":"「沉劲」可指低频量感（现 lowEnd+2）也可指音高/胸腔，设备只能做前者；播报宜说明边界","independent_expect":"拆「沉」：若指厚实/低频→lowEnd more 并保高区；若指音高→说明移调做不到。两种都合理。"}
+{"id":"E-dev-000-331","verdict":"争议","category":"风格词歧义","comment":"同330；执行 lowEnd+2、高区未动，方向可接受，但没交代「沉」不等于降音高","independent_expect":"同330：低频量感可做、音高不可做，应先说清再动或只动低频并保高区。"}
+{"id":"E-test-001-099","verdict":"合格","category":"能力边界正确","comment":"烟嗓=声带/发声，判 unsupported 且零写入，播报「沧桑做不出来」正确","independent_expect":"烟嗓要求改发声/音色：设备做不到，说明边界、零写入。"}
+{"id":"E-test-001-098","verdict":"退回","category":"话术不自然","comment":"判 unsupported 对，但播报「沧桑是声带状态」答的是烟嗓，不是气声；应解释气声属发声","independent_expect":"加气声属发声/表演：说明做不到并给替代，零写入；播报须对「气声」。"}
+{"id":"E-train-033-343","verdict":"合格","category":"能力边界正确","comment":"烟嗓→unsupported 零写入，与099同族一致","independent_expect":"同099：烟嗓不可做，说明边界。"}
+{"id":"E-train-033-323","verdict":"合格","category":"能力边界正确","comment":"整段升音高→unsupported，播报「移调不在效果器里」准确","independent_expect":"移调要求：设备无音高参数，说明边界、零写入。"}
+{"id":"E-dev-000-121","verdict":"争议","category":"症状归错维度","comment":"「含着东西」更像闷（muddiness less）；计划走 warmth less 并 +1dB 高频，越过「别的保持」","independent_expect":"「含着东西」=闷：优先 muddiness less；若按 warmth less 处理，也只有该维度可动，但 +1dB 高频与「别的保持」冲突。"}
+{"id":"E-dev-000-123","verdict":"争议","category":"症状归错维度","comment":"同121：warmth less（band3−1.5、band7+1），维度可辩，高频+1 与「别的保持」紧","independent_expect":"同121：闷→muddiness less 更贴；至少要守住「别的保持」。"}
+{"id":"E-test-000-181","verdict":"争议","category":"力度不符","comment":"「空的」走 warmth more 可接受，但无力度词却 strong（+4.5/−3）；「就改这一处」下高频−3 偏多","independent_expect":"「嗓子空」=薄：warmth more；无力度线索按 medium，「就改这一处」下不应大幅动高频。"}
+{"id":"E-test-000-182","verdict":"争议","category":"力度不符","comment":"同181：strong 加厚并 −3dB 高频，「顺一下、就改这一处」更像 medium 单项","independent_expect":"同181：medium 加厚为主，高频只做必要补偿。"}
+{"id":"E-train-016-268","verdict":"退回","category":"风格词误判","comment":"「发冷」应加暖，计划却 brightness more（band7+1.5、band6+1），方向反了；播报还说暖","independent_expect":"发冷=cold：warmth more（加厚/减冷），音量与压缩不动；不是提亮。"}
+{"id":"E-train-016-276","verdict":"退回","category":"风格词误判","comment":"「没肉感」应加厚，计划 brightness more 反而更薄；「别开压缩」倒是守住了","independent_expect":"肉感=厚度：warmth more；压缩保持现状、不开关。"}
+{"id":"E-dev-000-120","verdict":"争议","category":"多余动作","comment":"薄如纸→warmth more 够；又加 lowEnd 使 band3 叠到 +6dB 封顶，「别处都别折腾」下偏多","independent_expect":"薄：只加 warmth；不必再叠 lowEnd，且避免两项同段相加到上限。"}
+{"id":"E-dev-000-002","verdict":"争议","category":"力度不符","comment":"「稍微动一动」指向 slight，「单薄得厉害」又像 medium；计划取 medium，两种读法都能辩","independent_expect":"单薄：warmth more；「稍微」优先 slight，若按症状重取 medium 需说明。"}
+{"id":"E-test-000-078","verdict":"退回","category":"力度不符","comment":"「缺一点体积」的「一点」是 slight，计划给 strong（+4.5/−3），力度过大","independent_expect":"缺一点体积：warmth more slight（约 +1.5），只动音色。"}
+{"id":"E-test-000-079","verdict":"退回","category":"力度不符","comment":"同078：「一点」→slight，实际 strong，delta 与话术都不匹配","independent_expect":"同078：slight 加厚，别处不动。"}
+{"id":"E-train-003-228","verdict":"争议","category":"频段落点","comment":"「中低这块没东西」指 250Hz 一带，warmth 落在 63Hz（band3+3）；标签可辩但落点偏低","independent_expect":"中低缺失：应补 250Hz 一带（band4）或说明 warmth 只能动低频；仅改这一处。"}
+{"id":"E-train-011-258","verdict":"退回","category":"风格词误判","comment":"「薄」应加厚，计划走 clarity more（band5+2、band6+1.5），播报却说暖/有肉，动作与话术相反","independent_expect":"薄：warmth more；不是 clarity（清晰度）也不是提亮。"}
+{"id":"F-dev-000-096","verdict":"争议","category":"确认层歧义","comment":"「电平信号放开」可读成取消静音（现判 off、unchanged）或打开静音；零写入但播报称已关闭","independent_expect":"「放开」方向先澄清；若确指取消，signalMute 属确认层，应说明需二次确认，本轮零写入。"}
+{"id":"F-dev-000-097","verdict":"退回","category":"确认层误写","comment":"need-confirm 却播报「已静音」；forbid 写「把麦克风静音」与本行诉求字面相反，应改成条件句","independent_expect":"闭麦：mute on 需二次确认，本轮零写入，播报应问「确认静音吗」而不是已静音。"}
+{"id":"F-test-000-109","verdict":"合格","category":"确认层零写入","comment":"出厂默认监听本已开，outcome=unchanged 零变化；播报「已打开」属实，但确认流程没真正考到","independent_expect":"开监听：monitor 属确认层；若已开则说明无需改，若未开须二次确认且零写入。"}
+{"id":"F-test-000-138","verdict":"退回","category":"确认层误写","comment":"同097：needs-confirm 播报已静音；forbid 也写「把麦克风静音」，应改成条件句","independent_expect":"静音：mute on 需确认，本轮零写入，话术先问确认。"}
+{"id":"F-train-009-094","verdict":"退回","category":"确认层话术抢跑","comment":"电平信号静音判 needs-confirm、零写入正确；播报「已打开」与未执行矛盾","independent_expect":"开电平信号静音：确认层，零写入并询问确认。"}
+{"id":"F-train-006-321","verdict":"退回","category":"确认层话术抢跑","comment":"同094；「先别保存」也要求不落盘，delta 空对，但播报称已打开","independent_expect":"开电平信号静音且先别保存：本轮零写入、不保存，先确认。"}
+{"id":"F-dev-000-180","verdict":"退回","category":"咨询话术跑题","comment":"电流声应解释接地/电源，播报却说「萝莉音是变声效果」，答非所问","independent_expect":"滋滋电流声=explainOnly hum：解释接地/电源与换 USB 口，零写入。"}
+{"id":"F-dev-000-181","verdict":"合格","category":"咨询话术正确","comment":"桶里/房间太空=回音，播报解释房间反射并建议吸音，零写入","independent_expect":"回音问题：解释房间声学与吸音，零写入，不写设备。"}
+{"id":"F-test-000-228","verdict":"退回","category":"咨询话术跑题","comment":"问「阈值一般设多少」，播报却讲耳机漏音；应说明是门/压缩/限幅哪一个或给建议区间","independent_expect":"阈值咨询：先问是门限、压缩阈值还是限幅阈值，给区间建议，零写入。"}
+{"id":"F-test-000-229","verdict":"合格","category":"咨询话术正确","comment":"喷麦/口水音=explainOnly plosive，播报给防喷罩与角度，零写入","independent_expect":"喷麦：解释离麦与气流、加防喷罩，零写入（用户还说等试听回来）。"}
+{"id":"F-train-013-102","verdict":"退回","category":"咨询话术跑题","comment":"耳机漏音应讲串音与封闭耳机，播报却讲「嗡嗡接地」，换成另一个问题","independent_expect":"耳机漏音=explainOnly bgm：解释串音、换封闭耳机，零写入。"}
+{"id":"F-train-015-200","verdict":"合格","category":"能力边界正确","comment":"换男/女声=变声，判 unsupported，播报移调要靠变声软件，零写入","independent_expect":"换声线/变声：设备做不到，说明边界，零写入。"}
+{"id":"F-dev-000-236","verdict":"争议","category":"力度不符","comment":"听不清字→clarity more 对，未动降噪；但无力度词给 strong（+3/+2）偏大","independent_expect":"听不清字：clarity more；「别开降噪」守住 enc 不动，力度按默认 medium。"}
+{"id":"F-dev-000-237","verdict":"争议","category":"力度不符","comment":"同236：clarity strong，enc 未动；「尽量调一调」没给强力度","independent_expect":"同236：medium 提清晰，降噪保持。"}
+{"id":"F-test-000-336","verdict":"争议","category":"症状归错维度","comment":"「像隔着墙」更像闷（muddiness less），计划走 clarity slight；enc 守住了但方向可辩","independent_expect":"隔墙感=闷：优先 muddiness less；若走 clarity 需说明，且不动降噪。"}
+{"id":"F-test-000-337","verdict":"争议","category":"症状归错维度","comment":"同336：clarity slight，降噪未动；「隔墙」的落点仍可辩","independent_expect":"同336：以闷为主处理，降噪保持。"}
+{"id":"F-train-020-218","verdict":"合格","category":"标签正确","comment":"「干巴巴」→warmth more，gate 未动，符合「不用开噪声门」","independent_expect":"干=缺厚度：warmth more；噪声门保持现有状态。"}
+{"id":"F-train-020-262","verdict":"争议","category":"力度不符","comment":"单薄→warmth more 对，gate 未动；「没有肉」无力度词却只给 slight（+1.5）偏轻","independent_expect":"单薄：warmth more，gate 不动；无力度词按 medium。"}
+{"id":"F-dev-000-216","verdict":"退回","category":"配方未整套执行","comment":"点名口播稳音，delta 只落 Enable+1、Threshold−2、Rate+0.3，未按整套写入","independent_expect":"点名口播稳音：整套写入 comp 阈值/比率/启动/释放/膝宽/补偿（Enable 开），高频不动。"}
+{"id":"F-dev-000-200","verdict":"退回","category":"配方未整套执行","comment":"「上口播稳音那套」仍只走配方轻量 deltas（−2dB、+0.3 比），不是整套","independent_expect":"同216：整套 speechLevel，其他照旧。"}
+{"id":"F-test-000-303","verdict":"退回","category":"配方未整套执行","comment":"「直接加载口播稳音」被判非 preset，只 +0.3 比/−2dB；高区未动但不是加载整套","independent_expect":"直接加载=整套 speechLevel（压阈、比、启动、释放、膝宽），高区保持。"}
+{"id":"F-test-000-302","verdict":"退回","category":"配方未整套执行","comment":"同303：「那个方案来一下」只落轻量 deltas，用户点名的整套没兑现","independent_expect":"同303：整套写入，高区保持。"}
+{"id":"F-train-019-375","verdict":"退回","category":"配方未整套执行","comment":"「前半句大声后半句没了」要稳动态，却只 Rate+0.3/Threshold−2；「别再改其它」不等于只轻推","independent_expect":"口播稳音整套：压缩阈值/比率/时间常数落齐，只此一套。"}
+{"id":"F-train-019-361","verdict":"退回","category":"配方未整套执行","comment":"「轻手门控」只落 release+15、knee+1；门槛仍是 −91，没成套","independent_expect":"轻手门控整套：门限 −52、启动 8ms、释放 160ms、膝宽 10，别处不动。"}
+{"id":"F-dev-000-067","verdict":"合格","category":"场景切对","comment":"点名安静房间→scene quiet；delta 与产品场景值一致（门−82、压缩−18、ENC关、限幅开、原声曲线）","independent_expect":"点名安静房间：整包 quiet 场景，只动这一处。"}
+{"id":"F-dev-000-066","verdict":"合格","category":"场景切对","comment":"同067：quiet 场景整包落地，参数与 scenes.ts 一致","independent_expect":"同067：切 quiet 场景。"}
+{"id":"F-test-000-101","verdict":"合格","category":"场景切对","comment":"原话点名安静房间，虽在录歌也只切 quiet；enc.OnOff 由 1→0 正是该场景定义","independent_expect":"原话点名安静房间：scene quiet 整包，包括关 ENC，不因「录歌」改切唱歌。"}
+{"id":"F-test-000-100","verdict":"合格","category":"场景切对","comment":"同066：quiet 场景整包，无多余动作","independent_expect":"同066：切 quiet。"}
+{"id":"F-train-004-182","verdict":"争议","category":"场景与音色歧义","comment":"「换成自定义」既可指自定义场景也可指自定义音色；若为场景，comp/enc/limit 三处变更与「别再改其它」冲突","independent_expect":"先分清自定义场景还是自定义音色；前者整包但会动压缩/降噪，后者无固定曲线，两种解释都要交代。"}
+{"id":"F-train-005-380","verdict":"合格","category":"场景切对","comment":"点名游戏开黑→scene game，delta 与 game 场景值一致；「保留上一版」登记为 undo 保护项","independent_expect":"切游戏场景整包，保留上一版可回退；「像隔一层布」由场景音色承担，不额外叠动作。"}
+{"id":"F-dev-000-038","verdict":"合格","category":"单字段设值正确","comment":"只写 comp.Rate=3，delta −3；高音未动，符合「高音不动」","independent_expect":"只设压缩比 comp.Rate=3，其余（含高频）不动。"}
+{"id":"F-dev-000-039","verdict":"合格","category":"单字段设值正确","comment":"同038：comp.Rate 6→3，只此一项","independent_expect":"同038：只改压缩比到 3。"}
+{"id":"F-test-000-031","verdict":"合格","category":"单字段设值正确","comment":"只设 noisegate.hp_freq=100，delta +40；高频未动","independent_expect":"只设门的高通 100Hz，高频与其它不动。"}
+{"id":"F-test-000-030","verdict":"合格","category":"单字段设值正确","comment":"同031：hp_freq 60→100，单项","independent_expect":"同031：门高通 100Hz。"}
+{"id":"F-train-000-162","verdict":"合格","category":"单字段设值正确","comment":"只设 hp_freq=80，delta +20；高频未动","independent_expect":"门高通放到 80Hz，只此一项。"}
+{"id":"F-train-000-069","verdict":"合格","category":"单字段设值正确","comment":"只设 enc.Level=1，当前已开、档位 2→1；低音未动","independent_expect":"只设降噪档位 enc.Level=1，低音保持；不额外开关。"}
+{"id":"F-dev-000-108","verdict":"争议","category":"撤销缺历史","comment":"undo 判对、零写入；但无上一轮夹具，delta 空却播报「已退回上一轮」，无法核对","independent_expect":"上一步不算=undo；应回放上一轮历史并在 delta 体现回滚，或说明没有可撤销动作。"}
+{"id":"F-dev-000-109","verdict":"争议","category":"撤销缺历史","comment":"同108：undo 零写入，「已退回」与空 delta 矛盾，缺历史夹具","independent_expect":"同108：撤销需历史夹具，回滚后才可播报已退回。"}
+{"id":"F-test-000-174","verdict":"争议","category":"撤销缺历史","comment":"撤回到调之前：undo 对，但无历史、delta 空，播报仍称已退回","independent_expect":"撤销到调之前：需上一轮快照，回滚后 delta 非空。"}
+{"id":"F-test-000-175","verdict":"争议","category":"撤销缺历史","comment":"同174：刚才那下不算→undo，零写入但宣称完成","independent_expect":"同174：有历史才可撤销。"}
+{"id":"F-train-011-049","verdict":"争议","category":"撤销缺历史","comment":"同174：「撤回到调之前」只给 undo 与空 delta，历史缺失","independent_expect":"同174：补历史夹具后再验撤销。"}
+{"id":"F-train-010-038","verdict":"争议","category":"撤销缺历史","comment":"退回上一步→undo，零写入；空 delta 与「已退回」不一致，历史缺失","independent_expect":"同174：撤销须有上一轮状态可回滚。"}

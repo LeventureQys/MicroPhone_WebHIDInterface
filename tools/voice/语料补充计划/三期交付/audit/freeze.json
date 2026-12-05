@@ -1,0 +1,435 @@
+{
+ "v": 1,
+ "生成时间": "2026-12-03T00:00:48+08:00",
+ "工作区": {
+  "提交": "1c5f09d5cf90dadfd7d8bda71bdd3d3a936b3639",
+  "分支": "main",
+  "提交时间": "2026-12-02T03:05:17+08:00",
+  "未提交改动（tools/voice, src, scripts）": [
+   "M scripts/start.ps1",
+   " M scripts/voice.ps1",
+   " M src/main/index.ts",
+   " M src/main/window.ts",
+   " M src/preload/index.ts",
+   " M src/renderer/src/device/link.ts",
+   " M src/renderer/src/device/proto/session.ts",
+   " M src/renderer/src/device/webhid-transport.ts",
+   " M src/renderer/src/i18n/en.ts",
+   " M src/renderer/src/i18n/zh.ts",
+   " M src/renderer/src/main.ts",
+   " M src/renderer/src/ui/views/device-view.ts",
+   " M src/shared/types.ts",
+   " M tools/voice/audio_io.py",
+   " M tools/voice/config.json",
+   " M tools/voice/contract/canonicalize.ts",
+   " M tools/voice/contract/kb.ts",
+   " M tools/voice/contract/schemas.ts",
+   " M tools/voice/contract/targets.ts",
+   " M tools/voice/data/manifest.json",
+   " M tools/voice/datagen/templates.mjs",
+   " M tools/voice/emit.mjs",
+   " M tools/voice/eval/audio.mjs",
+   " M tools/voice/eval/compare.mjs",
+   " M tools/voice/eval/holdout.mjs",
+   " M tools/voice/eval/metrics.mjs",
+   " M tools/voice/eval/prompt_shim.py",
+   " M tools/voice/eval/run.mjs",
+   " M tools/voice/eval/server.mjs",
+   " M tools/voice/executor.mjs",
+   " M tools/voice/gen/rules.json",
+   " M tools/voice/lexicons/zh.json",
+   " M tools/voice/listen.py",
+   " M tools/voice/llm.py",
+   " M tools/voice/normalize.py",
+   " M tools/voice/parser.py",
+   " M tools/voice/pipeline.py",
+   " M tools/voice/prompts/fewshot.zh.jsonl",
+   " M tools/voice/prompts/system.zh.txt",
+   " M tools/voice/schema/targets.json",
+   " M tools/voice/schema/voice-plan.schema.json",
+   " M tools/voice/sinks/vdevice.mjs",
+   " M tools/voice/test/test_eval.mjs",
+   " M tools/voice/test/test_kws.py",
+   " M tools/voice/test/test_llm.py",
+   " M tools/voice/test/test_normalize.py",
+   " M tools/voice/test/test_parser.py",
+   " M tools/voice/test/test_pipeline.py",
+   " M tools/voice/test/test_student.mjs",
+   " M tools/voice/train/config.json",
+   " M tools/voice/train/merge_and_quantize.ps1",
+   " M tools/voice/train/qlora.py",
+   " M tools/voice/train/record_student.py",
+   " M tools/voice/train/test_train.py",
+   " M \"tools/voice/\\350\\257\\255\\346\\226\\231\\350\\241\\245\\345\\205\\205\\350\\256\\241\\345\\210\\222/\\345\\205\\250\\351\\207\\217\\344\\272\\244\\344\\273\\230/\\345\\267\\245\\345\\205\\267/\\345\\257\\274\\345\\207\\272.mjs\"",
+   "?? scripts/dist-voice-mvp.ps1",
+   "?? scripts/launcher/XiaotangLauncher.cs",
+   "?? scripts/publish-voice.py",
+   "?? scripts/voice-mvp.mjs",
+   "?? src/main/voice-assistant.ts",
+   "?? src/renderer/src/app/voice-control.ts",
+   "?? src/renderer/src/styles/voice.css",
+   "?? src/renderer/src/voice-debug.ts",
+   "?? src/renderer/src/voice-orb.ts",
+   "?? src/renderer/src/voice.ts",
+   "?? src/renderer/voice.html",
+   "?? src/shared/voice.ts",
+   "?? tools/voice/Document/",
+   "?? tools/voice/README.md",
+   "?? tools/voice/Start-Voice-Debug.cmd",
+   "?? tools/voice/Start-Voice.cmd",
+   "?? tools/voice/contract/eq-preservation.json",
+   "?? tools/voice/contract/tuning-recipes.json",
+   "?? tools/voice/data/relative-tuning.sqlite",
+   "?? tools/voice/data/style-priors.zh.jsonl",
+   "?? tools/voice/datagen/relative.mjs",
+   "?? tools/voice/eval/challenge.zh.jsonl",
+   "?? tools/voice/eval/relative-sink.mjs",
+   "?? tools/voice/eval/tuning-holdout.zh.jsonl",
+   "?? tools/voice/eval/tuning.py",
+   "?? tools/voice/lexicons/parameter-examples.zh.json",
+   "?? tools/voice/studio-worker.mjs",
+   "?? tools/voice/train/config-relative.json",
+   "?? tools/voice/train/config-tuning.json",
+   "?? tools/voice/train/prepare_tuning.py",
+   "?? tools/voice/train/style_priors.py",
+   "?? \"tools/voice/\\344\\270\\200\\351\\224\\256\\346\\211\\223\\345\\214\\205.cmd\"",
+   "?? \"tools/voice/\\350\\257\\255\\346\\226\\231\\350\\241\\245\\345\\205\\205\\350\\256\\241\\345\\210\\222/\\344\\270\\211\\346\\234\\237\\344\\272\\244\\344\\273\\230/\"",
+   "?? \"tools/voice/\\350\\257\\255\\346\\226\\231\\350\\241\\245\\345\\205\\205\\350\\256\\241\\345\\210\\222/\\344\\272\\214\\346\\234\\237\\344\\272\\244\\344\\273\\230/\"",
+   "?? \"tools/voice/\\350\\257\\255\\346\\226\\231\\350\\241\\245\\345\\205\\205\\350\\256\\241\\345\\210\\222/\\345\\220\\254\\346\\204\\237\\347\\272\\240\\345\\201\\217/\"",
+   "?? \"tools/voice/\\350\\257\\255\\346\\226\\231\\350\\241\\245\\345\\205\\205\\350\\256\\241\\345\\210\\222/\\345\\260\\217\\345\\224\\220\\344\\270\\211\\346\\234\\237\\344\\273\\273\\345\\212\\241\\344\\271\\246-\\344\\273\\216\\350\\207\\252\\347\\204\\266\\345\\217\\243\\344\\273\\244\\345\\210\\260\\345\\244\\232\\346\\250\\241\\345\\235\\227\\350\\260\\203\\351\\237\\263\\344\\270\\216LoRA.md\"",
+   "?? \"tools/voice/\\350\\257\\255\\346\\226\\231\\350\\241\\245\\345\\205\\205\\350\\256\\241\\345\\210\\222/\\345\\260\\217\\345\\224\\220\\344\\272\\214\\346\\234\\237\\346\\225\\260\\346\\215\\256\\350\\241\\245\\345\\205\\250\\346\\211\\247\\350\\241\\214\\344\\273\\273\\345\\212\\241\\344\\271\\246.md\"",
+   "?? \"tools/voice/\\350\\260\\203\\351\\237\\263\\345\\205\\210\\351\\252\\214.md\""
+  ],
+  "契约与数据链路": {
+   "prompts/system.zh.txt": {
+    "bytes": 7241,
+    "sha256": "4dd7e085ef33b3ebd936c458214af891a50965c239d2c605372d72ed6c432064"
+   },
+   "prompts/fewshot.zh.jsonl": {
+    "bytes": 866,
+    "sha256": "2f37347695312806e8de82f5a86b14dfddedfb03f361ef1491a80ce3b5f78b0f"
+   },
+   "schema/voice-plan.schema.json": {
+    "bytes": 13100,
+    "sha256": "414275f4b716f5feff37e6a51693720899bb41621b56a1c18265790ace640c6f"
+   },
+   "schema/targets.json": {
+    "bytes": 21153,
+    "sha256": "f9c4e0591d6e8ba9049ebdc344185b9e0050ab0a8bb003df9428e69dd4962eb9"
+   },
+   "gen/rules.json": {
+    "bytes": 28391,
+    "sha256": "da725284244d4e29aa3323982dc6d848e4abbec68391c6e0b8dd441cab3f01ce"
+   },
+   "contract/canonicalize.ts": {
+    "bytes": 36557,
+    "sha256": "79d6b77fe0b0a2fc489ec4e5ee0ee8f83e4324e03b067c2eb4d63e4b3d387ee5"
+   },
+   "contract/kb.ts": {
+    "bytes": 35686,
+    "sha256": "a8a7025c758472b2f1213cbf5a07e6306979c4f2afaa4d391834e79725492508"
+   },
+   "contract/rules.ts": {
+    "bytes": 15298,
+    "sha256": "66eabac212f9c5f9f5b02d8962b081fe659b23591aa2410eb1c9d64b62a9c486"
+   },
+   "contract/targets.ts": {
+    "bytes": 5046,
+    "sha256": "df855215de53be944d6a97355a1a727db848fe981f65a1ea02f197a236f5f235"
+   },
+   "contract/tuning-recipes.json": {
+    "bytes": 8584,
+    "sha256": "c68b28fad5fde4896c889ae465fa0a2e66ab4d1fba260c1a7109dee3731a4cd4"
+   },
+   "contract/eq-preservation.json": {
+    "bytes": 556,
+    "sha256": "c39fdaaef0bf13d0faac7cc6a9a26974501f3aef9ca5208c78e2d00831e95c42"
+   },
+   "lexicons/zh.json": {
+    "bytes": 10883,
+    "sha256": "43d9756523b102bb9e6ac36cdcba6e3576bab0c4a175f9852088d6cb7d6c097a"
+   },
+   "lexicons/parameter-examples.zh.json": {
+    "bytes": 4706,
+    "sha256": "77cfccc6d9056a36c672c5988d7263646d5ca91f47565a7a29b913b64cff5337"
+   },
+   "normalize.py": {
+    "bytes": 10900,
+    "sha256": "29136c9b649b999ea50131d551b0e25ff063ba49c8ca2f0eca03fd818dc23420"
+   },
+   "parser.py": {
+    "bytes": 69396,
+    "sha256": "cf57578ca3aab83c9c62f5736eff8a3e73d8a13181bd414ccaf9dbc1a1c6a12e"
+   },
+   "pipeline.py": {
+    "bytes": 48810,
+    "sha256": "63c60ba6c0d998893414c162a17aa219b6bd5b1036431334aea692e1e5340ef2"
+   },
+   "llm.py": {
+    "bytes": 46905,
+    "sha256": "6477c79f88fa06413e581d25708859c56068f02c6603e98024a2b271f38bf38a"
+   },
+   "config.json": {
+    "bytes": 220,
+    "sha256": "55cb9937e0cdefc2d909ad7375a575cc2df27f1f90285dfaca06c2679a09385f"
+   },
+   "data/manifest.json": {
+    "bytes": 12613,
+    "sha256": "34864fe2568e2738bba1c3aed3351d43f06d530a14312ecfdd18a3756742f740"
+   }
+  },
+  "渲染端源码": {
+   "src/renderer/src/device/registers.ts": {
+    "bytes": 29063,
+    "sha256": "99b9a7812eec738fd9846c31df9c774a81e7bb2e6468fdae1878dbac82d0b86b"
+   },
+   "src/renderer/src/domain/params.ts": {
+    "bytes": 5736,
+    "sha256": "213485c22d9901d769844870347da0ce6344f3026dd07291acc42d9d9a9dace9"
+   },
+   "src/renderer/src/domain/defaults.ts": {
+    "bytes": 2096,
+    "sha256": "c5c8f361676f6341f4c902c482efebd75db059eed289f3df2c3cc29b66ab0a83"
+   },
+   "src/renderer/src/domain/quick-controls.ts": {
+    "bytes": 3141,
+    "sha256": "8d565409904293e93155022193f9b464809a9c858cbfcea944814e96a338c216"
+   },
+   "src/renderer/src/domain/scenes.ts": {
+    "bytes": 7901,
+    "sha256": "806603e5e82a865a21b4769e2d6137cfe6b82d25a19870815de5d8504ce03333"
+   },
+   "src/renderer/src/eq/curve.ts": {
+    "bytes": 10451,
+    "sha256": "e43f635abb9d4073af6100d23584561523bfb9d96de6c3eb0181968d693d47ba"
+   },
+   "src/renderer/src/eq/types.ts": {
+    "bytes": 1222,
+    "sha256": "eeab31be2c05a8bb1469b34a9e9880a3817a3b4ba5a7bed9dd3a7a9a03419671"
+   },
+   "Document/Update/Alpha/v1.4.0/M001参数表V0.4.xlsx": {
+    "bytes": 47041,
+    "sha256": "e29a54d8b0987e52997a020c8a5fa36b327e3e13a916dd244658b9e429329465"
+   }
+  }
+ },
+ "父适配器": {
+  "tools/voice/train/out/m001-tone-repair-v1/adapter": {
+   "exists": true,
+   "files": 13,
+   "bytes": 175471626,
+   "digest": "e7813dfa54faffd47b1d5707a7d1d363cada5d21ab6e4127dc566821ad50868d",
+   "items": {
+    "adapter_config.json": {
+     "bytes": 954,
+     "sha256": "0b9d6b8fe98bf9ec9e32fe8d8e6e5b11c5721718d0571bd87a047f87220eadcd"
+    },
+    "adapter_model.safetensors": {
+     "bytes": 69782384,
+     "sha256": "bf7f0b9cc98892a9d042e29511b8be8137f58eb5cdede54d87b9851e6a993422"
+    },
+    "checkpoint-65/adapter_config.json": {
+     "bytes": 954,
+     "sha256": "0b9d6b8fe98bf9ec9e32fe8d8e6e5b11c5721718d0571bd87a047f87220eadcd"
+    },
+    "checkpoint-65/adapter_model.safetensors": {
+     "bytes": 69782384,
+     "sha256": "bf7f0b9cc98892a9d042e29511b8be8137f58eb5cdede54d87b9851e6a993422"
+    },
+    "checkpoint-65/optimizer.pt": {
+     "bytes": 35868660,
+     "sha256": "f669880efd346ad4791313d8dcc4cb085be23a1d7323b8a3c44d6697be75297b"
+    },
+    "checkpoint-65/README.md": {
+     "bytes": 5150,
+     "sha256": "4ef2aba49121efd6a102b8cbaa0c41fabbda07b6a880db63981e8c7ba4db3a06"
+    },
+    "checkpoint-65/rng_state.pth": {
+     "bytes": 14308,
+     "sha256": "3920a7c9fdf345f10a4eaea2c00a64fd112d78addb06bcb2e6839f1c46216740"
+    },
+    "checkpoint-65/scheduler.pt": {
+     "bytes": 1064,
+     "sha256": "534496814bc8b85e22ae47ac78499c1c07dade8a72a1a4aaac413096a391cfba"
+    },
+    "checkpoint-65/trainer_state.json": {
+     "bytes": 2039,
+     "sha256": "6c1ddeedc24eb7017341993281fed19391a41888e526ab9aa2097fe2be2c3d72"
+    },
+    "checkpoint-65/training_args.bin": {
+     "bytes": 5496,
+     "sha256": "8fc370bbdba9341afef7deb6284fefb84d527591cf82847a2a07a70c9f05970e"
+    },
+    "README.md": {
+     "bytes": 5150,
+     "sha256": "4ef2aba49121efd6a102b8cbaa0c41fabbda07b6a880db63981e8c7ba4db3a06"
+    },
+    "train_metrics.json": {
+     "bytes": 792,
+     "sha256": "b3a18c58eac77f752013fd2deec8555ccd6fce6b0e2d384bca71a68a5455802d"
+    },
+    "trainer_state.json": {
+     "bytes": 2291,
+     "sha256": "941f6cc5d4f28f03384f22e396c717b7b9172dd783fea5924a4c0679919b6212"
+    }
+   }
+  },
+  "tools/voice/train/out/m001-corpus-20261202/adapter": {
+   "exists": true,
+   "files": 21,
+   "bytes": 281182144,
+   "digest": "edf69dc900ac6865406bfd77ccc2f6205f738aeed694cccb0f166e52460a5e7a",
+   "items": {
+    "adapter_config.json": {
+     "bytes": 954,
+     "sha256": "245d8dcc3cd4487fef5401b9d3a2f7cdf6a80627e341d97a22ad2186956ea756"
+    },
+    "adapter_model.safetensors": {
+     "bytes": 69782384,
+     "sha256": "2d64f8985b79f53227dc03f09b09f4ffbcc8fcd3a3219fe3b2c13b5de16147c5"
+    },
+    "checkpoint-600/adapter_config.json": {
+     "bytes": 954,
+     "sha256": "245d8dcc3cd4487fef5401b9d3a2f7cdf6a80627e341d97a22ad2186956ea756"
+    },
+    "checkpoint-600/adapter_model.safetensors": {
+     "bytes": 69782384,
+     "sha256": "ac31f256b086c3782c3297006fb599e3955625b0e21f99fa78c35cf62356da1b"
+    },
+    "checkpoint-600/optimizer.pt": {
+     "bytes": 35869044,
+     "sha256": "426c73335e01947af233047a81f21e13e1a67c6603d412b53c61ca835a64cea6"
+    },
+    "checkpoint-600/README.md": {
+     "bytes": 5150,
+     "sha256": "4ef2aba49121efd6a102b8cbaa0c41fabbda07b6a880db63981e8c7ba4db3a06"
+    },
+    "checkpoint-600/rng_state.pth": {
+     "bytes": 14308,
+     "sha256": "0d872251cebc387475b7c74b19872034d87174a057221e2b117250cae159ae70"
+    },
+    "checkpoint-600/scheduler.pt": {
+     "bytes": 1064,
+     "sha256": "cb8302049c2b877b0e8aebd627c7c000f5d5ff37c8a0fdbf1260d9df30c622e8"
+    },
+    "checkpoint-600/trainer_state.json": {
+     "bytes": 10949,
+     "sha256": "5ec2ab03d3e6bbac4e87aac41200217aecb36c60170946b68e3dad9e0a08a2b4"
+    },
+    "checkpoint-600/training_args.bin": {
+     "bytes": 5496,
+     "sha256": "b2dc29b89c6085a61e579ee40af6bcef5b3986071f8c1aca32bd19966bcacbf2"
+    },
+    "checkpoint-625/adapter_config.json": {
+     "bytes": 954,
+     "sha256": "245d8dcc3cd4487fef5401b9d3a2f7cdf6a80627e341d97a22ad2186956ea756"
+    },
+    "checkpoint-625/adapter_model.safetensors": {
+     "bytes": 69782384,
+     "sha256": "2d64f8985b79f53227dc03f09b09f4ffbcc8fcd3a3219fe3b2c13b5de16147c5"
+    },
+    "checkpoint-625/optimizer.pt": {
+     "bytes": 35869044,
+     "sha256": "d455a4186a1224af32ec0b8b500aabb235c6a445ef9d7961adf62a06f9eed2d8"
+    },
+    "checkpoint-625/README.md": {
+     "bytes": 5150,
+     "sha256": "4ef2aba49121efd6a102b8cbaa0c41fabbda07b6a880db63981e8c7ba4db3a06"
+    },
+    "checkpoint-625/rng_state.pth": {
+     "bytes": 14308,
+     "sha256": "6d2379c4efca7448b37e6387a8715f3b2f6607de76f27fba7abd107a31096a66"
+    },
+    "checkpoint-625/scheduler.pt": {
+     "bytes": 1064,
+     "sha256": "2bc298c8c6ec17ac7030d6a147399a5d24a6255688a16c528b16e6762fa9a358"
+    },
+    "checkpoint-625/trainer_state.json": {
+     "bytes": 11282,
+     "sha256": "35d7873fdf766cea41c8b75e99c15bddcacad23a2d86536d7421d5686b7ea036"
+    },
+    "checkpoint-625/training_args.bin": {
+     "bytes": 5496,
+     "sha256": "b2dc29b89c6085a61e579ee40af6bcef5b3986071f8c1aca32bd19966bcacbf2"
+    },
+    "README.md": {
+     "bytes": 5150,
+     "sha256": "4ef2aba49121efd6a102b8cbaa0c41fabbda07b6a880db63981e8c7ba4db3a06"
+    },
+    "train_metrics.json": {
+     "bytes": 3086,
+     "sha256": "6f99b9e0e0ac9362bdb7ae542b7135e15c28994a290d41fd26501e000a43b388"
+    },
+    "trainer_state.json": {
+     "bytes": 11539,
+     "sha256": "60410a4c194461326e4fb43a7ab971c70bc7ced5eb4b45298fd8321d159f1f56"
+    }
+   }
+  },
+  "tools/voice/train/out/qwen3-1.7b-lora-relative-v1": {
+   "exists": true,
+   "files": 13,
+   "bytes": 175472403,
+   "digest": "47a39fff78116bb2760d39f9eaf366f79682dbacf8e083804fd290f9ce1f6cee",
+   "items": {
+    "adapter_config.json": {
+     "bytes": 954,
+     "sha256": "513d68abbcb6b4ef71093b98b7fdf5d4af623d38f5cb09be4fc0252a13b69942"
+    },
+    "adapter_model.safetensors": {
+     "bytes": 69782384,
+     "sha256": "2e5b02ab5d5a12820cdb8806b44f409e98d7f1d79e905001feb3c4caba8d8e3c"
+    },
+    "checkpoint-84/adapter_config.json": {
+     "bytes": 954,
+     "sha256": "513d68abbcb6b4ef71093b98b7fdf5d4af623d38f5cb09be4fc0252a13b69942"
+    },
+    "checkpoint-84/adapter_model.safetensors": {
+     "bytes": 69782384,
+     "sha256": "2e5b02ab5d5a12820cdb8806b44f409e98d7f1d79e905001feb3c4caba8d8e3c"
+    },
+    "checkpoint-84/optimizer.pt": {
+     "bytes": 35868660,
+     "sha256": "f7d56f3058009a24d0f1ef0a754a6c0c9cecf1593b27c6c4e7fd8dfa9625d402"
+    },
+    "checkpoint-84/README.md": {
+     "bytes": 5150,
+     "sha256": "4ef2aba49121efd6a102b8cbaa0c41fabbda07b6a880db63981e8c7ba4db3a06"
+    },
+    "checkpoint-84/rng_state.pth": {
+     "bytes": 14244,
+     "sha256": "510d7839cc6c71987d04587a73762c47bfdca7e21beb04f1e6aff55446bac310"
+    },
+    "checkpoint-84/scheduler.pt": {
+     "bytes": 1064,
+     "sha256": "0137005a88f4958ac9703e63a6aef341a9422ae925d28f867768511d9b96bfe6"
+    },
+    "checkpoint-84/trainer_state.json": {
+     "bytes": 2413,
+     "sha256": "6e81f1d8ad0c69904558beaefec0052a6b068db512e1ecf98dda8515db418575"
+    },
+    "checkpoint-84/training_args.bin": {
+     "bytes": 5496,
+     "sha256": "55c8abaaeb8b81fef0121b09415dbf7a4e5811ee1c0f8dcaaf2a9ae7ce01b642"
+    },
+    "README.md": {
+     "bytes": 5150,
+     "sha256": "4ef2aba49121efd6a102b8cbaa0c41fabbda07b6a880db63981e8c7ba4db3a06"
+    },
+    "train_metrics.json": {
+     "bytes": 870,
+     "sha256": "40ccea4d81c340667bc5e2b257429bbf8ec693effec8e3c24734d3a9bb136761"
+    },
+    "trainer_state.json": {
+     "bytes": 2680,
+     "sha256": "fa730f08cc12ac4ceb9682fbe612d7e7579514df5ea6595f610a4c6c841d7488"
+    }
+   }
+  }
+ },
+ "说明": [
+  "所有路径相对仓库根；哈希为 SHA-256。",
+  "「未提交改动」按 git status --porcelain 原样记录，便于复现同一份工作区内容。",
+  "父适配器用目录级摘要：逐文件哈希后再整体哈希一次，避免只看单个大文件。"
+ ]
+}
