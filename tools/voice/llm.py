@@ -9,7 +9,7 @@
 - 系统提示词必须**逐字节静态**：本模块在构造时把 `prompts/system.zh.txt` 与 5 条 few-shot
   拼成一份字符串后就再也不改，请求里永远原样复用。当前参数快照只进 user 消息，
   否则 llama.cpp 的前缀缓存失效，单轮从 ~1.5 s 涨到 ~4.6 s。
-- `max_tokens=96`（典型 50–70）：约束解码只保证**未截断**时合法，所以 `finish_reason=="length"`
+- `max_tokens=128` 为四字段 EQ 计划留出空间。约束解码只保证**未截断**时合法，所以 `finish_reason=="length"`
   必须判失败（返回 None），否则会把半截 JSON 当成计划。
 - 本地校验先于一切：schema 只保证语法，枚举与字段集合由 `schema/targets.json` 与
   `contract/canonicalize.ts#validatePlan` 的既有判据守（clarify 必须带 question、eq 必须带 strength）。
@@ -52,7 +52,7 @@ WARMUP_TIMEOUT_S = 30.0
 WARMUP_MAX_TOKENS = 8
 WARMUP_TEXT = "把声音调亮一点"
 
-MAX_TOKENS = 96
+MAX_TOKENS = 128
 MAX_SAY_CHARS = 30
 MAX_OPS = 4
 MAX_QUESTION_CHARS = 20

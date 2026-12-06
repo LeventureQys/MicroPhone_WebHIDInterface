@@ -220,7 +220,7 @@ class RequestBodyTest(unittest.TestCase):
         self.assertEqual(body["model"], "local")
         self.assertEqual(body["temperature"], 0)
         self.assertEqual(body["top_k"], 1)
-        self.assertEqual(body["max_tokens"], 96)
+        self.assertEqual(body["max_tokens"], 128)
         self.assertFalse(body["stream"])
         self.assertEqual([m["role"] for m in body["messages"]], ["system", "user"])
         fmt = body["response_format"]
