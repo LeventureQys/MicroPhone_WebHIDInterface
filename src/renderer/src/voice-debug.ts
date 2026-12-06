@@ -1,30 +1,6 @@
-import type { VoiceDebugAction, VoiceDebugEvent, VoiceParamChange } from '../../shared/voice';
-import { findParam } from './domain/params';
+import type { VoiceDebugAction, VoiceDebugEvent } from '../../shared/voice';
 import { t } from './i18n';
-import { isBooleanSpec } from './ui/views/param-list';
-
-function node<K extends keyof HTMLElementTagNameMap>(tag: K, content?: string, className?: string): HTMLElementTagNameMap[K] {
-  const element = document.createElement(tag);
-  if (content) element.textContent = content;
-  if (className) element.className = className;
-  return element;
-}
-
-function formatValue(id: string, value: number): string {
-  const field = id.match(/^eq\.band[1-7]\.(type|freq|gain|q)$/)?.[1];
-  if (field === 'type') return t(`eq.type.${value}`);
-  const spec = findParam(id);
-  if (spec && isBooleanSpec(spec)) return t(value ? 'voice.value.on' : 'voice.value.off');
-  const unit = field === 'freq' ? 'Hz' : field === 'gain' ? 'dB' : spec?.unit;
-  const formatted = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 4 }).format(value);
-  return unit ? `${formatted} ${unit}` : formatted;
-}
-
-function parameterName(id: string): string {
-  const band = /^eq\.band([1-7])\.(type|freq|gain|q)$/.exec(id);
-  if (band) return t('voice.eqBandField', { band: band[1], field: t(`eq.column.${band[2]}`) });
-  return findParam(id) ? t(`param.${id}.label`) : id;
-}
+import { formatVoiceValue, voiceChanges, voiceNode as node, voiceParameterName } from './voice-result';
 
 function describe(action: VoiceDebugAction): string {
   switch (action.kind) {
@@ -44,9 +20,9 @@ function describe(action: VoiceDebugAction): string {
     case 'recipe':
       return t('voice.recipe.' + action.recipe);
     case 'set':
-      return t('voice.set', { parameter: parameterName(action.param), value: formatValue(action.param, action.value) });
+      return t('voice.set', { parameter: voiceParameterName(action.param), value: formatVoiceValue(action.param, action.value) });
     case 'offset':
-      return t('voice.offset', { parameter: parameterName(action.param), value: (action.value > 0 ? '+' : '') + formatValue(action.param, action.value) });
+      return t('voice.offset', { parameter: voiceParameterName(action.param), value: (action.value > 0 ? '+' : '') + formatVoiceValue(action.param, action.value) });
     case 'scene':
       return t('voice.scene', { name: t(`console.scene.${action.scene}`) });
     case 'tone':
@@ -62,19 +38,6 @@ function step(title: string, ...content: HTMLElement[]): HTMLElement {
   const item = node('section', undefined, 'voice-trace-step');
   item.append(node('h3', t(title)), ...content);
   return item;
-}
-
-function values(changes: readonly VoiceParamChange[]): HTMLElement {
-  const list = node('dl', undefined, 'voice-changes');
-  for (const { id, before, after } of changes) {
-    const change = node('div');
-    change.append(node('dt', parameterName(id)));
-    const numeric = node('dd');
-    numeric.append(node('span', formatValue(id, before), 'voice-before'), ' → ', node('strong', formatValue(id, after)));
-    change.append(numeric);
-    list.append(change);
-  }
-  return list;
 }
 
 export function renderVoiceTrace(panel: HTMLElement, events: readonly VoiceDebugEvent[]): void {
@@ -113,7 +76,7 @@ export function renderVoiceTrace(panel: HTMLElement, events: readonly VoiceDebug
       : result.status;
     const applied = step('voice.trace.changes', node('p', t(`voice.trace.result.${outcome}`), 'voice-result'));
     applied.dataset.outcome = outcome;
-    if (result.changes.length > 0) applied.append(values(result.changes));
+    if (result.changes.length > 0) applied.append(voiceChanges(result.changes));
     else if (result.message && result.message !== plan?.message) {
       applied.append(node('p', result.message, 'voice-trace-detail'));
     }

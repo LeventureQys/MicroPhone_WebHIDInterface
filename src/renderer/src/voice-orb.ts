@@ -21,7 +21,6 @@ const LOOK: Record<VoicePhase, Look> = {
   thinking:     { light: [183, 175, 255], shade: [108, 154, 252], motion: 2.0, spread: 7, pulse: .45, sweep: 1 },
   applying:     { light: [135, 241, 239], shade: [95, 198, 255], motion: 1.9, spread: 5, pulse: .75, sweep: .92 },
   confirming:   { light: [255, 216, 152], shade: [245, 154, 135], motion: .84, spread: 6, pulse: .65, sweep: .47 },
-  speaking:     { light: [186, 238, 255], shade: [153, 141, 253], motion: 1.6, spread: 9, pulse: 1, sweep: .48 },
   error:        { light: [238, 164, 164], shade: [178, 112, 152], motion: .45, spread: 2, pulse: .12, sweep: .18 },
 };
 

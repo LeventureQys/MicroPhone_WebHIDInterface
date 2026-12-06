@@ -110,10 +110,10 @@ async function main() {
   abort.signal.throwIfAborted();
   const input = process.argv.slice(2);
   const [mode, value] = input;
-  const args = mode === '--text' ? [mode, value, '--no-tts'] :
-    mode === '--wav' ? ['--once', mode, value, '--no-tts'] : ['--loop'];
+  const args = mode === '--text' ? [mode, value] :
+    mode === '--wav' ? ['--once', mode, value] : ['--loop'];
   const child = spawn(python, ['-E', '-s', '-B', '-u', 'tools/voice/pipeline.py', ...args,
-    '--sink', 'studio', '--executor', `http://${host}:${port}`, '--llm', `http://${host}:${modelPort}`,
+    '--no-tts', '--sink', 'studio', '--executor', `http://${host}:${port}`, '--llm', `http://${host}:${modelPort}`,
   ], {
     cwd: root, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], signal: abort.signal,
     env: { ...process.env, MICSTUDIO_VOICE_UI: '1', MICSTUDIO_VOICE_EXECUTOR_TOKEN: token },

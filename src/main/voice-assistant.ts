@@ -14,7 +14,7 @@ import {
 
 export type VoiceLaunch = { debug: boolean; input: string[] };
 
-const WINDOW_SIZE = { normal: [430, 510], debug: [880, 610] } as const;
+const WINDOW_SIZE = { normal: [430, 550], debug: [880, 610] } as const;
 
 export function parseVoiceLaunch(args: string[]): VoiceLaunch | null {
   const debug = args.includes('--voice-debug');
@@ -26,7 +26,7 @@ export function parseVoiceLaunch(args: string[]): VoiceLaunch | null {
 
 type WorkerMessage =
   | ({ type: 'request' } & StudioVoiceRequest)
-  | { type: 'state'; phase?: VoiceUiState['phase']; level?: number; inputLabel?: string; ttsUnavailable?: boolean }
+  | { type: 'state'; phase?: VoiceUiState['phase']; level?: number; inputLabel?: string }
   | { type: 'diagnostic'; event: VoiceDebugEvent };
 
 export class VoiceAssistant {
@@ -129,7 +129,7 @@ export class VoiceAssistant {
 
   private start(): void {
     this.update({ phase: 'starting', debug: this.launch.debug, level: 0, events: [], inputLabel: '',
-      lastReply: '', ttsUnavailable: false });
+      result: undefined });
     const root = app.getAppPath();
     const script = path.join(root, 'tools', 'voice', 'studio-worker.mjs');
     const node = [
@@ -159,16 +159,18 @@ export class VoiceAssistant {
       if (message.type === 'diagnostic') {
         const { event } = message;
         const events = event.kind === 'heard' ? [] : this.state.events;
-        this.update({ events: [...events, event], ...(event.kind === 'result' ? { lastReply: event.message } : {}) });
+        this.update({
+          events: [...events, event],
+          ...(event.kind === 'result' ? { result: event } : {}),
+        });
       }
       if (message.type === 'state') {
-        const { phase, level, inputLabel, ttsUnavailable } = message;
+        const { phase, level, inputLabel } = message;
         this.update({
           ...(phase ? { phase, level: 0 } : {}),
-          ...(phase === 'listening' || phase === 'transcribing' ? { lastReply: '' } : {}),
+          ...(phase === 'listening' || phase === 'transcribing' ? { result: undefined } : {}),
           ...(typeof level === 'number' ? { level } : {}),
           ...(typeof inputLabel === 'string' ? { inputLabel } : {}),
-          ...(typeof ttsUnavailable === 'boolean' ? { ttsUnavailable } : {}),
         });
       }
       if (message.type === 'request') this.forward(message);

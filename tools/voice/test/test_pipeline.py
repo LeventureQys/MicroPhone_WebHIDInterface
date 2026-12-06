@@ -555,6 +555,33 @@ class PipelineRobustnessTest(PipelineTestBase):
         self.assertEqual(speaker.said, ['已处理这次指令'])
         diagnostic.assert_any_call('result', status='applied', channel=None, changes=[], message=speaker.said[0])
 
+    def test_no_tts_still_publishes_confirmation_and_verified_changes(self) -> None:
+        pipeline = pipeline_mod.Pipeline(pipeline_mod.Options(no_tts=True, sink='studio'),
+                                         executor=self.executor, log_dir=self.log_dir)
+        prompt = '要开启麦克风静音吗？请说确认或取消。静音后我可能听不到你'
+        self.executor.push(200, {'ok': True, 'command': {
+            'status': 'needs_confirm', 'confirmToken': 'tok-abc', 'say': prompt,
+        }})
+        changes = [{'id': 'mic.mute', 'before': 0, 'after': 1}]
+        self.executor.push(200, {'ok': True, 'command': {'status': 'applied', 'say': '麦克风已静音'},
+                                 'readback': {'channel': 'device'}, 'changes': changes})
+        stdout = io.StringIO()
+        with patch.dict(os.environ, {'MICSTUDIO_VOICE_UI': '1'}), redirect_stdout(stdout), \
+                patch.object(tts_mod.subprocess, 'run') as spawn_tts:
+            pipeline.run_turn(text='静音')
+            pipeline.run_turn(text='确认')
+
+        spawn_tts.assert_not_called()
+        events = [json.loads(line.removeprefix('VOICE_EVENT ')) for line in stdout.getvalue().splitlines()
+                  if line.startswith('VOICE_EVENT ')]
+        self.assertNotIn({'phase': 'speaking'}, events)
+        results = [event['diagnostic'] for event in events if event.get('diagnostic', {}).get('kind') == 'result']
+        self.assertEqual(results, [
+            {'kind': 'result', 'status': 'needs_confirm', 'channel': None, 'changes': [], 'message': prompt},
+            {'kind': 'result', 'status': 'applied', 'channel': 'device', 'changes': changes,
+             'message': '麦克风已静音'},
+        ])
+
     def test_reports_playback_failure_and_recovery(self) -> None:
         speaker = RecordingSpeaker(ms=0)
         pipeline = self.make_pipeline(speaker=speaker, options=pipeline_mod.Options())

@@ -2,13 +2,13 @@ import type { VoiceUiState } from '../../shared/voice';
 import { currentLang, t } from './i18n';
 import { renderVoiceTrace } from './voice-debug';
 import { mountVoiceOrb } from './voice-orb';
+import { renderVoiceResult } from './voice-result';
 import './styles/voice.css';
 
 const page = document.querySelector<HTMLElement>('.voice')!;
 const phase = document.querySelector<HTMLElement>('.voice-phase')!;
 const hint = document.querySelector<HTMLElement>('.voice-hint')!;
-const reply = document.querySelector<HTMLElement>('.voice-reply')!;
-const ttsUnavailable = document.querySelector<HTMLElement>('.voice-tts-unavailable')!;
+const outcome = document.querySelector<HTMLElement>('.voice-outcome')!;
 const status = document.querySelector<HTMLElement>('.voice-state')!;
 const channel = document.querySelector<HTMLElement>('.voice-channel')!;
 const open = document.querySelector<HTMLButtonElement>('.voice-open')!;
@@ -26,9 +26,9 @@ open.textContent = t('voice.open');
 restart.textContent = t('voice.restart');
 debug.querySelector('h2')!.textContent = t('voice.debug');
 trace.setAttribute('aria-label', t('voice.debug'));
-ttsUnavailable.textContent = t('voice.reply.audioUnavailable');
 
 let lastTrace = '';
+let lastResult = '';
 let lastPhase: VoiceUiState['phase'] | undefined;
 let statusAnimation: Animation | undefined;
 reducedMotion.addEventListener('change', () => {
@@ -39,11 +39,11 @@ function render(state: VoiceUiState): void {
   page.dataset.phase = state.phase;
   page.dataset.channel = state.channel;
   page.dataset.debug = String(state.debug);
+  const result = state.debug ? undefined : state.result;
+  page.dataset.result = String(!!result);
   setOrb(state.phase, state.level);
   if (lastPhase !== state.phase) {
     phase.textContent = t(`voice.phase.${state.phase}`);
-    hint.textContent = state.phase === 'waiting' && state.inputLabel
-      ? t('voice.hint.waitingInput', { label: state.inputLabel }) : t(`voice.hint.${state.phase}`);
     statusAnimation?.cancel();
     if (!reducedMotion.matches) {
       statusAnimation = status.animate(
@@ -53,11 +53,15 @@ function render(state: VoiceUiState): void {
     }
     lastPhase = state.phase;
   }
+  const hintText = state.phase === 'waiting' && state.inputLabel
+    ? t('voice.hint.waitingInput', { label: state.inputLabel }) : t(`voice.hint.${state.phase}`);
+  if (hint.textContent !== hintText) hint.textContent = hintText;
   channel.textContent = t(`voice.channel.${state.channel}`);
-  const text = state.lastReply ? t('voice.reply.text', { text: state.lastReply }) : '';
-  if (reply.textContent !== text) reply.textContent = text;
-  reply.hidden = !text;
-  ttsUnavailable.hidden = !state.ttsUnavailable;
+  const resultKey = result ? JSON.stringify(result) : '';
+  if (resultKey !== lastResult) {
+    renderVoiceResult(outcome, result);
+    lastResult = resultKey;
+  }
   restart.hidden = state.phase !== 'error';
   debug.hidden = !state.debug;
   const content = state.debug ? JSON.stringify(state.events) : '';

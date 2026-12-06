@@ -13,7 +13,7 @@ export const VOICE_IPC = {
 export const VOICE_WINDOW_ARG = '--micstudio-voice-window';
 
 export type VoicePhase = 'starting' | 'warming' | 'reconnecting' | 'waiting' | 'listening' | 'transcribing' |
-  'thinking' | 'applying' | 'confirming' | 'speaking' | 'error';
+  'thinking' | 'applying' | 'confirming' | 'error';
 export type VoiceChannel = 'demo' | 'device' | 'unavailable';
 
 export interface VoiceParamChange {
@@ -33,19 +33,23 @@ export type VoiceDebugAction =
   | { kind: 'recipe'; recipe: string }
   | { kind: 'control'; action: 'confirm' | 'cancel' | 'undo' };
 
+export type VoiceResult = {
+  kind: 'result';
+  status: 'applied' | 'needs_confirm' | 'rejected' | 'failed';
+  channel?: VoiceChannel;
+  changes: readonly VoiceParamChange[];
+  message: string;
+};
+
 export type VoiceDebugEvent =
   | { kind: 'heard'; text: string; normalized: string }
   | { kind: 'route'; route: 'rule' | 'llm' | 'control' | 'fallback'; parameterCount?: number }
   | { kind: 'plan'; status: 'ok' | 'clarify' | 'unsupported'; actions: readonly VoiceDebugAction[]; message: string }
-  | {
-      kind: 'result'; status: 'applied' | 'needs_confirm' | 'rejected' | 'failed';
-      channel?: VoiceChannel; changes: readonly VoiceParamChange[]; message: string;
-    };
+  | VoiceResult;
 
 export interface VoiceUiState {
   readonly inputLabel?: string;
-  readonly lastReply?: string;
-  readonly ttsUnavailable?: boolean;
+  readonly result?: VoiceResult;
   readonly phase: VoicePhase;
   readonly level: number;
   readonly debug: boolean;
