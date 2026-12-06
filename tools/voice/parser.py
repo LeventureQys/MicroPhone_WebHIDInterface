@@ -384,11 +384,13 @@ def _filter_ops_by_preserves(plan: dict[str, Any] | None, pres: dict[str, Any]) 
     out["ops"] = kept
     return out
 _TONE_PREFIX = (
-    r"(?>请|麻烦|帮忙|帮我|给我|我的|我|想要|想|让|希望|把|给|这段|这条|这次|这个|的|"
+    r"(?>请你|请|能不能|可不可以|可以|麻烦你|麻烦|你帮我|帮忙|帮我|给我|我的|我|"
+    r"想要|想|让[你它他]?|希望|把|给|这段|这条|这次|这个|的|"
     r"麦克风|人声|旁白|独白|配音|声音|嗓音|音色|口播|听起来|听着|现在|只|再|更|"
     r"往|调[成的得]?|变得?|弄[得成]?|来|做[得成]?|稍微|轻轻|略微|微微|有些|非常|特别|明显|大幅)*"
 )
-_DEGREE_END = r"(?:一?点(?:点|儿)?|一些|些|一丝|一丁点|1丁点)?(?:的音色|的感觉)?(?:吧|啊|好吗)?"
+_DEGREE_END = r"(?:一?点(?:点|儿)?|一些|些|一丝|一丁点|1丁点)?(?:的音色|的感觉)?(?:可以吗|行吗|好吗|吧|啊|吗|呢)?"
+_CLEAR_GOAL = re.compile(_TONE_PREFIX + r"(?:清澈|清透|清晰|清楚)" + _DEGREE_END)
 _DARK_GOAL = re.compile(_TONE_PREFIX + r"(?:阴沉|暗沉|变暗|调暗|压暗|暗)" + _DEGREE_END)
 _EXCESS_BRIGHT = re.compile(_TONE_PREFIX + r"(?:亮过头|太亮|过于亮|亮过了头)(?:了)?")
 _EXCESS_DARK = re.compile(_TONE_PREFIX + r"(?:太|过于|有点|过分)(?:阴沉|暗沉|暗)(?:了)?")
@@ -1413,6 +1415,10 @@ def _parse_addressed(core: str, lexicon: Lexicon, targets: TargetsDoc) -> dict[s
 
 
 def _parse_listening_goal(core: str, lexicon: Lexicon) -> dict[str, Any] | None:
+    if _CLEAR_GOAL.fullmatch(core):
+        strength = _strength(core, lexicon)
+        return _ok([{"kind": "tune", "target": "clarity", "direction": "more", "strength": strength}],
+                   "提一点人声清晰度" if strength == "slight" else "提高人声清晰度")
     # 「太阴沉了，想亮一点」的「太」修饰现状。只根据请求部分判方向和幅度。
     if any(word in core for word in ("阴沉", "暗", "高频", "高音", "亮度")):
         if re.search(r"怎么|怎样|为什么|是什么|会不会|能否解释", core):

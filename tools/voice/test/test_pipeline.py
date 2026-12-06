@@ -502,6 +502,29 @@ class PipelineContractTest(PipelineTestBase):
 
 
 class PipelineRobustnessTest(PipelineTestBase):
+    def test_clear_sound_and_darker_tone_are_adjusted_without_asking(self) -> None:
+        llm = FakeLlm(plan_result={
+            'v': 1, 'status': 'clarify', 'ops': [], 'say': '',
+            'question': '你希望怎么调整音色？', 'confidence': 0.75,
+        })
+        pipeline = self.make_pipeline(llm=llm)
+        pipeline.llm_available = True
+        for text, target, direction in (
+            ('把声音调的清澈一点', 'clarity', 'more'),
+            ('我想让他帮我把声音调得更清透一点', 'clarity', 'more'),
+            ('把声音调的阴沉一点', 'brightness', 'less'),
+            ('我想让你帮我把声音调得阴沉一点，可以吗？', 'brightness', 'less'),
+        ):
+            with self.subTest(text=text):
+                pipeline.run_turn(text=text)
+                self.assertEqual(pipeline.last_record['route'], 'rule')
+                plan = self.executor.posts('/apply')[-1]
+                self.assertEqual(plan['status'], 'ok')
+                self.assertEqual(plan['ops'], [
+                    {'kind': 'tune', 'target': target, 'direction': direction, 'strength': 'slight'},
+                ])
+        self.assertFalse(llm.plan_calls)
+
     def test_unbound_direction_and_protected_objects_are_left_to_model(self) -> None:
         op = {'kind': 'tune', 'target': 'lowEnd', 'direction': 'less', 'strength': 'slight'}
         llm = FakeLlm(plan_result={'v': 1, 'status': 'ok', 'ops': [op], 'say': '已收低频', 'confidence': 1})
