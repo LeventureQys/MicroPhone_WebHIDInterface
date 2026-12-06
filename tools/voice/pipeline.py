@@ -102,6 +102,7 @@ FALLBACK_PLAN = {
 LLM_DOWN_NOTE = '（模型没起来）'
 EMPTY_SAY = '没听清，请再说一次'
 CONFIRM_TIMEOUT_SAY = '确认超时，请再说一次'
+CONFIRM_CANCELLED_SAY = '没收到确认，这次调整已取消'
 READBACK_FAIL_SAY = '写入没生效'
 EXECUTOR_DOWN_SAY = '底层没起来'
 
@@ -420,6 +421,7 @@ class Pipeline:
         self.listen_timeout = LISTEN_TIMEOUT_S
         self.listen = self.listen_unavailable
         self.last_record: dict | None = None
+        self._tts_unavailable = False
 
     # -- 启动自检 -----------------------------------------------------------
 
@@ -489,19 +491,21 @@ class Pipeline:
         try:
             if text is None:
                 audio, span = self.listen()
-                if audio is None:
-                    # §4.2：音频超时不算一轮，不播报、不落日志
-                    self.last_record = None
-                    return None
+                confirmation_only = span.get('confirmation_only', False)
                 record['audio_ms'] = span.get('audio_ms')
                 record['wake_ms'] = span.get('wake_ms')
-                confirmation_only = span.get('confirmation_only', False)
-                if audio and self.keep_wav:
-                    self.save_wav(audio)
-                _assistant_event(phase='transcribing')
-                asr_started = time.perf_counter()
-                raw_text = self.asr.transcribe(audio) if self.asr is not None else ''
-                record['asr_ms'] = _ms(asr_started)
+                if audio is None and not confirmation_only and record['wake_ms'] is None:
+                    # Ordinary standby is silent. A wake hit or active confirmation expects a reply.
+                    self.last_record = None
+                    return None
+                raw_text = ''
+                if audio is not None:
+                    if self.keep_wav:
+                        self.save_wav(audio)
+                    _assistant_event(phase='transcribing')
+                    asr_started = time.perf_counter()
+                    raw_text = self.asr.transcribe(audio) if self.asr is not None else ''
+                    record['asr_ms'] = _ms(asr_started)
             else:
                 raw_text = text
             record['text'] = raw_text
@@ -514,7 +518,7 @@ class Pipeline:
                 record['route'] = 'empty'
                 if confirmation_only:
                     self.pending = None
-                say_text = EMPTY_SAY
+                say_text = CONFIRM_CANCELLED_SAY if confirmation_only else EMPTY_SAY
             else:
                 _assistant_event(phase='thinking')
                 response, say_text = self._dispatch(record, norm, confirmation_only=confirmation_only)
@@ -680,7 +684,19 @@ class Pipeline:
             record['readback_ok'] = None
         else:
             record['readback_ok'] = False
-        return response, (command.get('say') or None)
+        message = command.get('say')
+        if isinstance(message, str) and message.strip():
+            return response, message
+        if record['mismatch']:
+            return response, READBACK_FAIL_SAY
+        if status == 'needs_confirm':
+            return response, '请说确认或取消'
+        if status == 'applied':
+            return response, '已处理这次指令'
+        plan = record.get('plan') or {}
+        if status == 'rejected' and plan.get('status') == 'clarify' and plan.get('question'):
+            return response, plan['question']
+        return response, '这次没有执行，请再试一次'
 
     def _note_failure(self, exc: ExecutorError, record: dict) -> str:
         """把执行器失败映射成播报话术，并把错误码/回读差异记进日志（§5）。"""
@@ -732,6 +748,10 @@ class Pipeline:
         if not self.options.no_tts:
             _assistant_event(phase='speaking')
         elapsed = self.speaker.say(text)
+        unavailable = bool(getattr(self.speaker, 'tts_disabled', False))
+        if not self.options.no_tts and unavailable != self._tts_unavailable:
+            self._tts_unavailable = unavailable
+            _assistant_event(ttsUnavailable=self._tts_unavailable)
         if elapsed > 0 or self.pending is not None:
             self.discard_pending_audio()
             self.reset_wake()
@@ -795,15 +815,13 @@ class Pipeline:
         for event in events:
             fields = ' '.join(f'{key}={value}' for key, value in event.items() if key != 'name')
             _info(f'[{event["name"]}] {fields}'.rstrip())
-        if data is None:
-            if confirmation_only:
-                self.pending = None
-            return None, {}
         wake = next((item for item in events if item['name'] == 'wake'), {})
         tail = next(
-            (item for item in events if item['name'] in ('end', 'overflow')), {}
+            (item for item in events if item['name'] in ('end', 'overflow', 'timeout')), {}
         )
-        audio_ms = tail.get('wav_ms') or _wav_duration_ms(data)
+        audio_ms = tail.get('wav_ms') if data is not None else tail.get('audio_ms')
+        if audio_ms is None and data is not None:
+            audio_ms = _wav_duration_ms(data)
         return data, {'audio_ms': audio_ms, 'wake_ms': wake.get('wake_ms'),
                       'confirmation_only': confirmation_only}
 

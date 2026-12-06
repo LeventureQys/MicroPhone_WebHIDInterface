@@ -4,9 +4,7 @@
 （§8 明文禁止这条路）。文本按 PowerShell 单引号规则转义（`'` → `''`）后嵌入脚本，
 因此用户说什么都不会变成命令。
 
-失败语义（§4.3 / §5）：找不到 voice、非 Windows、超时、退出码非 0 → 打一行 warn 并返回 0，
-**永不抛**；第一次失败后把 `tts_disabled` 置真，后续调用直接返回 0 不再起子进程
-（避免每轮白等一次 PowerShell 启动）。
+失败时只记录并返回 0。Windows 播放失败后短暂降级，冷却结束后由下一轮播报重试。
 
 播报是**阻塞**的：`say()` 返回时声音已经放完——`pipeline.py` 的半双工（§4.5）正是靠这一点，
 在 `say()` 期间不读麦克风。
@@ -23,6 +21,7 @@ __all__ = ["DEFAULT_VOICE", "Speaker", "build_script"]
 
 DEFAULT_VOICE = 'Microsoft Huihui Desktop'
 DEFAULT_TIMEOUT_S = 10.0
+RETRY_DELAY_S = 5.0
 
 # 只有 Windows 有 CREATE_NO_WINDOW；其它平台取 0（`subprocess.run` 会忽略默认值之外的平台差异）。
 _CREATE_NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
@@ -79,21 +78,23 @@ class Speaker:
         self.voice = voice
         self.enabled = bool(enabled)
         self.timeout_s = float(timeout_s)
-        # 第一次失败后置真：不再起子进程，也不重复刷 warn（§4.3）
         self.tts_disabled = not self.enabled
         self.last_error: str | None = None
+        self._retry_after: float | None = None
         self.calls = 0
 
     # -- 契约 ---------------------------------------------------------------
 
     def say(self, text: str) -> float:
         """朗读 `text`，返回耗时 ms；失败返回 0 且只 warn（永不抛）。"""
-        if not self.enabled or self.tts_disabled:
+        if not self.enabled:
             return 0.0
         if not isinstance(text, str) or not text.strip():
             return 0.0
+        if self.tts_disabled and (self._retry_after is None or time.monotonic() < self._retry_after):
+            return 0.0
         if os.name != 'nt':
-            self._fail('非 Windows 平台没有 System.Speech')
+            self._fail('非 Windows 平台没有 System.Speech', retryable=False)
             return 0.0
 
         command = [
@@ -131,6 +132,9 @@ class Speaker:
             detail = ((proc.stdout or '') + (proc.stderr or '')).strip().splitlines()
             self._fail(f'退出码 {proc.returncode}：{detail[-1] if detail else "无输出"}')
             return 0.0
+        self.tts_disabled = False
+        self.last_error = None
+        self._retry_after = None
         return round((time.perf_counter() - started) * 1000.0, 1)
 
     def close(self) -> None:
@@ -139,7 +143,8 @@ class Speaker:
 
     # -- 内部 ---------------------------------------------------------------
 
-    def _fail(self, detail: str) -> None:
+    def _fail(self, detail: str, *, retryable: bool = True) -> None:
         self.tts_disabled = True
         self.last_error = detail
-        print(f'[warn] 播报不可用（后续不再尝试）：{detail}', file=sys.stderr)
+        self._retry_after = time.monotonic() + RETRY_DELAY_S if retryable else None
+        print(f'[warn] 播报不可用：{detail}', file=sys.stderr)

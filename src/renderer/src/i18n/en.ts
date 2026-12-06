@@ -532,6 +532,8 @@ export const en: Record<DictKey, string> = {
   'voice.hint.speaking': '',
   'voice.hint.confirming': 'Say “确认” to confirm or “取消” to cancel',
   'voice.hint.error': 'Check the microphone and voice runtime, then retry',
+  'voice.reply.text': 'Reply: {text}',
+  'voice.reply.audioUnavailable': 'Audio playback is temporarily unavailable. Check the text reply.',
   'voice.channel.device': 'Device synced',
   'voice.channel.demo': 'Demo mode',
   'voice.channel.unavailable': 'Parameters unavailable',

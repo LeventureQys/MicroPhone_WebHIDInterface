@@ -7,6 +7,8 @@ import './styles/voice.css';
 const page = document.querySelector<HTMLElement>('.voice')!;
 const phase = document.querySelector<HTMLElement>('.voice-phase')!;
 const hint = document.querySelector<HTMLElement>('.voice-hint')!;
+const reply = document.querySelector<HTMLElement>('.voice-reply')!;
+const ttsUnavailable = document.querySelector<HTMLElement>('.voice-tts-unavailable')!;
 const status = document.querySelector<HTMLElement>('.voice-state')!;
 const channel = document.querySelector<HTMLElement>('.voice-channel')!;
 const open = document.querySelector<HTMLButtonElement>('.voice-open')!;
@@ -24,6 +26,7 @@ open.textContent = t('voice.open');
 restart.textContent = t('voice.restart');
 debug.querySelector('h2')!.textContent = t('voice.debug');
 trace.setAttribute('aria-label', t('voice.debug'));
+ttsUnavailable.textContent = t('voice.reply.audioUnavailable');
 
 let lastTrace = '';
 let lastPhase: VoiceUiState['phase'] | undefined;
@@ -51,6 +54,10 @@ function render(state: VoiceUiState): void {
     lastPhase = state.phase;
   }
   channel.textContent = t(`voice.channel.${state.channel}`);
+  const text = state.lastReply ? t('voice.reply.text', { text: state.lastReply }) : '';
+  if (reply.textContent !== text) reply.textContent = text;
+  reply.hidden = !text;
+  ttsUnavailable.hidden = !state.ttsUnavailable;
   restart.hidden = state.phase !== 'error';
   debug.hidden = !state.debug;
   const content = state.debug ? JSON.stringify(state.events) : '';

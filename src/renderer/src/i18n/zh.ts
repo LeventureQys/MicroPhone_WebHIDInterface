@@ -534,6 +534,8 @@ export const zh = {
   'voice.hint.speaking': '',
   'voice.hint.confirming': '请说「确认」或「取消」',
   'voice.hint.error': '检查麦克风和语音运行环境后重试',
+  'voice.reply.text': '回复：{text}',
+  'voice.reply.audioUnavailable': '语音播报暂不可用，请查看文字回复',
   'voice.channel.device': '设备已同步',
   'voice.channel.demo': '演示模式',
   'voice.channel.unavailable': '参数通道未就绪',

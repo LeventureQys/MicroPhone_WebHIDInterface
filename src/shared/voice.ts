@@ -44,6 +44,8 @@ export type VoiceDebugEvent =
 
 export interface VoiceUiState {
   readonly inputLabel?: string;
+  readonly lastReply?: string;
+  readonly ttsUnavailable?: boolean;
   readonly phase: VoicePhase;
   readonly level: number;
   readonly debug: boolean;

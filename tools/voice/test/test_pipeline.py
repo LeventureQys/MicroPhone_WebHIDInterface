@@ -26,6 +26,7 @@ from unittest.mock import Mock, patch
 from contextlib import redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -502,6 +503,70 @@ class PipelineContractTest(PipelineTestBase):
 
 
 class PipelineRobustnessTest(PipelineTestBase):
+    def test_only_a_woken_turn_gets_feedback_when_no_speech_is_captured(self) -> None:
+        for phase in ('wake', 'listen'):
+            with self.subTest(phase=phase):
+                speaker = RecordingSpeaker()
+                asr = FakeAsr('')
+                pipeline = self.make_pipeline(asr=asr, speaker=speaker)
+                pipeline.listen = pipeline.listen_live
+
+                def timeout(*args, on_event, **kwargs):
+                    if phase == 'listen':
+                        on_event('wake', wake_ms=800)
+                    on_event('timeout', phase=phase, audio_ms=6000)
+                    return None
+
+                with patch.object(pipeline_mod, 'listen_once', side_effect=timeout):
+                    pipeline.run_turn()
+                self.assertEqual(asr.calls, 0)
+                self.assertEqual(self.executor.posts(), [])
+                if phase == 'wake':
+                    self.assertEqual(speaker.said, [])
+                    self.assertIsNone(pipeline.last_record)
+                else:
+                    self.assertEqual(speaker.said, [pipeline_mod.EMPTY_SAY])
+                    self.assertEqual(pipeline.last_record['wake_ms'], 800)
+                    self.assertEqual(pipeline.last_record['audio_ms'], 6000)
+
+    def test_confirmation_timeout_explains_the_cancellation_without_writing(self) -> None:
+        speaker = RecordingSpeaker()
+        pipeline = self.make_pipeline(speaker=speaker)
+        pipeline.pending = ({'v': 1, 'ops': []}, 'waiting')
+        pipeline.listen = pipeline.listen_live
+
+        def timeout(*args, on_event, require_wake, **kwargs):
+            self.assertFalse(require_wake)
+            on_event('timeout', phase='listen', audio_ms=6000)
+            return None
+
+        with patch.object(pipeline_mod, 'listen_once', side_effect=timeout):
+            pipeline.run_turn()
+        self.assertIsNone(pipeline.pending)
+        self.assertEqual(self.executor.posts(), [])
+        self.assertEqual(speaker.said, [pipeline_mod.CONFIRM_CANCELLED_SAY])
+
+    def test_missing_executor_say_still_publishes_and_plays_a_reply(self) -> None:
+        speaker = RecordingSpeaker()
+        pipeline = self.make_pipeline(speaker=speaker)
+        self.executor.push(200, {'ok': True, 'command': {'status': 'applied', 'say': ' '}})
+        with patch.object(pipeline_mod, '_assistant_diagnostic') as diagnostic:
+            pipeline.run_turn(text='声音亮一点')
+        self.assertEqual(speaker.said, ['已处理这次指令'])
+        diagnostic.assert_any_call('result', status='applied', channel=None, changes=[], message=speaker.said[0])
+
+    def test_reports_playback_failure_and_recovery(self) -> None:
+        speaker = RecordingSpeaker(ms=0)
+        pipeline = self.make_pipeline(speaker=speaker, options=pipeline_mod.Options())
+        with patch.object(pipeline_mod, '_assistant_event') as event:
+            speaker.tts_disabled = True
+            pipeline.run_turn(text='声音亮一点')
+            event.assert_any_call(ttsUnavailable=True)
+            speaker.tts_disabled = False
+            speaker.ms = 120
+            pipeline.run_turn(text='声音亮一点')
+            event.assert_any_call(ttsUnavailable=False)
+
     def test_clear_sound_and_darker_tone_are_adjusted_without_asking(self) -> None:
         llm = FakeLlm(plan_result={
             'v': 1, 'status': 'clarify', 'ops': [], 'say': '',
@@ -834,14 +899,16 @@ class SpeakerContractTest(unittest.TestCase):
             stdout = ''
             stderr = ''
 
-        original = tts_mod.subprocess.run
-        tts_mod.subprocess.run = lambda command, **kwargs: (
-            recorded.append(list(command)) or _Done()
-        )
-        try:
+        def fake_run(command, **kwargs):
+            recorded.append(list(command))
+            return _Done()
+
+        with (
+            patch.object(tts_mod, 'os', SimpleNamespace(name='nt')),
+            patch.object(tts_mod, '_powershell_path', return_value='powershell'),
+            patch.object(tts_mod.subprocess, 'run', side_effect=fake_run),
+        ):
             elapsed = speaker.say('你好')
-        finally:
-            tts_mod.subprocess.run = original
         self.assertGreaterEqual(elapsed, 0.0)
         self.assertEqual(len(recorded), 1)
         command = recorded[0]
@@ -852,32 +919,26 @@ class SpeakerContractTest(unittest.TestCase):
         self.assertNotIn('os.system', source)
         self.assertNotIn('shell=True', source)
 
-    def test_failure_only_warns_and_disables(self) -> None:
+    def test_transient_failure_retries_on_a_later_turn(self) -> None:
         speaker = Speaker()
-        spawned: list[int] = []
-
-        class _Fail:
-            returncode = 3
-            stdout = ''
-            stderr = 'E_TTS: 系统上未安装语音'
-
-        def fake_run(command, **kwargs):  # noqa: ANN001, ANN003
-            spawned.append(1)
-            return _Fail()
-
-        original = tts_mod.subprocess.run
-        tts_mod.subprocess.run = fake_run
+        failure = SimpleNamespace(returncode=3, stdout='', stderr='E_TTS: 音频端点暂不可用')
+        success = SimpleNamespace(returncode=0, stdout='', stderr='')
         stderr = io.StringIO()
-        original_err = sys.stderr
-        sys.stderr = stderr
-        try:
+        with (
+            patch.object(tts_mod, 'os', SimpleNamespace(name='nt')),
+            patch.object(tts_mod, '_powershell_path', return_value='powershell'),
+            patch.object(tts_mod.time, 'monotonic', side_effect=[100, 101, 100 + tts_mod.RETRY_DELAY_S]),
+            patch.object(tts_mod.subprocess, 'run', side_effect=[failure, success]) as run,
+            patch.object(sys, 'stderr', stderr),
+        ):
             self.assertEqual(speaker.say('你好'), 0.0)
+            self.assertTrue(speaker.tts_disabled)
             self.assertEqual(speaker.say('再来一次'), 0.0)
-        finally:
-            tts_mod.subprocess.run = original
-            sys.stderr = original_err
-        self.assertEqual(len(spawned), 1)  # 第一次失败后不再重试
-        self.assertTrue(speaker.tts_disabled)
+            self.assertEqual(run.call_count, 1)
+            speaker.say('现在可以播报了')
+            self.assertEqual(run.call_count, 2)
+        self.assertFalse(speaker.tts_disabled)
+        self.assertIsNone(speaker.last_error)
         self.assertIn('播报不可用', stderr.getvalue())
 
 

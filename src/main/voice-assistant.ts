@@ -26,7 +26,7 @@ export function parseVoiceLaunch(args: string[]): VoiceLaunch | null {
 
 type WorkerMessage =
   | ({ type: 'request' } & StudioVoiceRequest)
-  | { type: 'state'; phase?: VoiceUiState['phase']; level?: number; inputLabel?: string }
+  | { type: 'state'; phase?: VoiceUiState['phase']; level?: number; inputLabel?: string; ttsUnavailable?: boolean }
   | { type: 'diagnostic'; event: VoiceDebugEvent };
 
 export class VoiceAssistant {
@@ -128,7 +128,8 @@ export class VoiceAssistant {
   }
 
   private start(): void {
-    this.update({ phase: 'starting', debug: this.launch.debug, level: 0, events: [], inputLabel: '' });
+    this.update({ phase: 'starting', debug: this.launch.debug, level: 0, events: [], inputLabel: '',
+      lastReply: '', ttsUnavailable: false });
     const root = app.getAppPath();
     const script = path.join(root, 'tools', 'voice', 'studio-worker.mjs');
     const node = [
@@ -156,15 +157,18 @@ export class VoiceAssistant {
     child.on('message', (message: WorkerMessage) => {
       if (this.worker !== child) return;
       if (message.type === 'diagnostic') {
-        const events = message.event.kind === 'heard' ? [] : this.state.events;
-        this.update({ events: [...events, message.event] });
+        const { event } = message;
+        const events = event.kind === 'heard' ? [] : this.state.events;
+        this.update({ events: [...events, event], ...(event.kind === 'result' ? { lastReply: event.message } : {}) });
       }
       if (message.type === 'state') {
-        const { phase, level, inputLabel } = message;
+        const { phase, level, inputLabel, ttsUnavailable } = message;
         this.update({
           ...(phase ? { phase, level: 0 } : {}),
+          ...(phase === 'listening' || phase === 'transcribing' ? { lastReply: '' } : {}),
           ...(typeof level === 'number' ? { level } : {}),
           ...(typeof inputLabel === 'string' ? { inputLabel } : {}),
+          ...(typeof ttsUnavailable === 'boolean' ? { ttsUnavailable } : {}),
         });
       }
       if (message.type === 'request') this.forward(message);
