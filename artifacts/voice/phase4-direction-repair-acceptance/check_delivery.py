@@ -34,6 +34,7 @@ def digest(path):
 def check(candidate):
     result = {"version": candidate.name, "splits": {}, "errors": Counter(), "examples": {}}
     manifest = json.loads((candidate / "manifest.json").read_text(encoding="utf8"))
+    result["candidateManifestSHA256"] = digest(candidate / "manifest.json")
     old_manifest = json.loads((BASE / "manifest.json").read_text(encoding="utf8"))
 
     def flag(key, rid):
@@ -101,11 +102,11 @@ def check(candidate):
                 if diff != expect:
                     flag("G1_engineering_delta_differs_from_standard_step", rid)
             if cell == "G3" and sub in ("closed", "open"):
-                state_pairs[row["text"]].append((sub, state, rid))
+                state_pairs[row.get("pair_id") or row["text"]].append((sub, state, rid))
             if cell == "G5" and len(ops) == 4 and all(o["kind"] == "set" for o in ops):
                 keys = {o["param"] for o in ops}
                 if {k.split(".")[-1] for k in keys} == {"type", "freq", "gain", "q"}:
-                    if any(state[o["param"]] + diff.get(o["param"], 0) != o["value"] for o in ops):
+                    if any(abs(state[o["param"]] + diff.get(o["param"], 0) - o["value"]) > 1e-6 for o in ops):
                         flag("G5_wrong_final_value", rid)
                     eq4[sum(k in diff for k in keys)] += 1
             if split == "train":
@@ -130,18 +131,25 @@ def check(candidate):
             else:
                 checked_pairs += 1
         g3_control = Counter()
-        for group in state_pairs.values():
+        for pair, group in state_pairs.items():
             if len(group) == 2 and {r[0] for r in group} == {"open", "closed"}:
                 changed = [k for k, v in group[0][1].items() if v != group[1][1][k]]
                 g3_control[len(changed)] += 1
                 if len(changed) != 1 or changed[0] not in ("comp.Enable", "limit.Enable", "enc.OnOff", "noisegate.Enable"):
                     flag("G3_switch_pair_has_other_changes", group[0][2])
+            elif pair.startswith("G3-"):
+                flag("G3_incomplete_switch_pair", pair)
         split_g1_clauses[split] = {(k, clause) for k, v in g1_evidence.items() for clause in v}
         split_g1_pairs[split] = set(pairs)
         result["splits"][split] = dict(rows=sum(counts.values()), families=counts, subclasses=family_counts,
                                       retainedAF=edits, missingOldAF=len(legacy), G1cells=g1_cells, G1pairs=checked_pairs,
                                       G1coreCounts={k: len(v) for k, v in g1_evidence.items()},
                                       G3changedFieldsInSwitchPairs=g3_control, EQfourActualChanges=eq4)
+        if legacy:
+            for rid in legacy:
+                flag("missing_previous_AF", rid)
+        if edits["changed_or_new"]:
+            flag("changed_previous_AF", split)
         blind_questions.extend(item[2] for group in qa.values() for item in group)
     for a, b in (("train", "dev"), ("train", "reserved"), ("dev", "reserved")):
         key = a+"_"+b

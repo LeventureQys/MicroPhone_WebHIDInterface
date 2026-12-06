@@ -1,0 +1,294 @@
+{
+  "scope": "返修者按原话分层抽查，独立抽审另计",
+  "passed": 23,
+  "found": 23,
+  "missing": [],
+  "rows": [
+    {
+      "id": "G1-r4-train-04494",
+      "raw": "我想听到输出整体电平升高后的结果，录广告词那一遍。强档，要听得很明显。低音保持原样。",
+      "intent": "整体响度大幅增加，低音保持",
+      "failures": [],
+      "actualWrites": [
+        {
+          "from": 8,
+          "param": "comp.MakeUpGain",
+          "to": 14
+        }
+      ]
+    },
+    {
+      "id": "G2-r4-train-02490",
+      "raw": "少压些持续底声，让底声更明显一些，照这个听感方向来，小幅就行，轻档。我再试一次讲评测内容。",
+      "intent": "保留较多持续底声，减轻降噪",
+      "failures": [],
+      "actualWrites": [
+        {
+          "from": 2,
+          "param": "enc.Level",
+          "to": 1
+        }
+      ]
+    },
+    {
+      "id": "G4-r4-train-00924",
+      "raw": "这里的‘更干净’还没说清，先问我想动清晰度还是持续底声。我再试一次录口播。",
+      "intent": "清晰度与底声未定，追问且零写",
+      "failures": [],
+      "actualWrites": []
+    },
+    {
+      "id": "G6-r4-train-02169",
+      "raw": "只做说明：增加低频量感会有什么效果？设置别改。这是给录广告词用的。",
+      "intent": "咨询增加低频量感的效果，设备保持",
+      "failures": [],
+      "actualWrites": []
+    },
+    {
+      "id": "G4-r4-train-02386",
+      "raw": "把低频量感往下收；另一个方向的要求是整体输出再响些，两项都按此幅度：强档，要听得很明显。等下继续录配音。",
+      "intent": "低音降低且总输出提高，均为强档",
+      "failures": [],
+      "actualWrites": [
+        {
+          "from": 18,
+          "param": "comp.MakeUpGain",
+          "to": 24
+        },
+        {
+          "from": 0,
+          "param": "eq.band3.gain",
+          "to": -6
+        }
+      ]
+    },
+    {
+      "id": "G5-r4-train-02918",
+      "raw": "1250 Hz 左右有个窄峰，只把第5段的增益设到负2 dB，保留频点和 Q。等下继续录访谈开场。",
+      "intent": "第5段1250 Hz窄峰只改增益",
+      "failures": [],
+      "actualWrites": [
+        {
+          "from": 0,
+          "param": "eq.band5.gain",
+          "to": -2
+        }
+      ]
+    },
+    {
+      "id": "G5-r4-train-02729",
+      "raw": "第1段高通的增益能不能加3 dB。我再试一次录课程。",
+      "intent": "高通滤波当前类型无增益项",
+      "failures": [],
+      "actualWrites": []
+    },
+    {
+      "id": "G6-r4-train-00976",
+      "raw": "我想打开电平信号静音，确认以后再做。刚才在连麦讲话时听出来的。",
+      "intent": "确认后打开电平信号静音",
+      "failures": [],
+      "actualWrites": []
+    },
+    {
+      "id": "G2-r4-train-01975",
+      "raw": "给当前麦克风把齿音减弱一些，按中档，常规幅度。接着用这个设置留试听。",
+      "intent": "齿音减弱",
+      "failures": [],
+      "actualWrites": [
+        {
+          "from": 0,
+          "param": "eq.band7.gain",
+          "to": -3
+        },
+        {
+          "from": -2,
+          "param": "eq.band6.gain",
+          "to": -3.5
+        }
+      ]
+    },
+    {
+      "id": "G1-r4-train-06684",
+      "raw": "给我增加压缩器压住起伏的力度，录口播那一遍。强档，要听得很明显。整体响度不用调。",
+      "intent": "压缩大幅加强，整体响度保持",
+      "failures": [],
+      "actualWrites": [
+        {
+          "from": -18,
+          "param": "comp.Threshold",
+          "to": -28
+        },
+        {
+          "from": 8,
+          "param": "comp.Rate",
+          "to": 11
+        }
+      ]
+    },
+    {
+      "id": "G6-r4-train-01902",
+      "raw": "第7段增益保持0.5 dB，已经是这个值就不写。等下继续讲评测内容。",
+      "intent": "第7段当前已经是0.5 dB，不写",
+      "failures": [],
+      "actualWrites": []
+    },
+    {
+      "id": "G4-r4-train-03013",
+      "raw": "保持压缩的设定，只要求把噪声门阈值往上调，小幅就行，轻档。刚才在朗读文本时听出来的。",
+      "intent": "只抬高噪声门，压缩保持原样",
+      "failures": [],
+      "actualWrites": [
+        {
+          "from": -36,
+          "param": "noisegate.threshold_db",
+          "to": -33
+        }
+      ]
+    },
+    {
+      "id": "G3-r4-train-01911",
+      "raw": "压缩现在就要起效，把压缩阈值改成-20 dB。接着用这个设置做旁白。",
+      "intent": "压缩器须开启并设置阈值",
+      "failures": [],
+      "actualWrites": [
+        {
+          "from": 0,
+          "param": "comp.Enable",
+          "to": 1
+        },
+        {
+          "from": -18,
+          "param": "comp.Threshold",
+          "to": -20
+        }
+      ]
+    },
+    {
+      "id": "G2-r4-train-00007",
+      "raw": "给当前麦克风把噪声门的门槛抬高，小幅就行，轻档。这是给留试听用的。",
+      "intent": "噪声门门槛抬高",
+      "failures": [],
+      "actualWrites": [
+        {
+          "from": -48,
+          "param": "noisegate.threshold_db",
+          "to": -45
+        }
+      ]
+    },
+    {
+      "id": "G5-r4-train-01496",
+      "raw": "第7段增益保持，降低该段的Q值，按轻档，让峰变宽。接着用这个设置演示麦克风。",
+      "intent": "降低第7段Q，增益不变",
+      "failures": [],
+      "actualWrites": [
+        {
+          "from": 2,
+          "param": "eq.band7.q",
+          "to": 1.5
+        }
+      ]
+    },
+    {
+      "id": "G6-r4-train-01596",
+      "raw": "把人声基频实际移低两个半音，是移调。等下继续录口播。",
+      "intent": "实际移调超出当前语音契约",
+      "failures": [],
+      "actualWrites": []
+    },
+    {
+      "id": "G1-r4-train-01329",
+      "raw": "朗读文本时，现在这个低音量感还得降一降。按中档，常规幅度。",
+      "intent": "低音下降中档",
+      "failures": [],
+      "actualWrites": [
+        {
+          "from": -1,
+          "param": "eq.band3.gain",
+          "to": -5
+        }
+      ]
+    },
+    {
+      "id": "G3-r4-train-03482",
+      "raw": "预先把限幅阈值设到-10 dB，保持关闭。这是给录访谈开场用的。",
+      "intent": "预置限幅阈值并保留旁路",
+      "failures": [],
+      "actualWrites": [
+        {
+          "from": -9,
+          "param": "limit.Threshold",
+          "to": -10
+        }
+      ]
+    },
+    {
+      "id": "G6-r4-train-00888",
+      "raw": "把麦克风静音关闭，执行前请等我确认。接着用这个设置录口播。",
+      "intent": "确认后关闭麦克风静音",
+      "failures": [],
+      "actualWrites": []
+    },
+    {
+      "id": "G1-r4-dev-00199",
+      "raw": "排一次试听，我要听声音从头到尾的音量减量后的版本，整理馆内访谈那一遍。幅度按中间档走。低音保持原样。",
+      "intent": "整体响度降低，低音保持",
+      "failures": [],
+      "actualWrites": [
+        {
+          "from": 7,
+          "param": "comp.MakeUpGain",
+          "to": 4
+        }
+      ]
+    },
+    {
+      "id": "G6-r4-dev-00008",
+      "raw": "请先列出要打开的耳机监听，我确认才生效。刚才在整理馆内访谈时听出来的。",
+      "intent": "确认后打开耳机监听",
+      "failures": [],
+      "actualWrites": []
+    },
+    {
+      "id": "G1-r4-test-00511",
+      "raw": "收拢强弱差的力度我要往变浅的那头调，船员访问那一遍。用大动作，力度选强。",
+      "intent": "压缩收束量大幅减小",
+      "failures": [],
+      "actualWrites": [
+        {
+          "from": -24,
+          "param": "comp.Threshold",
+          "to": -14
+        },
+        {
+          "from": 6,
+          "param": "comp.Rate",
+          "to": 3
+        }
+      ]
+    },
+    {
+      "id": "G5-r4-test-00013",
+      "raw": "EQ只操作第4段：滤波器峰值型、中心320 Hz、品质因数1.2、幅度-1.5 dB。我再试一次港口口述。",
+      "intent": "第4段峰值型、320 Hz、Q1.2、-1.5 dB",
+      "failures": [],
+      "actualWrites": [
+        {
+          "from": 1,
+          "param": "eq.band4.type",
+          "to": 0
+        },
+        {
+          "from": 290,
+          "param": "eq.band4.freq",
+          "to": 320
+        },
+        {
+          "from": 0,
+          "param": "eq.band4.gain",
+          "to": -1.5
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "version": "phase4-r4-candidate3",
+  "splits": {
+    "train": {
+      "curves": 3590,
+      "targetBandReversedOrSilent": 0,
+      "midbandDominates": 0,
+      "deepBassReversed": 0,
+      "confirms": 300,
+      "failedConfirm": 0,
+      "examples": []
+    },
+    "dev": {
+      "curves": 181,
+      "targetBandReversedOrSilent": 0,
+      "midbandDominates": 0,
+      "deepBassReversed": 0,
+      "confirms": 15,
+      "failedConfirm": 0,
+      "examples": []
+    },
+    "reserved": {
+      "curves": 272,
+      "targetBandReversedOrSilent": 0,
+      "midbandDominates": 0,
+      "deepBassReversed": 0,
+      "confirms": 23,
+      "failedConfirm": 0,
+      "examples": []
+    }
+  },
+  "candidateManifestSHA256": "0f3e9134b9043b005ea13461e69871960ea3878e98416c6c613c2dfb50ebc952"
+}

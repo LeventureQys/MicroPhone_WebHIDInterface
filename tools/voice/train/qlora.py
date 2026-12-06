@@ -151,6 +151,8 @@ def validate_config(cfg: dict[str, Any]) -> list[str]:
         else:
             if runtime.get("dtype") not in ("bf16", "4bit", "8bit"):
                 problems.append(f"runtime.dtype 只能是 bf16/4bit/8bit（实为 {runtime.get('dtype')!r}）")
+            if "gradientCheckpointing" in runtime and not isinstance(runtime["gradientCheckpointing"], bool):
+                problems.append("runtime.gradientCheckpointing 必须是布尔值")
             for key in ("batchSize", "gradAccum", "effectiveBatch"):
                 value = runtime.get(key)
                 if not isinstance(value, int) or isinstance(value, bool) or value < 1:
@@ -479,6 +481,7 @@ def build_trainer(
 
     runtime = cfg.get("runtime") or {}
     runtime_base_dtype = str(runtime.get("dtype") or "4bit").strip().lower()
+    gradient_checkpointing = runtime.get("gradientCheckpointing", True)
     torch.manual_seed(cfg["train"]["seed"])
     random.seed(cfg["train"]["seed"])
 
@@ -558,8 +561,8 @@ def build_trainer(
         )
     model.config.use_cache = False
     if use_4bit:
-        model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
-    else:
+        model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=gradient_checkpointing)
+    elif gradient_checkpointing:
         model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     model.enable_input_require_grads()
     lora_cfg = LoraConfig(
@@ -589,7 +592,7 @@ def build_trainer(
         warmup_ratio=float(cfg["train"]["warmupRatio"]),
         bf16=True,
         fp16=False,
-        gradient_checkpointing=True,
+        gradient_checkpointing=gradient_checkpointing,
         gradient_checkpointing_kwargs={"use_reentrant": False},
         # 三期：优化器改为可配置，默认保持 paged_adamw_8bit（行为不变）。
         # 本机实测：显存占到 11.9/12.2 GB 后，paged 版每步把优化器状态在 CPU↔GPU 之间换页，

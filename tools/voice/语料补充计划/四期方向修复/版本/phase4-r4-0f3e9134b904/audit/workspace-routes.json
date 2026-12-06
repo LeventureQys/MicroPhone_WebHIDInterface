@@ -1,0 +1,900 @@
+{
+  "candidateManifestSHA256": "0f3e9134b9043b005ea13461e69871960ea3878e98416c6c613c2dfb50ebc952",
+  "splits": {
+    "train": {
+      "routes": {
+        "preflight": 14337,
+        "rule": 96081,
+        "modelEligible": 32442,
+        "conditional": 1140
+      },
+      "G1": {
+        "modelEligible": 1316,
+        "sameObjectAndDirection": 1873,
+        "oppositeDirection": 1981,
+        "otherPlan": 2030
+      },
+      "oppositeExamples": [
+        {
+          "id": "G1-r4-train-03105",
+          "text": "录课程时，帮我在现有的整体响度上减量。小幅就行，轻档。低音保持原样",
+          "expected": [
+            [
+              "loudness",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-train-05557",
+          "text": "我想把动态压缩的力度向减弱的方向修，留试听那1遍。小幅就行，轻档",
+          "expected": [
+            [
+              "compression",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "compression",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-train-06899",
+          "text": "做会议试音时，回放中的压缩器的处理量太强了得收，我想你修一下。强档，要听得很明显",
+          "expected": [
+            [
+              "compression",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "compression",
+              "direction": "more",
+              "strength": "strong"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-train-03955",
+          "text": "留试听时，只往下调整体输出音量的量。按中档，常规幅度。低音保持原样",
+          "expected": [
+            [
+              "loudness",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-train-04651",
+          "text": "做旁白时，从当前值把录出来的整体响度下调。强档，要听得很明显。低音保持原样",
+          "expected": [
+            [
+              "loudness",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "strong"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-train-04535",
+          "text": "总体声音大小再削下来就对了，录课程那1遍。强档，要听得很明显",
+          "expected": [
+            [
+              "loudness",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "strong"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-train-03749",
+          "text": "光把整体响度的程度缩小，做会议试音那1遍。按中档，常规幅度。低音保持原样",
+          "expected": [
+            [
+              "loudness",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-train-01911",
+          "text": "低频的重量再削下来就对了，朗读文本那1遍。强档，要听得很明显。降噪保持原样",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "strong"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-train-03119",
+          "text": "我想听到整体响度下降后的结果，录口播那1遍。小幅就行，轻档。低音保持原样",
+          "expected": [
+            [
+              "loudness",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-train-01915",
+          "text": "做旁白时，从当前值把低频的重量下调。强档，要听得很明显。降噪保持原样",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "strong"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-train-02101",
+          "text": "我觉得低频底子给得过头，往下拉，改完再听1遍，录口播那1遍。强档，要听得很明显。降噪保持原样",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "strong"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-train-04375",
+          "text": "先把整体响度收回来一下，录广告词那1遍。强档，要听得很明显。低音保持原样",
+          "expected": [
+            [
+              "loudness",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "strong"
+            }
+          ]
+        }
+      ]
+    },
+    "dev": {
+      "routes": {
+        "rule": 2270,
+        "modelEligible": 1034,
+        "preflight": 280,
+        "conditional": 16
+      },
+      "G1": {
+        "otherPlan": 88,
+        "oppositeDirection": 102,
+        "sameObjectAndDirection": 92,
+        "modelEligible": 78
+      },
+      "oppositeExamples": [
+        {
+          "id": "G1-r4-dev-00001",
+          "text": "展签试录时，以当前为基准，低音量感要比这遍更弱。仅做轻度调整",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            },
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-dev-00003",
+          "text": "展厅解说时，返听时把低音量感处理得更弱。仅做轻度调整。降噪保持原样",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            },
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-dev-00005",
+          "text": "低音量感在现有基础上再去1层，整理馆内访谈那1遍。仅做轻度调整。降噪保持原样",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            },
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-dev-00007",
+          "text": "能把低音量感调到更少吗，修复师录音那1遍。仅做轻度调整",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            },
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-dev-00009",
+          "text": "藏品朗读时，排1次试听，我要听低音量感减量后的版本。仅做轻度调整。降噪保持原样",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            },
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-dev-00011",
+          "text": "交付听审时，以当前为基准，低音的分量要比这遍更弱。仅做轻度调整。降噪保持原样",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-dev-00013",
+          "text": "返听时把低音的分量处理得更弱，展签试录那1遍。仅做轻度调整",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-dev-00015",
+          "text": "低音的分量在现有基础上再去1层，展厅解说那1遍。仅做轻度调整。降噪保持原样",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-dev-00017",
+          "text": "整理馆内访谈时，能把低音的分量调到更少吗。仅做轻度调整。降噪保持原样",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-dev-00019",
+          "text": "修复师录音时，排1次试听，我要听低音的分量减量后的版本。仅做轻度调整",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-dev-00021",
+          "text": "以当前为基准，低频底子要比这遍更弱，藏品朗读那1遍。仅做轻度调整。降噪保持原样",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-dev-00023",
+          "text": "返听时把低频底子处理得更弱，交付听审那1遍。仅做轻度调整。降噪保持原样",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        }
+      ]
+    },
+    "test": {
+      "routes": {
+        "rule": 1202,
+        "modelEligible": 464,
+        "preflight": 126,
+        "conditional": 8
+      },
+      "G1": {
+        "otherPlan": 138,
+        "oppositeDirection": 150,
+        "sameObjectAndDirection": 132,
+        "modelEligible": 120
+      },
+      "oppositeExamples": [
+        {
+          "id": "G1-r4-test-00001",
+          "text": "交接播报时，我希望下1遍的低音量感比这1遍更少分量。微调，幅度要小",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            },
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-test-00003",
+          "text": "港口口述时，把低音量感往需要的那边挪，具体是让它缩减。微调，幅度要小。降噪保持原样",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            },
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-test-00005",
+          "text": "这遍的低音量感调到比原来少的方向再听，航海日志那1遍。微调，幅度要小。降噪保持原样",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            },
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-test-00007",
+          "text": "低音量感我要往变浅的那头调，舱内对讲那1遍。微调，幅度要小",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            },
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-test-00009",
+          "text": "海图说明时，参数别回原点，下拉现在的低音量感。微调，幅度要小。降噪保持原样",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            },
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-test-00011",
+          "text": "船员访问时，拿当前低音量感做起点，我要再压下。微调，幅度要小。降噪保持原样",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            },
+            {
+              "kind": "tune",
+              "target": "loudness",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-test-00013",
+          "text": "我希望下1遍的低音的分量比这1遍更少分量，交接播报那1遍。微调，幅度要小",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-test-00015",
+          "text": "把低音的分量往需要的那边挪，具体是让它缩减，港口口述那1遍。微调，幅度要小。降噪保持原样",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-test-00017",
+          "text": "航海日志时，这遍的低音的分量调到比原来少的方向再听。微调，幅度要小。降噪保持原样",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-test-00019",
+          "text": "舱内对讲时，低音的分量我要往变浅的那头调。微调，幅度要小",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-test-00021",
+          "text": "参数别回原点，下拉现在的低音的分量，海图说明那1遍。微调，幅度要小。降噪保持原样",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        },
+        {
+          "id": "G1-r4-test-00023",
+          "text": "拿当前低音的分量做起点，我要再压下，船员访问那1遍。微调，幅度要小。降噪保持原样",
+          "expected": [
+            [
+              "lowEnd",
+              "less"
+            ]
+          ],
+          "routed": [
+            {
+              "kind": "tune",
+              "target": "lowEnd",
+              "direction": "more",
+              "strength": "medium"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "sixCommands": {
+    "请你把低音调高一点": {
+      "expected": [
+        "lowEnd",
+        "more"
+      ],
+      "route": "rule",
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "say": "把低音的地方提一提",
+        "confidence": 1,
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "more",
+            "strength": "slight"
+          }
+        ]
+      }
+    },
+    "请你把低音调低一点": {
+      "expected": [
+        "lowEnd",
+        "less"
+      ],
+      "route": "rule",
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "say": "把低音的地方收一收",
+        "confidence": 1,
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "lowEnd",
+            "direction": "less",
+            "strength": "slight"
+          }
+        ]
+      }
+    },
+    "音量调高一点": {
+      "expected": [
+        "loudness",
+        "more"
+      ],
+      "route": "rule",
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "say": "把音量的地方提一提",
+        "confidence": 1,
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "loudness",
+            "direction": "more",
+            "strength": "slight"
+          }
+        ]
+      }
+    },
+    "音量调低一点": {
+      "expected": [
+        "loudness",
+        "less"
+      ],
+      "route": "rule",
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "say": "把音量的地方提一提",
+        "confidence": 1,
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "loudness",
+            "direction": "more",
+            "strength": "slight"
+          }
+        ]
+      }
+    },
+    "把压缩增强一点": {
+      "expected": [
+        "compression",
+        "more"
+      ],
+      "route": "rule",
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "say": "把压缩的地方提一提",
+        "confidence": 1,
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "compression",
+            "direction": "more",
+            "strength": "slight"
+          }
+        ]
+      }
+    },
+    "把压缩减弱一点": {
+      "expected": [
+        "compression",
+        "less"
+      ],
+      "route": "rule",
+      "plan": {
+        "v": 1,
+        "status": "ok",
+        "say": "把压缩的地方提一提",
+        "confidence": 1,
+        "ops": [
+          {
+            "kind": "tune",
+            "target": "compression",
+            "direction": "more",
+            "strength": "slight"
+          }
+        ]
+      }
+    }
+  },
+  "hashes": {
+    "lexicons/zh.json": "6e6c37105de9d9efbf04f385110d339298373c6b5f842fd87edbc7a407bc37eb",
+    "parser.py": "cfb0b2c1b56405a8a33c53ef7d6c4cc863887c3edd5c64047ea7cc3fa10f351e",
+    "normalize.py": "29136c9b649b999ea50131d551b0e25ff063ba49c8ca2f0eca03fd818dc23420"
+  }
+}

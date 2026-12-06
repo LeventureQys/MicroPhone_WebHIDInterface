@@ -46,6 +46,9 @@ artifacts/voice/
 /tools/voice/语料补充计划/四期方向修复/版本/phase4-r3/sft/train.jsonl
 /tools/voice/语料补充计划/四期方向修复/版本/phase4-r3/review/train.jsonl
 /tools/voice/语料补充计划/四期方向修复/版本/phase4-r3/audit/expected.jsonl
+/tools/voice/语料补充计划/四期方向修复/版本/phase4-r4-*/sft/train.jsonl
+/tools/voice/语料补充计划/四期方向修复/版本/phase4-r4-*/review/train.jsonl
+/tools/voice/语料补充计划/四期方向修复/版本/phase4-r4-*/audit/expected.jsonl
 /tools/voice/语料补充计划/四期方向修复/临时/
 
 # 历史四期初版的展开文件可由同目录 parts.json 和 gzip 分片逐字节恢复。

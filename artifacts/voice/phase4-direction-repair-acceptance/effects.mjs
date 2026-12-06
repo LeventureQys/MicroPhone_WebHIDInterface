@@ -1,5 +1,6 @@
 /** Independent engineering checks against the application code. No physical device is opened. */
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import {createInterface} from 'node:readline';
@@ -10,8 +11,10 @@ import {createDrySink} from '../../../tools/voice/sinks/dry.mjs';
 
 const [candidate, outputFile] = process.argv.slice(2);
 const report = {version: path.basename(candidate), splits: {}};
+report.candidateManifestSHA256 = createHash('sha256').update(fs.readFileSync(path.join(candidate, 'manifest.json'))).digest('hex');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'micstudio-confirm-'));
 const switches = {mute: 'mic.mute', signalMute: 'mic.sigMute', monitor: 'hp.OnOff'};
+const switchWords = new Map([['麦克风静音', 'mic.mute'], ['电平信号静音', 'mic.sigMute'], ['耳机监听', 'hp.OnOff']]);
 const sink = createDrySink();
 let writeCalls = 0;
 const observedSink = {...sink, async write(cmd) { writeCalls++; await sink.write(cmd); }};
@@ -48,11 +51,20 @@ function curveCheck(row, op) {
     deltaDb: Object.fromEntries(frequencies.map((hz, i) => [hz, Number(values[i].toFixed(4))]))};
 }
 
-async function confirmCheck(row) {
+async function confirmCheck(row, useLiteralIntent) {
   await sink.write({writes: Object.entries(row.state).map(([param, value]) => ({param, value}))});
   const baseline = (await sink.readState()).params;
   const op = row.plan.ops[0];
-  const field = switches[op?.target];
+  let field = switches[op?.target];
+  let expected = Number(op?.on);
+  if (useLiteralIntent) {
+    const named = [...switchWords].filter(([word]) => row.raw.includes(word));
+    const requested = row.raw.match(/打开|关闭/g) ?? [];
+    if (named.length !== 1 || requested.length !== 1) return false;
+    field = named[0][1];
+    expected = Number(requested[0] === '打开');
+    if (field !== switches[op?.target] || expected !== Number(op.on) || baseline[field] === expected) return false;
+  }
   const plan = {...row.plan, utterance: row.text};
   writeCalls = 0;
   const initial = await post(plan);
@@ -61,9 +73,15 @@ async function confirmCheck(row) {
   const token = initial.command?.confirmToken;
   if (!field || !token || initial.command?.status !== 'needs_confirm' || initialWrites ||
      Object.keys(baseline).some(k => baseline[k] !== before[k])) return false;
+  if (useLiteralIntent) {
+    const wrong = await post({...plan, confirmToken: token + 'invalid'});
+    const afterWrong = (await sink.readState()).params;
+    if (wrong.ok || writeCalls || Object.keys(baseline).some(k => baseline[k] !== afterWrong[k])) return false;
+  }
   const confirmed = await post({...plan, confirmToken: token});
   const final = (await sink.readState()).params;
-  return confirmed.ok === true && !confirmed.mismatch?.length && final[field] === Number(op.on) &&
+  return confirmed.ok === true && !confirmed.mismatch?.length && final[field] === expected &&
+    (!useLiteralIntent || writeCalls === 1) &&
     Object.keys(baseline).every(k => k === field || baseline[k] === final[k]);
 }
 
@@ -86,7 +104,7 @@ try {
       }
       if (row.family.startsWith('G6') && row.plan.ops.length === 1 && switches[row.plan.ops[0]?.target]) {
         stats.confirms++;
-        if (!await confirmCheck(row)) {
+        if (!await confirmCheck(row, row.id.startsWith('G6-r4-'))) {
           stats.failedConfirm++;
           if (stats.examples.length < 5) stats.examples.push({id:row.id, failedConfirm:true});
         }

@@ -1,0 +1,14 @@
+{
+  "train_runtime": 58349.4522,
+  "train_samples_per_second": 2.468,
+  "train_steps_per_second": 0.617,
+  "train_loss": 0.010316691499846153,
+  "epoch": 1.0,
+  "steps": 36000,
+  "effectiveEpochs": 1,
+  "trainExamples": 144000,
+  "evalExamples": 3600,
+  "eval_loss": 0.0874449911283796,
+  "initialAdapter": "tools/voice/train/out/m001-listening-m4/adapter",
+  "adapterSHA256": "4c2d08cf7035cacb23f4857d5483804855a1b4da194c6c7c6f6c8d66a612e6f8"
+}

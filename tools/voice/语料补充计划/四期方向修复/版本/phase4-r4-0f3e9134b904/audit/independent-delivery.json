@@ -1,0 +1,315 @@
+{
+  "version": "phase4-r4-candidate3",
+  "splits": {
+    "train": {
+      "rows": 144000,
+      "families": {
+        "C": 18000,
+        "G2": 3600,
+        "E": 18000,
+        "G1": 7200,
+        "A": 30000,
+        "B": 24000,
+        "D": 18000,
+        "G4": 3600,
+        "G5": 3600,
+        "G6": 2400,
+        "F": 12000,
+        "G3": 3600
+      },
+      "subclasses": {
+        "G2": {
+          "听感": 2800,
+          "处理强度": 400,
+          "工程参数": 400
+        },
+        "G1": {
+          "interior": 4800,
+          "lowShelf": 1920,
+          "lowPeak": 480
+        },
+        "G4": {
+          "keepOne": 720,
+          "onlyOne": 720,
+          "opposite": 720,
+          "shouldAsk": 720,
+          "dualBoth": 720
+        },
+        "G5": {
+          "four": 1440,
+          "broad": 360,
+          "single": 720,
+          "typeBoundary": 360,
+          "relativeQ": 360,
+          "narrowHint": 180,
+          "narrowSpecified": 180
+        },
+        "G6": {
+          "forbid": 300,
+          "noChange": 300,
+          "unclear": 300,
+          "confirm": 300,
+          "consult": 300,
+          "idempotent": 300,
+          "capability": 300,
+          "execute": 300
+        },
+        "G3": {
+          "open": 900,
+          "atLimit": 450,
+          "presetOnly": 450,
+          "beforeLimit": 450,
+          "closed": 900,
+          "immediate": 450
+        }
+      },
+      "retainedAF": {
+        "identical": 120000
+      },
+      "missingOldAF": 0,
+      "G1cells": {
+        "loudness/more/strong": 400,
+        "loudness/more/slight": 400,
+        "lowEnd/less/medium": 400,
+        "compression/more/strong": 400,
+        "loudness/less/slight": 400,
+        "lowEnd/more/medium": 400,
+        "lowEnd/more/slight": 400,
+        "compression/less/slight": 400,
+        "loudness/less/strong": 400,
+        "compression/less/strong": 400,
+        "loudness/less/medium": 400,
+        "compression/more/slight": 400,
+        "loudness/more/medium": 400,
+        "compression/more/medium": 400,
+        "lowEnd/less/strong": 400,
+        "compression/less/medium": 400,
+        "lowEnd/more/strong": 400,
+        "lowEnd/less/slight": 400
+      },
+      "G1pairs": 3600,
+      "G1coreCounts": {
+        "loudness/more": 336,
+        "lowEnd/less": 336,
+        "compression/more": 336,
+        "loudness/less": 336,
+        "lowEnd/more": 336,
+        "compression/less": 336
+      },
+      "G3changedFieldsInSwitchPairs": {
+        "1": 900
+      },
+      "EQfourActualChanges": {
+        "4": 1440
+      }
+    },
+    "dev": {
+      "rows": 3600,
+      "families": {
+        "A": 600,
+        "B": 480,
+        "C": 360,
+        "D": 360,
+        "E": 360,
+        "F": 240,
+        "G1": 360,
+        "G2": 180,
+        "G3": 180,
+        "G4": 180,
+        "G5": 180,
+        "G6": 120
+      },
+      "subclasses": {
+        "G1": {
+          "lowShelf": 96,
+          "lowPeak": 24,
+          "interior": 240
+        },
+        "G2": {
+          "听感": 140,
+          "工程参数": 20,
+          "处理强度": 20
+        },
+        "G3": {
+          "closed": 45,
+          "open": 45,
+          "presetOnly": 24,
+          "immediate": 24,
+          "atLimit": 21,
+          "beforeLimit": 21
+        },
+        "G4": {
+          "dualBoth": 36,
+          "opposite": 36,
+          "onlyOne": 36,
+          "keepOne": 36,
+          "shouldAsk": 36
+        },
+        "G5": {
+          "four": 54,
+          "fourOneAlreadySet": 18,
+          "single": 36,
+          "relativeQ": 18,
+          "broad": 18,
+          "narrowHint": 9,
+          "typeBoundary": 18,
+          "narrowSpecified": 9
+        },
+        "G6": {
+          "confirm": 15,
+          "consult": 15,
+          "unclear": 15,
+          "forbid": 15,
+          "capability": 15,
+          "noChange": 15,
+          "idempotent": 15,
+          "execute": 15
+        }
+      },
+      "retainedAF": {
+        "identical": 2400
+      },
+      "missingOldAF": 0,
+      "G1cells": {
+        "lowEnd/more/slight": 20,
+        "lowEnd/less/slight": 20,
+        "lowEnd/more/medium": 20,
+        "lowEnd/less/medium": 20,
+        "lowEnd/more/strong": 20,
+        "lowEnd/less/strong": 20,
+        "loudness/more/slight": 20,
+        "loudness/less/slight": 20,
+        "loudness/more/medium": 20,
+        "loudness/less/medium": 20,
+        "loudness/more/strong": 20,
+        "loudness/less/strong": 20,
+        "compression/more/slight": 20,
+        "compression/less/slight": 20,
+        "compression/more/medium": 20,
+        "compression/less/medium": 20,
+        "compression/more/strong": 20,
+        "compression/less/strong": 20
+      },
+      "G1pairs": 180,
+      "G1coreCounts": {
+        "lowEnd/more": 50,
+        "lowEnd/less": 50,
+        "loudness/more": 50,
+        "loudness/less": 50,
+        "compression/more": 50,
+        "compression/less": 50
+      },
+      "G3changedFieldsInSwitchPairs": {
+        "1": 45
+      },
+      "EQfourActualChanges": {
+        "4": 54,
+        "3": 18
+      }
+    },
+    "reserved": {
+      "rows": 1800,
+      "families": {
+        "G1": 540,
+        "G2": 270,
+        "G3": 270,
+        "G4": 270,
+        "G5": 270,
+        "G6": 180
+      },
+      "subclasses": {
+        "G1": {
+          "lowShelf": 144,
+          "lowPeak": 36,
+          "interior": 360
+        },
+        "G2": {
+          "听感": 210,
+          "工程参数": 30,
+          "处理强度": 30
+        },
+        "G3": {
+          "closed": 67,
+          "open": 67,
+          "presetOnly": 36,
+          "immediate": 34,
+          "atLimit": 33,
+          "beforeLimit": 33
+        },
+        "G4": {
+          "dualBoth": 54,
+          "opposite": 54,
+          "onlyOne": 54,
+          "keepOne": 54,
+          "shouldAsk": 54
+        },
+        "G5": {
+          "four": 81,
+          "fourOneAlreadySet": 27,
+          "single": 54,
+          "relativeQ": 27,
+          "broad": 27,
+          "narrowHint": 14,
+          "typeBoundary": 27,
+          "narrowSpecified": 13
+        },
+        "G6": {
+          "confirm": 23,
+          "consult": 23,
+          "unclear": 23,
+          "forbid": 23,
+          "capability": 22,
+          "noChange": 22,
+          "idempotent": 22,
+          "execute": 22
+        }
+      },
+      "retainedAF": {},
+      "missingOldAF": 0,
+      "G1cells": {
+        "lowEnd/more/slight": 30,
+        "lowEnd/less/slight": 30,
+        "lowEnd/more/medium": 30,
+        "lowEnd/less/medium": 30,
+        "lowEnd/more/strong": 30,
+        "lowEnd/less/strong": 30,
+        "loudness/more/slight": 30,
+        "loudness/less/slight": 30,
+        "loudness/more/medium": 30,
+        "loudness/less/medium": 30,
+        "loudness/more/strong": 30,
+        "loudness/less/strong": 30,
+        "compression/more/slight": 30,
+        "compression/less/slight": 30,
+        "compression/more/medium": 30,
+        "compression/less/medium": 30,
+        "compression/more/strong": 30,
+        "compression/less/strong": 30
+      },
+      "G1pairs": 270,
+      "G1coreCounts": {
+        "lowEnd/more": 66,
+        "lowEnd/less": 66,
+        "loudness/more": 66,
+        "loudness/less": 66,
+        "compression/more": 66,
+        "compression/less": 66
+      },
+      "G3changedFieldsInSwitchPairs": {
+        "1": 67
+      },
+      "EQfourActualChanges": {
+        "4": 81,
+        "3": 27
+      }
+    }
+  },
+  "errors": {},
+  "examples": {},
+  "candidateManifestSHA256": "0f3e9134b9043b005ea13461e69871960ea3878e98416c6c613c2dfb50ebc952",
+  "G1sharedCoreByObjectDirection": {
+    "train_dev": 0,
+    "train_reserved": 0,
+    "dev_reserved": 0
+  }
+}

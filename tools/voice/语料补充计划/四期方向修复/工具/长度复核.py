@@ -7,6 +7,7 @@
 
 用法：python 工具/长度复核.py 版本/<版本目录>
 """
+import argparse
 import json
 import os
 import sys
@@ -25,7 +26,7 @@ from llm import full_snapshot_line  # noqa: E402
 from transformers import AutoTokenizer  # noqa: E402
 
 
-def measure(dest):
+def measure(dest, output=None, reserved=False):
     model = VOICE / "models/base-hf/Qwen3-1.7B"
     tokenizer = AutoTokenizer.from_pretrained(str(model), local_files_only=True)
     prompt_file = VOICE / "prompts/system.zh.txt"
@@ -47,8 +48,11 @@ def measure(dest):
         return len(tokenizer.encode(text + tokenizer.eos_token, add_special_tokens=False))
 
     stats = {}
-    for split in ("train", "holdout"):
-        path = dest / f"sft/{split}.jsonl"
+    splits = {"train": "sft/train.jsonl", "holdout": "sft/holdout.jsonl"}
+    if reserved:
+        splits["reserved"] = "sealed/test.jsonl"
+    for split, relative in splits.items():
+        path = dest / relative
         maximum = 0
         over = Counter()
         over96 = Counter()
@@ -73,12 +77,23 @@ def measure(dest):
                 rows += 1
         stats[split] = dict(rows=rows, maxFullSequence=maximum, over3072=dict(over),
                             maxAnswerIncludingEOS=max(histogram), over96=dict(over96), over128=dict(over128))
+        print(f"{split}: {rows} 条，最长 {maximum} token", flush=True)
     result = dict(stats=stats, prodPromptSHA256=hashfile(prompt_file),
                   tokenizerSHA256=hashfile(model / "tokenizer.json"),
                   snapshotFields=len(WHITE.param_ids))
-    (dest / "长度复核.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf8")
+    if output:
+        result["candidateManifestSHA256"] = hashfile(dest / "manifest.json")
+    output = output or dest / "长度复核.json"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf8")
     print(json.dumps(result, ensure_ascii=False))
+    return any(rollup["over3072"] for rollup in stats.values())
 
 
 if __name__ == "__main__":
-    measure(Path(sys.argv[1]).resolve())
+    parser = argparse.ArgumentParser()
+    parser.add_argument("candidate", type=Path)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--reserved", action="store_true")
+    args = parser.parse_args()
+    sys.exit(measure(args.candidate.resolve(), args.output, args.reserved))

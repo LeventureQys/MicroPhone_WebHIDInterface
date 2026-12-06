@@ -2,57 +2,21 @@
 
 MIC STUDIO 是 M001 麦克风的 Electron + WebHID 调音工作台。小唐是离线语音调音助手。本仓库也提供从 Qwen3-1.7B 的 M4 父适配器继续训练的四期 LoRA 流程。
 
-## 下一位 LLM 从这里接手：小唐四期方向语料返修
+## 四期 r4 方向语料
 
-**截至 2026-12-05，任务暂停在 r4 首轮探针之后。下一次用户要求继续时，第一件事是用最后保存的源码重跑探针。** 完整冻结版为 r3，独立验收已将它退回。r4 有三份源码和 900 条旧探针，尚无完整训练集。当前委托到语料返修、验收和冻结为止，LoRA 另行启动。
+已冻结 `phase4-r4-0f3e9134b904`。训练 **144,000 条**（继承 A–F 120,000 条，返修 G1–G6 24,000 条），开发 **3,600 条**，同作者回归预留 **1,800 条**。全量机器复验通过，可交给本地 LoRA 候选训练。正式独立盲测、独立语义审校与产品回归待完成。 [验收交付](tools/voice/语料补充计划/四期方向修复/r4验收交付.md) · [冻结清单](tools/voice/语料补充计划/四期方向修复/版本/phase4-r4-0f3e9134b904/manifest.json)
 
-**可以直接交给下一位 LLM 的指令**
-
-> 请接续小唐四期 r4 语料返修。读取本节和暂停交接，先复现探针，再修 G1–G6、评分器与开发集，保留 r3 中通过验收的 A–F。在新目录生成、验证并冻结完整语料，交付文件路径、哈希、实际通过数、剩余缺口以及能否开训的判断。保留旧版和已暂停的训练现场。遇到错标请修生成来源并回扫同族，一直做到有可复验的交付。
-
-**先读三份材料。** [暂停交接](tools/voice/语料补充计划/四期方向修复/返修暂停交接.md)记录进程、已做实验和恢复顺序；[r3 独立验收](artifacts/voice/r3-acceptance-20261205/验收报告.md)给出必须能拦住的错误和样本 ID；[原任务书](tools/voice/语料补充计划/小唐四期指令方向修复任务书.md)规定配额、评测分区和交付格式。仓库工具链见 [AGENTS.md](AGENTS.md)。
-
-### 第一步：用当前源码复现探针
-
-从仓库根目录运行以下 PowerShell。探针需要 Python 3.12 和 Node.js 24，可以使用普通 Python，无需 GPU 或模型权重。脚本优先寻找本机 DSH 的 Node，其他机器须让 `node` 在 PATH 中可用。已有克隆先确认位于最新的 `origin/main`。
+从仓库根目录运行下列 PowerShell。需要 Python 3.12，并让 Node.js 24 在 PATH 中可用。已有 DSH Node 的 Windows 工作区也可沿用仓库的自动定位。
 
 ```powershell
-$env:PYTHONUTF8 = '1'
 $area = 'tools/voice/语料补充计划/四期方向修复'
-$py = if (Test-Path '.\tools\voice\.venv-train\Scripts\python.exe') { '.\tools\voice\.venv-train\Scripts\python.exe' } else { 'python' }
-& $py --version
-& $py "$area/返修工具/交付.py" probe --samples "$area/临时/r4-resume-probe.jsonl"
-$probeExit = $LASTEXITCODE
-Write-Output "probe exit = $probeExit"
+$version = 'phase4-r4-0f3e9134b904'
+python "$area/工具/打包.py" --unpack "$area/版本/phase4-r3"
+python "$area/工具/打包.py" --unpack "$area/版本/$version"
+python "$area/返修工具/交付.py" verify "$area/版本/$version" "$area/临时/$version-recheck"
 ```
 
-`probe` 按 train、dev、test 的配额检查 G 包，在标准输出列出各类失败及示例。退出码 1 时先处理列出的失败；异常退出则先检查 Python、Node 和堆栈。传入的样本文件只保存选定主格的预览。上次保存的 [900 条探针](tools/voice/语料补充计划/四期方向修复/临时/r4-probe.jsonl) 中有 **36 条低音频响未通过**。该文件早于最后一次源码调整；应以新生成的结果接着做。若新探针已通过，直接进入第二步。
-
-### 第二步：完成全量导出和独立复验
-
-1. **修源并补覆盖。** 在[返修工具](tools/voice/语料补充计划/四期方向修复/返修工具)改生成器、评分器与导出入口。低音按低频和 1 kHz 对照的实际曲线验收；强档 +6 dB 写成 +1 dB 必须判错。给 G1 的正反例稳定配对 ID；G3 的开关对只改变被测开关；G4–G6 在开发和预留中覆盖保护项、真四字段变化、确认、禁改和幂等。确认要验证**原话指向的开关、确认前零写、确认后的终值**。去掉场景和试读编号再统计真实说法。
-2. **完成导出。** 暂停时 `交付.py` 只有 `probe` 子命令。接手者需实现全量导出和从磁盘复验的入口。新克隆先运行下面两条命令展开 r3 和核对训练文件；其 SHA-256 应为 `1b572aa3f7bc0925e5f32b55dbf2959672e0efbe4b727b95ab023cfc58965e75`。从这个版本继承 A–F，将新候选写入单独目录。
-
-```powershell
-& $py "$area/工具/打包.py" --unpack "$area/版本/phase4-r3"
-Get-FileHash -Algorithm SHA256 -LiteralPath "$area/版本/phase4-r3/sft/train.jsonl"
-```
-
-3. **独立复验。** 全量跑 schema、执行器、真实频响、保护项、数据泄漏、错误答案注入，以及生产提示词下的长度。候选目录具备原任务书约定的 `manifest.json`、`sft/`、`review/`、`dev/`、`sealed/` 后，可运行下面的独立检查。代码会定位版本目录下唯一的新候选；若版本多于一个或仍在临时目录，接手者用刚才导出的实际路径给 `$candidate` 赋值。检查 `delivery.json` 的 `errors` 与 `effects.json` 中的失败计数；脚本执行结束本身不代表通过。
-
-```powershell
-$versions = @(Get-ChildItem "$area/版本" -Directory | Where-Object { $_.Name -ne 'phase4-r3' -and (Test-Path (Join-Path $_.FullName 'manifest.json')) })
-if ($versions.Count -ne 1) { throw '请使用本次导出的候选目录给 $candidate 赋值，再执行下面的独立检查。' }
-$candidate = $versions[0].FullName
-$audit = 'artifacts/voice/phase4-direction-repair-acceptance'
-$result = "$audit/candidate-$(Split-Path -Leaf $candidate)"
-& $py "$audit/check_delivery.py" $candidate $result --questions
-$node = Join-Path $env:USERPROFILE '.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/node/bin/node.exe'
-if (-not (Test-Path $node)) { $node = 'node' }
-& $node --no-warnings --import ./tools/voice/register-loader.mjs "$audit/effects.mjs" $candidate "$result/effects.json"
-```
-
-4. **交付判定。** 训练 144,000 条（A–F 120,000、G 24,000），开发 3,600 条，同作者预留 1,800 条；三者用途分别登记。G1 训练 3,600 对，18 个“对象 × 方向 × 力度”格各 400 条。全部标签与冻结文件复验通过、已知高风险错标已处置，才可交接候选 LoRA。发布还需要独立语义审校、独立盲测与产品入口回归。分别报告真实进度。
+新候选训练应从 M4 新开输出目录并显式读取 r4 清单。下文训练命令用于复现历史 r2。语料生成可通过 `返修工具/交付.py probe` 和 `build <新目录>` 重跑。 [任务书](tools/voice/语料补充计划/小唐四期指令方向修复任务书.md) · [r3 暂停交接](tools/voice/语料补充计划/四期方向修复/返修暂停交接.md)
 
 ## 历史 r2：从全新克隆复现 LoRA
 

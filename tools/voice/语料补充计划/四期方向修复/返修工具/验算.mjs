@@ -1,5 +1,5 @@
 /**
- * r3 执行器重放：与四期修订版的 验算.mjs 判分口径一致，另加三项审计需要的能力。
+ * r4 执行器重放：校验独立预期、实际频响和二次确认。
  *
  * 1. 返回 `writes`：这一条计划实际发出的参数写请求（写入前 → 写入后），供 audit/replay 逐题追溯；
  * 2. 支持 `ref.allowed`：字段集合必须 ⊆ allowed（r3 用来查越权与「多写一个字段」）；
@@ -23,6 +23,7 @@ const enables = {enc: 'enc.OnOff', comp: 'comp.Enable', limiter: 'limit.Enable',
 const held = {eq: /^eq\./, enc: /^enc\./, comp: /^comp\./, gate: /^noisegate\./, high: /^eq\.band[67]\./,
   mic: /^mic\./, loud: /^comp\.MakeUpGain$/, low: /^eq\.band3\./, brightness: /^eq\.band6\./,
   limiter: /^limit\./};
+const spokenSwitches = {'麦克风静音': 'mic.mute', '耳机监听': 'hp.OnOff', '电平信号静音': 'mic.sigMute'};
 
 function apply(state, plan, text, confirmed) {
   const bands = Array.from({length: 7}, (_, i) => state[`eq.band${i + 1}.gain`]);
@@ -78,7 +79,11 @@ function verify(row) {
   if (ref.only && fields.some((k) => !ref.only.includes(k))) issues.push('unexpected-field');
   if (ref.allowed && [...fields, ...writes.map((write) => write.param)].some((k) => !ref.allowed.includes(k))) issues.push('not-allowed');
   if (ref.unchanged && ref.unchanged.some((k) => k in delta)) issues.push('should-hold');
-  if (row.protect.some((h) => fields.some((k) => held[h]?.test(k)))) issues.push('protected-field');
+  if (row.protect.some((h) => [...fields, ...writes.map((write) => write.param)].some((k) => held[h]?.test(k)))) {
+    issues.push('protected-field');
+  }
+  // A wrong L1 label stays wrong when the product guard suppresses its proposed write.
+  if (row.protect.length && result.preview.some((note) => /^保留.*：删除/.test(note))) issues.push('protected-intent');
   // modules 为空数组表示「本条不约束生效模块」（例如主动把某个模块关掉的那一类）。
   if (ref.modules && ref.modules.length && (JSON.stringify(active) !== JSON.stringify([...new Set(ref.modules)].sort()) ||
       fields.some((k) => !ref.modules.includes(names[k.split('.')[0]])))) issues.push('modules');
@@ -104,12 +109,19 @@ function verify(row) {
   }
   let confirmation;
   if (ref.confirm) {
+    const addressed = Object.entries(spokenSwitches).filter(([label]) => text.includes(label));
+    const verbs = text.match(/打开|关闭/g) ?? [];
+    if (addressed.length !== 1 || verbs.length !== 1 || Object.keys(ref.confirm).length !== 1 ||
+        ref.confirm[addressed[0]?.[1]] !== Number(verbs[0] === '打开')) issues.push('spoken-confirmation');
     const pending = issue('audit', plan);
     const authorized = verifyToken(pending, pending.token, {...plan, confirmToken: pending.token}) === 'ok';
     const invalid = verifyToken(pending, pending.token + 'invalid', plan);
     const next = apply(state, plan, utterance, authorized);
-    confirmation = {authorized, invalidToken: invalid, delta: next.delta, writes: next.writes, say: next.result.say};
+    const invalidAttempt = apply(state, plan, utterance, invalid === 'ok');
+    confirmation = {authorized, invalidToken: invalid, invalidWrites: invalidAttempt.writes,
+      delta: next.delta, writes: next.writes, say: next.result.say};
     if (result.tier !== 'confirm' || writes.length || fields.length || !authorized || invalid !== 'mismatch' ||
+        invalidAttempt.writes.length || Object.keys(invalidAttempt.delta).length ||
         !exact(ref.confirm, next.after) ||
         Object.keys(ref.confirm).some((k) => !(k in next.delta)) ||
         [...Object.keys(next.delta), ...next.writes.map((x) => x.param)].some((k) => !(k in ref.confirm))) issues.push('confirmation');

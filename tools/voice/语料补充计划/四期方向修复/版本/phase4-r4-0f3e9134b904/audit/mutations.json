@@ -1,0 +1,77 @@
+{
+  "方向反向": {
+    "injected": 100,
+    "rejected": 100,
+    "missed": []
+  },
+  "强档写回原值": {
+    "injected": 100,
+    "rejected": 100,
+    "missed": []
+  },
+  "强档写成弱档": {
+    "injected": 100,
+    "rejected": 100,
+    "missed": []
+  },
+  "强档绝对值只调轻档": {
+    "injected": 100,
+    "rejected": 100,
+    "missed": []
+  },
+  "误用Hz代替dB": {
+    "injected": 100,
+    "rejected": 100,
+    "missed": []
+  },
+  "Q收窄写反": {
+    "injected": 100,
+    "rejected": 100,
+    "missed": []
+  },
+  "少做一个模块": {
+    "injected": 100,
+    "rejected": 100,
+    "missed": []
+  },
+  "动了禁改项": {
+    "injected": 100,
+    "rejected": 100,
+    "missed": []
+  },
+  "旁路假生效": {
+    "injected": 100,
+    "rejected": 100,
+    "missed": []
+  },
+  "可执行答成不支持": {
+    "injected": 100,
+    "rejected": 100,
+    "missed": []
+  },
+  "未确认先写": {
+    "injected": 100,
+    "rejected": 100,
+    "missed": []
+  },
+  "确认对象错": {
+    "injected": 100,
+    "rejected": 100,
+    "missed": []
+  },
+  "确认方向错": {
+    "injected": 100,
+    "rejected": 100,
+    "missed": []
+  },
+  "确认原话与标尺错配": {
+    "injected": 100,
+    "rejected": 100,
+    "missed": []
+  },
+  "漏掉四字段之一": {
+    "injected": 100,
+    "rejected": 100,
+    "missed": []
+  }
+}

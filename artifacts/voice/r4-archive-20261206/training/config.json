@@ -1,0 +1,42 @@
+{
+  "v": 1,
+  "base": "tools/voice/models/base-hf/Qwen3-1.7B",
+  "initialAdapter": "tools/voice/train/out/m001-listening-m4/adapter",
+  "data": "tools/voice/语料补充计划/四期方向修复/版本/phase4-r4-0f3e9134b904/sft/train.jsonl",
+  "out": "tools/voice/train/out/m001-phase4-r4-0f3e9134b904/adapter",
+  "lora": {
+    "r": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ]
+  },
+  "train": {
+    "epochs": 1,
+    "batchSize": 1,
+    "gradAccum": 4,
+    "lr": 4e-05,
+    "maxLen": 3072,
+    "warmupRatio": 0.03,
+    "seed": 20261204
+  },
+  "quant": {
+    "bits": 4,
+    "type": "Q4_K_M"
+  },
+  "runtime": {
+    "dtype": "bf16",
+    "batchSize": 1,
+    "gradAccum": 4,
+    "effectiveBatch": 4,
+    "optim": "adamw_torch",
+    "gradientCheckpointing": false
+  }
+}

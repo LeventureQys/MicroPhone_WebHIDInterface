@@ -1,0 +1,72 @@
+{
+  "revision": "phase4-r4-0f3e9134b904",
+  "inputs": {
+    "systemPrompt": "4dd7e085ef33b3ebd936c458214af891a50965c239d2c605372d72ed6c432064",
+    "tokenizer": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "parentAdapter": "76afbe617226009ddb8dd085cb34bc57b75ee626899a21c4949e9e5bb33ca1c4",
+    "parentConfig": "4a64e35fba3da3b038d08f7336a065089ad8d6a4990cf8b39a29e225003e9571",
+    "train": "147f6a227c5a4a8fe3a10f817a996034d98d1e9d2cffa039407084ef25f2cc8d",
+    "dev": "a1b13481640f6e6127bc5aa846b3bb448a4a66757744059f9fe89f243f55d115",
+    "baseWeights": {
+      "model-00001-of-00002.safetensors": "169ad53ec313c3a34b06c0809216e4fc072cce444a5d4ff2b59690d064130ed5",
+      "model-00002-of-00002.safetensors": "912becff8d60672aa8628ef08c05898d9adf17c2ad4ae3caf99b065622fdeff9"
+    },
+    "baseConfig": "1ddb5b89ebc90dcb417a45c213d818577e65976454d29385c8f6140771d95197",
+    "tokenizerConfig": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101",
+    "snapshotCode": "6477c79f88fa06413e581d25708859c56068f02c6603e98024a2b271f38bf38a",
+    "whitelist": "1c1a5c189b345bbf7118b9bf4c8f03595923f5d64ebb22e7b356e8491ba1a98a",
+    "trainer": "ba381052fedadd93b9dce1565ba873a5e5271e85b089c9522631c91c86f71625",
+    "suffixForward": "86fad407f7b49fd922c0c36358d1d7f5463f98cde3b6cbebe4335b5d3683b57a"
+  },
+  "config": {
+    "v": 1,
+    "base": "tools/voice/models/base-hf/Qwen3-1.7B",
+    "initialAdapter": "tools/voice/train/out/m001-listening-m4/adapter",
+    "data": "tools/voice/语料补充计划/四期方向修复/版本/phase4-r4-0f3e9134b904/sft/train.jsonl",
+    "out": "tools/voice/train/out/m001-phase4-r4-0f3e9134b904/adapter",
+    "lora": {
+      "r": 16,
+      "alpha": 32,
+      "dropout": 0.05,
+      "target_modules": [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj"
+      ]
+    },
+    "train": {
+      "epochs": 1,
+      "batchSize": 1,
+      "gradAccum": 4,
+      "lr": 4e-05,
+      "maxLen": 3072,
+      "warmupRatio": 0.03,
+      "seed": 20261204
+    },
+    "quant": {
+      "bits": 4,
+      "type": "Q4_K_M"
+    },
+    "runtime": {
+      "dtype": "bf16",
+      "batchSize": 1,
+      "gradAccum": 4,
+      "effectiveBatch": 4,
+      "optim": "adamw_torch",
+      "gradientCheckpointing": false
+    }
+  },
+  "purpose": "local candidate",
+  "independentReviewCompleted": 0,
+  "independentBlindAuthorship": false,
+  "manifestSHA256": "09d49930ba0e5e5fea989989dfb52426d3aa5f69f1fca5bebe5ea4cd31bcfe67",
+  "plannedSteps": 36000,
+  "entrypointSHA256": "10b3c99fbb244b686d6015005552356b39aade315b9af9543a83dd4745060ba2",
+  "torchVersion": "2.7.1+cu128",
+  "cudaVersion": "12.8",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti"
+}

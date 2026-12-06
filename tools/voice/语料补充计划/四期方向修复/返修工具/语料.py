@@ -12,13 +12,18 @@ OBJECTS = {
                     "压缩的程度", "动态收束的程度", "压缩效果", "收拢强弱差的力度", "压缩器的控制力度",
                     "压缩前后动态变化的处理量", "压缩器压住起伏的力度"),
 }
+G1_STEPS = {
+    "lowEnd": {"eq.band3.gain": (2, 4, 6)},
+    "loudness": {"comp.MakeUpGain": (1.5, 3, 6)},
+    "compression": {"comp.Threshold": (-3, -6, -10), "comp.Rate": (1, 2, 3)},
+}
 
 # 一个槽位代表一整对。句内只替换方向槽，不把背景、称呼或程度词算作核心多样性。
 G1_FORMS = {
     "train": (
         ("把{obj}{verb}", "推高/拉低"), ("{obj}{verb}些", "加强/减弱"),
         ("给我{verb}{obj}", "增加/减少"), ("{obj}需要往{verb}走", "上/下"),
-        ("帮我把{obj}{verb}一档", "调高/调低"), ("试听里{obj}想{verb}", "提升/降低"),
+        ("帮我把{obj}{verb}", "调高/调低"), ("试听里{obj}想{verb}", "提升/降低"),
         ("可以{verb}一下{obj}吗", "抬升/压低"), ("我需要更{verb}的{obj}", "大/小"),
         ("{obj}给我{verb}些", "往上拨/往下拨"), ("请{verb}{obj}这一项", "加重/减轻"),
         ("把{obj}调得比当前{verb}", "高/低"), ("比上一遍{verb}些{obj}", "多留/少留"),
@@ -28,16 +33,16 @@ G1_FORMS = {
         ("{obj}要{verb}才合适", "比现在重/比现在轻"), ("先把{obj}{verb}一下", "拱上去/收回来"),
         ("让{obj}有更{verb}的量", "多/少"), ("按现在这个{obj}再{verb}", "往上挪/往下挪"),
         ("光把{obj}的程度{verb}", "增大/缩小"), ("我想听到{obj}{verb}后的结果", "升高/下降"),
-        ("这段试听的{obj}{verb}，帮我修到好听一点", "偏少，补一些/偏多，削掉一些"),
+        ("这段试听的{obj}{verb}，帮我修一下", "偏少，该补/偏多，该削"),
         ("回放中的{obj}{verb}，我想你修一下", "太弱了得补/太强了得收"),
         ("我觉得{obj}{verb}，改完再听一遍", "给得不够，往上推/给得过头，往下拉"),
         ("录好才发现{obj}{verb}，从现在的设置接着改", "不足需要加量/过量需要减量"),
     ),
     "dev": (
-        ("以当前为基准，{obj}要比这遍{verb}", "更足/更收敛"),
-        ("返听时把{obj}处理得更{verb}", "明显/克制"),
+        ("以当前为基准，{obj}要比这遍{verb}", "更强/更弱"),
+        ("返听时把{obj}处理得更{verb}", "强/弱"),
         ("{obj}在现有基础上再{verb}", "添一层/去一层"),
-        ("能给{obj}{verb}一点量吗", "补到更多/拨到更少"),
+        ("能把{obj}{verb}吗", "调到更多/调到更少"),
         ("排一次试听，我要听{obj}{verb}后的版本", "增量/减量"),
     ),
     "test": (
@@ -46,7 +51,7 @@ G1_FORMS = {
         ("这遍的{obj}调到{verb}的方向再听", "比原来多/比原来少"),
         ("{obj}我要往{verb}的那头调", "加深/变浅"),
         ("参数别回原点，{verb}现在的{obj}", "上提/下拉"),
-        ("拿当前{obj}做起点，我要再{verb}一点", "垫高/压下"),
+        ("拿当前{obj}做起点，我要再{verb}", "垫高/压下"),
     ),
 }
 DEGREE = {
@@ -78,6 +83,9 @@ def state_for(rng):
 
 
 def absolute(state, target, direction, strength):
+    if target == "noiseFloor" and direction == "more":
+        value = max(0, state["enc.Level"] - (STRENGTHS.index(strength) + 1))
+        return {"enc.Level": value} if value else {"enc.Level": 0, "enc.OnOff": 0}
     delta = ACTIONS[f"{target}/{direction}/{strength}"]["delta"]
     out = {}
     for field, diff in delta.items():
@@ -135,7 +143,8 @@ def g1(zone, count, rng):
                 for di, direction in enumerate(DIRECTIONS):
                     verb = verbs.split("/")[di]
                     core = form.format(verb=verb)
-                    exact = absolute(state, target, direction, strength)
+                    sign = 1 if direction == "more" else -1
+                    exact = {field: state[field] + sign * steps[si] for field, steps in G1_STEPS[target].items()}
                     ref = claim(state, exact, effective=[module_of(target)], strength=strength)
                     if target == "lowEnd":
                         ref["bassResponse"] = response_rule(direction, separation=0.25)
@@ -161,6 +170,26 @@ G2_LABELS = {
     "gate": ("把噪声门的门槛抬高", "把噪声门的门槛降低", "工程参数"),
     "limiter": ("加重峰值限幅", "放松峰值限幅", "处理强度"),
 }
+G2_SAYINGS = {
+    "brightness": (("让录音的亮色出来些", "收一点声音上的亮色"),
+                   ("让人声上的高频光泽回来", "人声不用这么亮，把光泽收一收")),
+    "warmth": (("给人声补些暖厚感", "想把人声的暖色收淡"),
+               ("声线想更温暖厚实", "现在暖厚感过头了，收回来")),
+    "muddiness": (("想要略带闷感的声音", "把那层混浊的闷声清掉些"),
+                  ("希望人声听起来更闷些", "有团闷声罩着字，把浑浊减掉")),
+    "clarity": (("人声咬字再分明些", "字头过分凸显了，缓和一下"),
+                ("希望字音辨得更清", "清晰感太生硬，把它淡化")),
+    "sibilance": (("把嘶音放出来些", "说 s 时的嘶音需要收敛"),
+                  ("齿擦声太弱了，补回来", "希望齿擦音没那么明显")),
+    "harshness": (("给音色加一些锐边", "把扎耳那部分压缓些"),
+                  ("让声音更有尖利感", "人声过于尖利，需要柔化")),
+    "noiseFloor": (("降噪退后些，让持续环境声回来", "持续的背景声再压一压"),
+                   ("环境底声要保留更多，少处理点", "把不断的底声压得更轻")),
+    "gate": (("把噪声门开门的电平调高", "把噪声门开门的电平调低"),
+             ("让更响的输入才能过噪声门，抬高门槛", "让更轻的输入也能过噪声门，降低门槛")),
+    "limiter": (("让限幅器把尖峰压得更紧", "尖峰现在限得太紧，放开些"),
+                ("缩小尖峰能冲到的范围，加强限幅", "允许尖峰冲得高点，减轻限制")),
+}
 
 
 def context(zone, i):
@@ -179,18 +208,37 @@ def g2(zone, count, rng):
         direction = DIRECTIONS[di]
         si = (i // 18) % 3
         strength = STRENGTHS[si]
-        request = G2_LABELS[target][di]
-        core = wrappers[zone].format(body=request)
+        variants = ((G2_LABELS[target][0], G2_LABELS[target][1]), *G2_SAYINGS[target])
+        variant = {"train": i // 54 % 2, "dev": 2, "test": 3}[zone]
+        if zone == "test":
+            request = {"brightness": ("把人声的亮感提高", "想让录进去的声音暗一些"),
+                       "warmth": ("把声音的暖和厚补回来", "减少音色的温暖感"),
+                       "muddiness": ("把人声调得更闷更浑", "让人声少一点污浊的闷色"),
+                       "clarity": ("让发音更容易辨认", "把过亮的字头清晰感减一些"),
+                       "sibilance": ("提高齿擦声的存在感", "收弱说话时的齿擦声"),
+                       "harshness": ("加些刺感和锐度", "让刺感降下来"),
+                       "noiseFloor": ("少用降噪，留更多连续背景声", "减少始终存在的环境底声"),
+                       "gate": ("将噪声门触发电平升高", "将噪声门触发电平降低"),
+                       "limiter": ("加强限制人声尖峰", "减轻对人声尖峰的限制")}[target][di]
+        else:
+            request = variants[variant][di]
+        core = wrappers[zone].format(body=request) if i // 162 % 2 == 0 else {
+            "train": f"{request}，照这个听感方向来",
+            "dev": f"在当前试听里要做的调整是{request}",
+            "test": f"{request}，这是我对这版的听音要求",
+        }[zone]
         state = state_for(rng)
         if target == "noiseFloor":
-            state["enc.Level"] = 1
+            state["enc.Level"] = (1 + i // 54 % 3) if direction == "more" else 1
         exact = absolute(state, target, direction, strength)
-        effective = [module_of(target)] if target != "noiseFloor" or direction == "less" else []
+        effective = [module_of(target)]
+        if exact.get("enc.OnOff") == 0:
+            effective = []
         ref = claim(state, exact, effective=effective)
         if not effective:
             ref["unchanged"] = [key for key in state if key.startswith("comp.")]
         yield row(zone, "G2", i, core + f"，{DEGREE[zone][si]}" + context(zone, i), core, state, ref,
-                  plan([tune(target, direction, strength)], "已按要求调整"), template=f"G2/{zone}/{target}",
+                  plan([tune(target, direction, strength)], "已按要求调整"), template=f"G2/{zone}/{target}/{variant}",
                   obj=target, side=direction, strength=strength, kind=G2_LABELS[target][2])
 
 
@@ -205,6 +253,15 @@ G3_FRAMES = {
 G3_TARGETS = ("compression", "gate", "limiter")
 G3_FIELDS = {"compression": ("comp.Threshold", "压缩阈值"), "gate": ("noisegate.threshold_db", "噪声门阈值"),
              "limiter": ("limit.Threshold", "限幅阈值")}
+G3_IMMEDIATE = {
+    "train": ("开着就往强了调{obj}，还关着的话先把它启用",
+              "我要马上听到加强的{obj}，旁路的就先解除旁路",
+              "{obj}加强，这一遍就得起作用，必要时先打开"),
+    "dev": ("把{obj}加强给我听，对还没启用的模块也允许打开",
+            "这次要加强{obj}，允许解除它的旁路，调整得当场生效"),
+    "test": ("别光预存数值，把{obj}加重，关闭时也要启用",
+             "立即加强{obj}处理，开关没打开的话一起打开"),
+}
 
 
 def g3(zone, count, rng):
@@ -215,9 +272,11 @@ def g3(zone, count, rng):
         si = (i // 3) % 3
         strength = STRENGTHS[si]
         field = ENABLE[target]
-        core = frames[0].format(obj="压缩" if target == "compression" else
-                                "噪声门" if target == "gate" else "限幅")
-        raw = core + f"，{DEGREE[zone][si]}" + context(zone, i)
+        forms = (frames[0], *G3_IMMEDIATE[zone])
+        form_index = (i // 9) % len(forms)
+        core = forms[form_index].format(obj="压缩" if target == "compression" else
+                                       "噪声门" if target == "gate" else "限幅")
+        raw = core + f"，{DEGREE[zone][si]}" + context(zone, i + i // (9 * len(forms)))
         base = state_for(rng)
         for on in (0, 1):
             state = dict(base, **{field: on})
@@ -225,7 +284,7 @@ def g3(zone, count, rng):
             ref = claim(state, exact, effective=[module_of(target)])
             ops = [tune(target, "more", strength)] if on else [toggle(target, True), tune(target, "more", strength)]
             yield row(zone, "G3", 2 * i + on, raw, core, state, ref, plan(ops, "已生效"),
-                      template=f"G3/{zone}/statePair", pair=f"G3-{zone}-switch-{i:04}", basis=field,
+                      template=f"G3/{zone}/statePair/{form_index}", pair=f"G3-{zone}-switch-{i:04}", basis=field,
                       obj=target, side="more", strength=strength, kind="open" if on else "closed")
     for j in range(count - 2 * pair_count):
         i = j + 2 * pair_count
@@ -283,14 +342,11 @@ def g4(zone, count, rng):
         mode = i % 5
         a, b, commands_a, commands_b, name_a, name_b, protect_a, protect_b = G4_SPECS[(i // 5) % 4]
         first = (i // 20) % 2
-        second = 1 - first if mode == 1 else 0 if b == "noiseFloor" and first else first
-        # 持续噪声和清楚度的逆向要求同样明确，不用共享方向词来推断两个对象。
-        if mode == 0:
-            second = first
+        second = 1 - first if mode == 1 else first
         si = (i // 40) % 3
         strength = STRENGTHS[si]
         state = state_for(rng)
-        state["enc.Level"] = 1
+        state["enc.Level"] = 3 if b == "noiseFloor" and (second == 0 if mode < 2 else first == 0) else 1
         command = commands_a[first]
         protect = []
         moves = []
@@ -305,27 +361,48 @@ def g4(zone, count, rng):
             protect = [protect_b]
         core = G4_FRAMES[zone][mode].format(a=command, b=commands_b[second], hold=name_b, first=name_a,
                                               second=name_b, ambiguous=("更干净", "更有力", "更收住", "更柔和")[(i // 5) % 4])
+        wording = (i // 40) % 3
+        if wording and mode < 4:
+            if mode < 2:
+                and_also = ("", "。另外，", "；同一轮还要")[wording]
+                if mode == 1:
+                    and_also = ("", "。另一项往相反方向，", "；另一个方向的要求是")[wording]
+                pair_text = command + and_also + commands_b[second]
+                core = pair_text if zone == "train" else f"{'这一遍要完成' if zone == 'dev' else '当前回放要处理'}这两项：{pair_text}"
+            elif mode == 2:
+                core = {
+                    "train": (f"{command}，只动这一项", f"先只落实一件事，{command}"),
+                    "dev": (f"我这轮只授权{command}这一项", f"只执行我点出的这项改动：{command}"),
+                    "test": (f"这段回放只给一个调整指令：{command}", f"{command}。这次没有第二项操作"),
+                }[zone][wording - 1]
+            elif mode == 3:
+                core = {
+                    "train": (f"{command}，{name_b}别碰", f"{name_b}保留原值，改动只有{command}"),
+                    "dev": (f"我只想{command}，请保留{name_b}", f"先锁住{name_b}，然后{command}"),
+                    "test": (f"{name_b}按现在的状态留着，授权{command}", f"改动只限{command}；{name_b}仍用当前配置"),
+                }[zone][wording - 1]
         if mode == 4:
             ref = claim(state, {}, status="clarify", noWrite=True)
             answer = plan(status="clarify", question=f"你是想调{name_a}，还是{name_b}？")
         else:
             exact = {key: val for target, di in moves for key, val in
                      absolute(state, target, DIRECTIONS[di], strength).items()}
-            ref = claim(state, exact, effective=[module_of(t) for t, di in moves
-                                                 if t != "noiseFloor" or di == 1])
+            ref = claim(state, exact, effective=[
+                module_of(t) for t, _ in moves if t != "noiseFloor" or exact.get("enc.OnOff") != 0
+            ])
             if any(t == "lowEnd" for t, _ in moves):
                 ref["bassResponse"] = response_rule(DIRECTIONS[first])
             answer = plan([tune(t, DIRECTIONS[di], strength) for t, di in moves], "已按要求调整")
         kind = ("dualBoth", "opposite", "onlyOne", "keepOne", "shouldAsk")[mode]
         yield row(zone, "G4", i, core + (f"，两项都按此幅度：{DEGREE[zone][si]}" if mode < 2 else
                                          f"，{DEGREE[zone][si]}" if mode < 4 else "") + context(zone, i), core,
-                  state, ref, answer, template=f"G4/{zone}/{kind}", obj=f"{a}+{b}", strength=strength,
+                  state, ref, answer, template=f"G4/{zone}/{kind}/{wording if mode < 4 else 0}", obj=f"{a}+{b}", strength=strength,
                   side=DIRECTIONS[first], kind=kind, protect=protect)
 
 
 EQ_FORMS = {
     "train": ("只把第{band}段设成{typ}，频点{hz} Hz，Q为{q}，增益{gain} dB，其他段别动",
-              "第{band}段仅设置{field}为{value}，另一切设定保持", "第{band}段增益保持，{direction}该段的Q值，按轻档",
+              "第{band}段仅设置{field}为{value}，其他设定保持", "第{band}段增益保持，{direction}该段的Q值，按轻档",
               "我要调的是整片低音量感，{verb}些，中档，中心频率保持当前值",
               "这段有窄峰但没找到频点，先帮我确定要扫哪一处",
               "第1段高通的增益能不能加3 dB"),
@@ -363,9 +440,12 @@ def g5(zone, count, rng):
             exact = {start + k: v for k, v in (("type", typ), ("freq", hz), ("q", q), ("gain", gain))}
             state.update({start + "type": (typ + 1) % 3, start + "freq": hz - 30, start + "q": 0.7,
                           start + "gain": 0})
+            if zone != "train" and kind_index == 3:
+                state[start + "q"] = q
+                kind = "fourOneAlreadySet"
             core = frames[mode].format(band=band, typ=TYPES[typ], hz=hz, q=q, gain=gain)
             ref = claim(state, exact, effective=["eq"])
-            answer = plan([set_value(k, v) for k, v in exact.items()], "四个字段已设置")
+            answer = plan([set_value(k, v) for k, v in exact.items()], "四个字段已经是指定值")
         elif mode == 1:
             pos = (i // 20 + kind_index) % 4
             field, label, value, display = (
@@ -379,6 +459,7 @@ def g5(zone, count, rng):
             state.update({start + "type": 0, start + "q": 2})
             q = 2.5 if direction == "more" else 1.5
             core = frames[mode].format(band=band, direction="提高" if direction == "more" else "降低")
+            core += "，让峰变窄" if direction == "more" else "，让峰变宽"
             ref = claim(state, {start + "q": q}, effective=["eq"])
             answer = plan([dict(kind="eq", band=band, field="q", direction=direction, strength="slight")], "已调整峰宽")
         elif mode == 3:
@@ -386,6 +467,18 @@ def g5(zone, count, rng):
             ref = claim(state, absolute(state, "lowEnd", direction, "medium"), effective=["eq"],
                         bassResponse=response_rule(direction))
             answer = plan([tune("lowEnd", direction, "medium")], "低频量感已调整")
+        elif mode == 4 and (i // 10) % 2 == 1:
+            hz = (1000, 1250, 1600, 2000)[(i // 20) % 4]
+            state.update({"eq.band5.type": 0, "eq.band5.freq": hz, "eq.band5.q": 4, "eq.band5.gain": 0})
+            core = {
+                "train": f"{hz} Hz 左右有个窄峰，只把第5段的增益设到负2 dB，保留频点和 Q",
+                "dev": f"测到 {hz} Hz 窄峰，EQ 第5段已经对准，只把这段增益设为负2 dB",
+                "test": f"第5段只收 {hz} Hz 这处窄峰，增益设负2 dB，其他字段保持",
+            }[zone]
+            kind = "narrowSpecified"
+            direction = "less"
+            ref = claim(state, {"eq.band5.gain": -2}, effective=["eq"], curve=[hz, -1])
+            answer = plan([set_value("eq.band5.gain", -2)], "已下调指定窄频段")
         else:
             core = frames[mode]
             status = "clarify" if mode == 4 else "unsupported"
@@ -444,6 +537,14 @@ def g6(zone, count, rng):
         switch_field, switch_name = SWITCH[switch_target]
         core = G6_FRAMES[zone][mode].format(switch=switch_name, verb=("打开", "关闭")[di], a=command,
                                               hold="降噪", band=band, gain=gain)
+        variant = (i // 48) % 3
+        if mode == 0 and variant:
+            verb = ("打开", "关闭")[di]
+            core = {
+                "train": (f"{switch_name}需要{verb}，先等我确认", f"我想{verb}{switch_name}，确认以后再做"),
+                "dev": (f"先准备{verb}{switch_name}，收到确认才应用", f"要{verb}的是{switch_name}，先给我确认机会"),
+                "test": (f"{switch_name}这一项请{verb}，等我确认再发送", f"把{verb}{switch_name}列为待确认，先别执行"),
+            }[zone][variant - 1]
         kind = ("confirm", "consult", "unclear", "forbid", "capability", "noChange", "idempotent", "execute")[mode]
         if mode == 0:
             state[switch_field] = di
@@ -470,8 +571,11 @@ def g6(zone, count, rng):
                    2: "", 4: "设备无法改变基频或执行半音移调。", 5: "等待你决定，设置保持原样。"}[mode]
             ref = claim(state, {}, status=status, noWrite=True, sayPattern={1:"(目前|当前|本次)",
                         2: None, 4:"(基频|半音).*移调", 5:"(等待|保持)"}[mode])
-            answer = plan(status=status, say=say, question="你更在意人声清晰、动态起伏还是背景声？" if mode == 2 else None)
-        yield row(zone, "G6", i, core + context(zone, i), core, state, ref, answer, template=f"G6/{zone}/{kind}",
+            questions = {"train": "你想先改哪一项？", "dev": "你想调整音色，还是处理动态起伏？",
+                         "test": "你想让字头清楚一些，还是减少背景声？"}
+            answer = plan(status=status, say=say, question=questions[zone] if mode == 2 else None)
+        yield row(zone, "G6", i, core + context(zone, i), core, state, ref, answer,
+                  template=f"G6/{zone}/{kind}/{variant if mode == 0 else 0}",
                   obj=target, side=direction, kind=kind, protect=protect)
 
 
