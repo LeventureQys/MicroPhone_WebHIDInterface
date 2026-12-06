@@ -27,3 +27,9 @@ tools/voice/语料补充计划/四期方向修复/返修工具/** -text
 tools/voice/语料补充计划/四期方向修复/临时/r4-probe.jsonl -text
 artifacts/voice/phase4-direction-repair-acceptance/** -text
 artifacts/voice/r3-acceptance-20261205/** -text
+
+# r4 回归归档包含按原始字节校验的输入、权重指纹和逐题证据。
+artifacts/voice/r4-archive-20261206/** -text
+artifacts/voice/r4-200-20261206/cases.json -text
+artifacts/voice/r4-natural-200-20261206/** -text
+artifacts/voice/r4-natural-200-20261206-route-fix/** -text

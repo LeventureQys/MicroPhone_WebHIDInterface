@@ -284,6 +284,14 @@ class FailureHandlingTest(unittest.TestCase):
         self.stub.queue.append((200, {"v": 1, "status": "clarify", "ops": [], "say": "", "confidence": 0.25}, {}))
         self.assertIsNone(_client(self.stub).plan("帮我调一下"))
 
+    def test_role_question_can_drop_a_repeated_role_to_fit_the_contract(self) -> None:
+        base = {"v": 1, "status": "clarify", "ops": [], "say": "", "confidence": 0.75}
+        self.stub.queue.append((200, {**base, "question": "你说的成熟男声，更在意厚薄、强弱还是音高？"}, {}))
+        self.stub.queue.append((200, {**base, "question": "你愿意先详细描述一下到底准备怎样调整这些听感吗？"}, {}))
+        client = _client(self.stub)
+        self.assertEqual(client.plan("想试试成熟男声")["question"], "更在意厚薄、强弱还是音高？")
+        self.assertIsNone(client.plan("声音不对劲"))
+
     def test_extra_field_is_rejected(self) -> None:
         self.stub.queue.append((200, {**_TUNE_PLAN, "text": "声音有点闷"}, {}))
         self.assertIsNone(_client(self.stub).plan("声音有点闷"))

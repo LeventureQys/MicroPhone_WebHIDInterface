@@ -502,6 +502,40 @@ class PipelineContractTest(PipelineTestBase):
 
 
 class PipelineRobustnessTest(PipelineTestBase):
+    def test_unbound_direction_and_protected_objects_are_left_to_model(self) -> None:
+        op = {'kind': 'tune', 'target': 'lowEnd', 'direction': 'less', 'strength': 'slight'}
+        llm = FakeLlm(plan_result={'v': 1, 'status': 'ok', 'ops': [op], 'say': '已收低频', 'confidence': 1})
+        pipeline = self.make_pipeline(llm=llm)
+        pipeline.llm_available = True
+        pipeline.run_turn(text='不许改响度也不许改压缩，只稍微收些低频')
+        self.assertEqual(len(llm.plan_calls), 1)
+        self.assertEqual(pipeline.last_record['route'], 'llm')
+        self.assertEqual(self.executor.posts('/apply')[-1]['ops'], [op])
+        pipeline.llm_available = False
+        pipeline.run_turn(text='不许改响度也不许改压缩，只稍微收些低频')
+        self.assertEqual(self.executor.posts('/apply')[-1]['ops'], [])
+
+    def test_preflight_distinguishes_ambiguous_noise_from_external_playback(self) -> None:
+        llm = FakeLlm(plan_result={'status': 'ok'})
+        pipeline = self.make_pipeline(llm=llm)
+        pipeline.llm_available = True
+        pipeline.run_turn(text='当前太吵了帮我调安静一点')
+        first = self.executor.posts('/apply')[-1]
+        self.assertEqual(first['status'], 'clarify')
+        self.assertIn('背景噪声', first['question'])
+        self.assertIn('人声', first['question'])
+        pipeline.run_turn(text='帮我调低笔记本扬声器的播放音量，麦不用动')
+        self.assertEqual(self.executor.posts('/apply')[-1]['status'], 'unsupported')
+        self.assertEqual(self.executor.posts('/apply')[-1]['ops'], [])
+        self.assertFalse(llm.plan_calls)
+
+    def test_confirmation_request_preserves_the_direction_of_the_switch(self) -> None:
+        pipeline = self.make_pipeline()
+        pipeline.run_turn(text='把麦克风的静音取消，但动之前先让我确认')
+        self.assertEqual(self.executor.posts('/apply')[-1]['ops'], [
+            {'kind': 'toggle', 'target': 'mute', 'on': False},
+        ])
+
     def test_hold_and_unresolved_intents_are_checked_before_sound_keywords(self) -> None:
         llm = FakeLlm(plan_result={'status': 'ok'})
         pipeline = self.make_pipeline(llm=llm)

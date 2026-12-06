@@ -116,6 +116,31 @@ describe('eq.bandN.type 的中文枚举接地（契约缺口 CG-3）', () => {
 });
 
 describe('整轮被保留项挡掉时的收尾', () => {
+  it('保留项也能挡住直接参数写入', () => {
+    const result = planToCommand(plan([
+      { kind: 'offset', param: 'comp.Threshold', value: -3 },
+      { kind: 'offset', param: 'comp.MakeUpGain', value: 3 },
+      { kind: 'tune', target: 'lowEnd', direction: 'less', strength: 'slight' },
+    ]), state({ 'comp.Threshold': -18, 'comp.MakeUpGain': 6, 'eq.band3.freq': 100 }),
+    { ...TURN, utterance: '即使能降低3dB或提高3dB，也不许改响度也不许改压缩，只收点低频' });
+    expect(result.writes).toEqual([]);
+    expect(result.bandWrites).toEqual([{ band: 3, field: 'gain', value: -2 }]);
+    expect(result.danger).toEqual(expect.arrayContaining([
+      { param: 'comp.Threshold', reason: 'excluded' },
+      { param: 'comp.MakeUpGain', reason: 'excluded' },
+    ]));
+  });
+
+  it('保留压缩比时可单独执行口语数值偏移', () => {
+    const result = planToCommand(plan([
+      { kind: 'offset', param: 'comp.Threshold', value: -3 },
+      { kind: 'set', param: 'comp.Rate', value: 3 },
+    ]), state({ 'comp.Threshold': -18, 'comp.Rate': 5 }),
+    { ...TURN, utterance: '压缩阈值降3dB，压缩比不要改成3' });
+    expect(result.writes).toEqual([{ param: 'comp.Threshold', value: -21 }]);
+    expect(result.danger).toContainEqual({ param: 'comp.Rate', reason: 'excluded' });
+  });
+
   it('零写入、tier=excluded、给出回执', () => {
     const result = planToCommand(
       plan([{ kind: 'tune', target: 'brightness', direction: 'more', strength: 'slight' }]),

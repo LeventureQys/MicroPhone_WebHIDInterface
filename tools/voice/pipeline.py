@@ -580,9 +580,9 @@ class Pipeline:
             return None, '当前没有待确认的指令'
 
         plan = parser_module.preflight(norm, targets=self.targets)
-        route = 'fallback' if plan is not None else 'rule'
+        route = 'fallback' if plan is not None and plan['status'] != 'ok' else 'rule'
         if plan is None:
-            plan = self.parser.parse(norm, targets=self.targets)
+            plan = self.parser.parse(norm, targets=self.targets, conservative=True)
         llm_ms = 0.0
         studio_target = None
         parameter_count = None

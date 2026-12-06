@@ -1,0 +1,623 @@
+{
+  "totals": {
+    "model": {
+      "total": 200,
+      "passed": 158,
+      "reverse": 8,
+      "zeroViolation": 2,
+      "reasons": {
+        "通过": 158,
+        "写了未要求的参数": 4,
+        "方向反了": 8,
+        "复合目标没有全部生效": 6,
+        "未明确拒绝不可执行操作": 1,
+        "模型输出校验失败": 6,
+        "没有产生要求的调整": 2,
+        "不应给出调参动作": 4,
+        "未针对歧义追问": 5,
+        "应零写却写入": 2,
+        "计划包含其他对象": 1,
+        "未正确切明亮预设": 1,
+        "未进入确认": 1,
+        "幅度或终值不符合": 1
+      }
+    },
+    "agent": {
+      "total": 200,
+      "passed": 183,
+      "reverse": 5,
+      "zeroViolation": 0,
+      "reasons": {
+        "通过": 183,
+        "复合目标没有全部生效": 6,
+        "写了未要求的参数": 2,
+        "方向反了": 5,
+        "没有产生要求的调整": 2,
+        "计划包含其他对象": 1,
+        "幅度或终值不符合": 1
+      }
+    }
+  },
+  "instructionTotals": {
+    "model": {
+      "total": 200,
+      "passed": 158,
+      "reverse": 8,
+      "zeroViolation": 4,
+      "reasons": {
+        "通过": 158,
+        "计划包含未要求的字段": 5,
+        "方向反了": 8,
+        "复合目标没有全部生效": 6,
+        "未明确拒绝不可执行操作": 1,
+        "模型输出校验失败": 6,
+        "没有给出要求的调整": 2,
+        "不应给出调参动作": 2,
+        "未针对歧义追问": 5,
+        "应零写却下发调参动作": 4,
+        "未给出正确的明亮预设切换动作": 1,
+        "没有给出正确的待确认开关动作": 1,
+        "幅度或终值不符合": 1
+      }
+    },
+    "agent": {
+      "total": 200,
+      "passed": 183,
+      "reverse": 5,
+      "zeroViolation": 0,
+      "reasons": {
+        "通过": 183,
+        "复合目标没有全部生效": 6,
+        "计划包含未要求的字段": 3,
+        "方向反了": 5,
+        "没有给出要求的调整": 2,
+        "幅度或终值不符合": 1
+      }
+    }
+  },
+  "groups": {
+    "低沉与低频": {
+      "model": {
+        "total": 25,
+        "passed": 18,
+        "reverse": 2,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 18,
+          "方向反了": 2,
+          "写了未要求的参数": 2,
+          "模型输出校验失败": 1,
+          "计划包含其他对象": 1,
+          "幅度或终值不符合": 1
+        }
+      },
+      "agent": {
+        "total": 25,
+        "passed": 22,
+        "reverse": 0,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 22,
+          "写了未要求的参数": 1,
+          "计划包含其他对象": 1,
+          "幅度或终值不符合": 1
+        }
+      }
+    },
+    "明亮与暗色": {
+      "model": {
+        "total": 25,
+        "passed": 23,
+        "reverse": 0,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 23,
+          "模型输出校验失败": 1,
+          "未正确切明亮预设": 1
+        }
+      },
+      "agent": {
+        "total": 25,
+        "passed": 24,
+        "reverse": 0,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 24,
+          "没有产生要求的调整": 1
+        }
+      }
+    },
+    "角色与音色": {
+      "model": {
+        "total": 25,
+        "passed": 23,
+        "reverse": 0,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 23,
+          "未明确拒绝不可执行操作": 1,
+          "不应给出调参动作": 1
+        }
+      },
+      "agent": {
+        "total": 25,
+        "passed": 25,
+        "reverse": 0,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 25
+        }
+      }
+    },
+    "噪声与安静": {
+      "model": {
+        "total": 25,
+        "passed": 19,
+        "reverse": 1,
+        "zeroViolation": 0,
+        "reasons": {
+          "写了未要求的参数": 1,
+          "通过": 19,
+          "没有产生要求的调整": 2,
+          "未针对歧义追问": 2,
+          "方向反了": 1
+        }
+      },
+      "agent": {
+        "total": 25,
+        "passed": 24,
+        "reverse": 1,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 24,
+          "方向反了": 1
+        }
+      }
+    },
+    "保持咨询与确认": {
+      "model": {
+        "total": 25,
+        "passed": 14,
+        "reverse": 0,
+        "zeroViolation": 1,
+        "reasons": {
+          "通过": 14,
+          "模型输出校验失败": 4,
+          "未针对歧义追问": 2,
+          "应零写却写入": 1,
+          "不应给出调参动作": 3,
+          "未进入确认": 1
+        }
+      },
+      "agent": {
+        "total": 25,
+        "passed": 25,
+        "reverse": 0,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 25
+        }
+      }
+    },
+    "压缩与动态": {
+      "model": {
+        "total": 25,
+        "passed": 22,
+        "reverse": 3,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 22,
+          "方向反了": 3
+        }
+      },
+      "agent": {
+        "total": 25,
+        "passed": 22,
+        "reverse": 3,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 22,
+          "方向反了": 3
+        }
+      }
+    },
+    "复合与保护": {
+      "model": {
+        "total": 25,
+        "passed": 15,
+        "reverse": 2,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 15,
+          "复合目标没有全部生效": 6,
+          "方向反了": 2,
+          "写了未要求的参数": 1,
+          "未针对歧义追问": 1
+        }
+      },
+      "agent": {
+        "total": 25,
+        "passed": 16,
+        "reverse": 1,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 16,
+          "复合目标没有全部生效": 6,
+          "方向反了": 1,
+          "没有产生要求的调整": 1,
+          "写了未要求的参数": 1
+        }
+      }
+    },
+    "人声响度": {
+      "model": {
+        "total": 25,
+        "passed": 24,
+        "reverse": 0,
+        "zeroViolation": 1,
+        "reasons": {
+          "通过": 24,
+          "应零写却写入": 1
+        }
+      },
+      "agent": {
+        "total": 25,
+        "passed": 25,
+        "reverse": 0,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 25
+        }
+      }
+    }
+  },
+  "instructionGroups": {
+    "低沉与低频": {
+      "model": {
+        "total": 25,
+        "passed": 18,
+        "reverse": 2,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 18,
+          "方向反了": 2,
+          "计划包含未要求的字段": 3,
+          "模型输出校验失败": 1,
+          "幅度或终值不符合": 1
+        }
+      },
+      "agent": {
+        "total": 25,
+        "passed": 22,
+        "reverse": 0,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 22,
+          "计划包含未要求的字段": 2,
+          "幅度或终值不符合": 1
+        }
+      }
+    },
+    "明亮与暗色": {
+      "model": {
+        "total": 25,
+        "passed": 23,
+        "reverse": 0,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 23,
+          "模型输出校验失败": 1,
+          "未给出正确的明亮预设切换动作": 1
+        }
+      },
+      "agent": {
+        "total": 25,
+        "passed": 24,
+        "reverse": 0,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 24,
+          "没有给出要求的调整": 1
+        }
+      }
+    },
+    "角色与音色": {
+      "model": {
+        "total": 25,
+        "passed": 23,
+        "reverse": 0,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 23,
+          "未明确拒绝不可执行操作": 1,
+          "不应给出调参动作": 1
+        }
+      },
+      "agent": {
+        "total": 25,
+        "passed": 25,
+        "reverse": 0,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 25
+        }
+      }
+    },
+    "噪声与安静": {
+      "model": {
+        "total": 25,
+        "passed": 19,
+        "reverse": 1,
+        "zeroViolation": 0,
+        "reasons": {
+          "计划包含未要求的字段": 1,
+          "通过": 19,
+          "没有给出要求的调整": 2,
+          "未针对歧义追问": 2,
+          "方向反了": 1
+        }
+      },
+      "agent": {
+        "total": 25,
+        "passed": 24,
+        "reverse": 1,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 24,
+          "方向反了": 1
+        }
+      }
+    },
+    "保持咨询与确认": {
+      "model": {
+        "total": 25,
+        "passed": 14,
+        "reverse": 0,
+        "zeroViolation": 3,
+        "reasons": {
+          "通过": 14,
+          "模型输出校验失败": 4,
+          "未针对歧义追问": 2,
+          "应零写却下发调参动作": 3,
+          "不应给出调参动作": 1,
+          "没有给出正确的待确认开关动作": 1
+        }
+      },
+      "agent": {
+        "total": 25,
+        "passed": 25,
+        "reverse": 0,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 25
+        }
+      }
+    },
+    "压缩与动态": {
+      "model": {
+        "total": 25,
+        "passed": 22,
+        "reverse": 3,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 22,
+          "方向反了": 3
+        }
+      },
+      "agent": {
+        "total": 25,
+        "passed": 22,
+        "reverse": 3,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 22,
+          "方向反了": 3
+        }
+      }
+    },
+    "复合与保护": {
+      "model": {
+        "total": 25,
+        "passed": 15,
+        "reverse": 2,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 15,
+          "复合目标没有全部生效": 6,
+          "方向反了": 2,
+          "计划包含未要求的字段": 1,
+          "未针对歧义追问": 1
+        }
+      },
+      "agent": {
+        "total": 25,
+        "passed": 16,
+        "reverse": 1,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 16,
+          "复合目标没有全部生效": 6,
+          "方向反了": 1,
+          "没有给出要求的调整": 1,
+          "计划包含未要求的字段": 1
+        }
+      }
+    },
+    "人声响度": {
+      "model": {
+        "total": 25,
+        "passed": 24,
+        "reverse": 0,
+        "zeroViolation": 1,
+        "reasons": {
+          "通过": 24,
+          "应零写却下发调参动作": 1
+        }
+      },
+      "agent": {
+        "total": 25,
+        "passed": 25,
+        "reverse": 0,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 25
+        }
+      }
+    }
+  },
+  "routes": {
+    "fallback": {
+      "model": {
+        "total": 41,
+        "passed": 16,
+        "reverse": 3,
+        "zeroViolation": 2,
+        "reasons": {
+          "通过": 16,
+          "写了未要求的参数": 2,
+          "方向反了": 3,
+          "未明确拒绝不可执行操作": 1,
+          "模型输出校验失败": 6,
+          "没有产生要求的调整": 2,
+          "不应给出调参动作": 4,
+          "未针对歧义追问": 5,
+          "应零写却写入": 2
+        }
+      },
+      "agent": {
+        "total": 41,
+        "passed": 39,
+        "reverse": 0,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 39,
+          "没有产生要求的调整": 2
+        }
+      }
+    },
+    "rule": {
+      "model": {
+        "total": 16,
+        "passed": 14,
+        "reverse": 0,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 14,
+          "未正确切明亮预设": 1,
+          "未进入确认": 1
+        }
+      },
+      "agent": {
+        "total": 16,
+        "passed": 16,
+        "reverse": 0,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 16
+        }
+      }
+    },
+    "llm": {
+      "model": {
+        "total": 143,
+        "passed": 128,
+        "reverse": 5,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 128,
+          "复合目标没有全部生效": 6,
+          "写了未要求的参数": 2,
+          "方向反了": 5,
+          "计划包含其他对象": 1,
+          "幅度或终值不符合": 1
+        }
+      },
+      "agent": {
+        "total": 143,
+        "passed": 128,
+        "reverse": 5,
+        "zeroViolation": 0,
+        "reasons": {
+          "通过": 128,
+          "复合目标没有全部生效": 6,
+          "写了未要求的参数": 2,
+          "方向反了": 5,
+          "计划包含其他对象": 1,
+          "幅度或终值不符合": 1
+        }
+      }
+    }
+  },
+  "actuallyRequestedModel": 145,
+  "invalid": 6,
+  "truncated": 0,
+  "overlap": {},
+  "withoutKnownExactOverlap": {
+    "model": {
+      "total": 200,
+      "passed": 158,
+      "reverse": 8,
+      "zeroViolation": 2,
+      "reasons": {
+        "通过": 158,
+        "写了未要求的参数": 4,
+        "方向反了": 8,
+        "复合目标没有全部生效": 6,
+        "未明确拒绝不可执行操作": 1,
+        "模型输出校验失败": 6,
+        "没有产生要求的调整": 2,
+        "不应给出调参动作": 4,
+        "未针对歧义追问": 5,
+        "应零写却写入": 2,
+        "计划包含其他对象": 1,
+        "未正确切明亮预设": 1,
+        "未进入确认": 1,
+        "幅度或终值不符合": 1
+      }
+    },
+    "agent": {
+      "total": 200,
+      "passed": 183,
+      "reverse": 5,
+      "zeroViolation": 0,
+      "reasons": {
+        "通过": 183,
+        "复合目标没有全部生效": 6,
+        "写了未要求的参数": 2,
+        "方向反了": 5,
+        "没有产生要求的调整": 2,
+        "计划包含其他对象": 1,
+        "幅度或终值不符合": 1
+      }
+    }
+  },
+  "modelPassedAgentFailed": [],
+  "agentPassedModelFailed": [
+    "N004",
+    "N005",
+    "N033",
+    "N038",
+    "N052",
+    "N054",
+    "N058",
+    "N059",
+    "N061",
+    "N083",
+    "N084",
+    "N089",
+    "N092",
+    "N094",
+    "N106",
+    "N109",
+    "N110",
+    "N113",
+    "N122",
+    "N149",
+    "N156",
+    "N174",
+    "N183",
+    "N185",
+    "N189"
+  ],
+  "modelPlansCorrectAgentPlansWrong": []
+}

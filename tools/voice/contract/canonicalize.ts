@@ -247,6 +247,8 @@ function holdPattern(band: string): RegExp {
 }
 const HOLD_LOW = holdPattern(preservation.low);
 const HOLD_HIGH = holdPattern(preservation.high);
+const HOLD_MODULES = Object.entries(preservation.modules)
+  .map(([key, nouns]) => [key, holdPattern(nouns)] as const);
 
 // ---------------------------------------------------------------------------
 // paramId ↔ 寄存器
@@ -738,19 +740,28 @@ export function preservesOf(text: string): Readonly<Record<PreserveKey, boolean>
   const has = (re: RegExp) => re.test(core);
   const enoughBright = has(/(?:声音|音色|高音|高频|亮度)?(?:本身)?(?:已经|很|挺|够)?(?:够亮|够亮了|亮度够了|足够亮|亮够了)/)
     || has(/(?:高音|高频|亮度)(?:已经|就先)?(?:保持|别动|不要动|不动|维持|别削|别削掉)/);
-  return {
+  const preserves: Record<PreserveKey, boolean> = {
     brightness: enoughBright && has(/亮/),
-    high: has(/(?:高音|高频|高区)(?:已经|就)?(?:保持|别动|不要动|不动|维持|别削|别削掉)/),
-    low: has(/(?:低音|低频|低区)(?:已经|就)?(?:保持|别动|不要动|不动|维持)/),
+    high: has(HOLD_HIGH) || has(/(?:高音|高频|高区)(?:已经|就)?(?:保持|别动|不要动|不动|维持|别削|别削掉)/),
+    low: has(HOLD_LOW) || has(/(?:低音|低频|低区)(?:已经|就)?(?:保持|别动|不要动|不动|维持)/),
     enc: has(/(?:别|不要|不用|不)(?:再)?(?:开|加|动|改)(?:环境降噪|降噪)/),
+    encLevel: false,
     gate: has(/(?:别|不要|不用|不)(?:再)?(?:开|动|改|收)(?:噪声门|门控)/),
     comp: has(/(?:别|不要|不用|不)(?:再)?(?:开|加|动|改)(?:压缩)/),
+    compRatio: false,
     limiter: has(/(?:别|不要|不用|不)(?:再)?(?:开|动)(?:限幅|防爆音)/),
-    loudness: has(/(?:响度|音量)(?:没问题|够了|合适|保持|别动|不要动|不用调)/),
+    loudness: has(/(?:响度|音量)(?:没问题|够了|合适|保持|别动|不要动|不用调)|(?:别|不要|不用|不许)调(?:小|大)(?:麦里的?|说话的?)?人声/),
+    lights: false,
+    eq: false,
   };
+  for (const [key, pattern] of HOLD_MODULES) {
+    const module = key as PreserveKey;
+    preserves[module] ||= has(pattern);
+  }
+  return preserves;
 }
 
-export type PreserveKey = 'brightness' | 'high' | 'low' | 'enc' | 'gate' | 'comp' | 'limiter' | 'loudness';
+export type PreserveKey = 'brightness' | 'high' | 'low' | keyof typeof preservation.modules;
 
 /** target 被哪几个保留项直接封死（没有等价方案，只能删） */
 const PRESERVE_BLOCKS: Readonly<Record<string, readonly PreserveKey[]>> = {
@@ -760,6 +771,8 @@ const PRESERVE_BLOCKS: Readonly<Record<string, readonly PreserveKey[]>> = {
   compression: ['comp'],
   limiter: ['limiter'],
   loudness: ['loudness'],
+  rgbMode: ['lights'],
+  lowEnd: ['low'],
 };
 
 /** 与某个保留项冲突、但**有已验证等价方案**的改写 */
@@ -779,14 +792,31 @@ const PRESERVE_PARAM: Readonly<Record<string, string>> = {
   brightness: 'eq.band6.gain',
   low: 'eq.band3.gain',
   enc: 'enc.OnOff',
+  encLevel: 'enc.Level',
   gate: 'noisegate.Threshold',
   comp: 'comp.Threshold',
+  compRatio: 'comp.Rate',
   limiter: 'limit.Threshold',
   loudness: 'comp.MakeUpGain',
+  lights: 'rgb.OnOff',
+  eq: 'eq.band6.gain',
 };
 
 /** 频段 ↔ 保留项：动到被保护的频段就删。 */
 const BAND_PRESERVE: Readonly<Record<number, PreserveKey>> = { 3: 'low', 6: 'brightness', 7: 'high' };
+
+function preservedModule(id: string, preserves: Readonly<Record<PreserveKey, boolean>>): PreserveKey | undefined {
+  if (id === 'enc.Level' && preserves.encLevel) return 'encLevel';
+  if (id === 'comp.Rate' && preserves.compRatio) return 'compRatio';
+  if (id === 'comp.MakeUpGain') return 'loudness';
+  if (id.startsWith('comp.')) return 'comp';
+  if (id.startsWith('enc.')) return 'enc';
+  if (id.startsWith('noisegate.')) return 'gate';
+  if (id.startsWith('limit.')) return 'limiter';
+  if (id.startsWith('rgb.')) return 'lights';
+  if (id.startsWith('eq.')) return 'eq';
+  return undefined;
+}
 
 /**
  * 过滤与保留项冲突的动作。
@@ -812,8 +842,12 @@ export function guardOpsByPreserves(ops: readonly ValidOp[], utterance: string, 
       out.push(op);
       continue;
     }
-    if (op.kind === 'scene' && pres.enc) {
-      preview.push('保留降噪：不用整包场景（场景会连带改 ENC）');
+    if (op.kind === 'scene') {
+      preview.push('有保留项，本轮不整包切换场景');
+      continue;
+    }
+    if (op.kind === 'tone' && pres.eq) {
+      preview.push('用户要求保留音色，本轮不切换音色');
       continue;
     }
     if (op.kind === 'eq' && typeof op.band === 'number') {
@@ -984,11 +1018,11 @@ export function planToCommand(plan: object, state: VoiceState, ctx: CanonContext
           break;
         }
         const relative = op.kind === 'offset';
-        const wording = /(?:提高|增加|加上|再加|加|提升|上调|降低|减少|减去|减掉|减|下调|削减)\s*(\d+(?:\.\d+)?\s*(?:kHz|Hz|ms|dB|毫秒|秒|分贝|赫兹|档|倍|s)?)/gi;
+        const wording = /(?:提高|增加|加上|再加|加|提升|上调|降低|减少|减去|减掉|减|下调|削减|升|降)\s*(\d+(?:\.\d+)?\s*(?:kHz|Hz|ms|dB|毫秒|秒|分贝|赫兹|档|倍|s)?)/gi;
         const amounts = [...utterance.matchAll(wording)];
         const grounded = relative
           ? amounts.some(([phrase, amount]) =>
-            (/^(?:降低|减少|减|下调|削减)/.test(phrase) ? -1 : 1) === Math.sign(op.value) &&
+            (/^(?:降|减|下调|削减)/.test(phrase) ? -1 : 1) === Math.sign(op.value) &&
             groundedParamValue(amount, op.param, Math.abs(op.value)))
           : groundedParamValue(utterance.replace(wording, ''), op.param, op.value);
         const spec = specOrThrow(op.param);
@@ -1095,6 +1129,7 @@ export function planToCommand(plan: object, state: VoiceState, ctx: CanonContext
 
   const tiers = new Map<string, Tier>();
   const normalizedText = utterance.replace(/[\s，。、,！!?？]/g, '');
+  const preserves = preservesOf(normalizedText);
   const holdLow = HOLD_LOW.test(normalizedText);
   const holdHigh = HOLD_HIGH.test(normalizedText);
   const brightness = seenDirections.some(item => item.target === 'brightness');
@@ -1102,6 +1137,13 @@ export function planToCommand(plan: object, state: VoiceState, ctx: CanonContext
     (holdLow && freq <= preservation.lowMaxHz) || (holdHigh && freq >= preservation.highMinHz);
   for (const entry of entries.values()) {
     finalizeEntry(entry);
+    const module = preservedModule(entry.id, preserves);
+    if (entry.changed && module && preserves[module]) {
+      entries.delete(entry.id);
+      danger.push({ param: entry.id, reason: 'excluded' });
+      preview.push(`遵照保留要求，跳过 ${entry.id}`);
+      continue;
+    }
     const band = BAND_ID_RE.exec(entry.id);
     if (band && entry.changed) {
       const hz = currentValueOf(`eq.band${band[1]}.freq`, state);

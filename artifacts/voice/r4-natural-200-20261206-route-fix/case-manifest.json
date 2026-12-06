@@ -1,0 +1,14 @@
+{
+  "seed": 20261206200,
+  "questionCount": 200,
+  "questionSHA256": "8e6905c400b7624cf9c2dd3f3a5fa8c1d2b2673027af4806f0525cbbc2f9178d",
+  "caseSHA256": "4392eb7160dde13791231b33313b78a01de7b840860c37e13103a9fcfb102916",
+  "gradingRubricSHA256": "23a418854b7d1131690059b552c0e23138324f6372093e5ab91f7e3598c3a511",
+  "userExamples": [
+    "我想把声音调低沉一点",
+    "把声音调明亮一点",
+    "调个大叔音",
+    "当前太吵了帮我调安静一点"
+  ],
+  "distinctStates": 200
+}

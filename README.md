@@ -2,11 +2,37 @@
 
 MIC STUDIO 是 M001 麦克风的 Electron + WebHID 调音工作台。小唐是离线语音调音助手。本仓库也提供从 Qwen3-1.7B 的 M4 父适配器继续训练的四期 LoRA 流程。
 
+## 四期 r4 路由修复归档
+
+2026-12-06 · 归档标签 `phase4-r4-route-fix-20261206`。包含 r4 冻结语料分片、训练来源和参数、工作台路由与执行器修复，以及修复前后的 200 条逐题证据。r4 权重保存在训练环境，归档用 [训练指标里的 SHA-256](artifacts/voice/r4-archive-20261206/training/train_metrics.json) 标识适配器。 [训练配置](artifacts/voice/r4-archive-20261206/training/config.json) · [训练来源](artifacts/voice/r4-archive-20261206/training/lineage.json)
+
+| 同一批指令的 dry 回放 | 修复前 | 修复后 |
+| --- | ---: | ---: |
+| 交给 Agent 的计划正确 | 79/200 | 183/200 |
+| 模拟设备回读符合预期 | 80/200 | 183/200 |
+| 反向执行 | 43 | 5 |
+| 应零写却写入 | 9 | 0 |
+
+这轮复用同一份 r4 原始输出，修改了规则分流、执行前校验和长追问的处理。模型参与从 48 条增至 145 条。91.5% 是用于排查的同题回归成绩，独立新题、实际延迟和真机语音待验证。 [修复前逐题](artifacts/voice/r4-natural-200-20261206/200题逐条核验.csv) · [修复后逐题](artifacts/voice/r4-natural-200-20261206-route-fix/200题逐条核验.csv) · [M4 同题对照](artifacts/voice/r4-natural-200-20261206/M4-r4同题对照.json)
+
+从归档标签检出后，可用已保存的模型输出回放。先按下节解包 r4 语料，以便评分器核对已知同句。Python 3.12 环境需安装 `tools/voice/requirements.txt`，Node.js 24 需在 PATH 中，运行系统需提供 PortAudio。
+
+```powershell
+$archive = 'artifacts/voice/r4-natural-200-20261206-route-fix'
+$replay = 'artifacts/voice/r4-archive-replay'
+New-Item -ItemType Directory -Force $replay | Out-Null
+$files = 'cases.json', 'case-manifest.json', 'rubric.json', 'predictions.json', 'replay.py', 'executor.mjs', 'expand-plans.mjs', 'score.py'
+foreach ($file in $files) { Copy-Item "$archive/$file" "$replay/$file" }
+python "$replay/replay.py"
+node --no-warnings --import ./tools/voice/register-loader.mjs "$replay/expand-plans.mjs"
+python "$replay/score.py"
+```
+
 ## 四期 r4 方向语料
 
 已冻结 `phase4-r4-0f3e9134b904`。训练 **144,000 条**（继承 A–F 120,000 条，返修 G1–G6 24,000 条），开发 **3,600 条**，同作者回归预留 **1,800 条**。全量机器复验通过，可交给本地 LoRA 候选训练。正式独立盲测、独立语义审校与产品回归待完成。 [验收交付](tools/voice/语料补充计划/四期方向修复/r4验收交付.md) · [冻结清单](tools/voice/语料补充计划/四期方向修复/版本/phase4-r4-0f3e9134b904/manifest.json)
 
-从仓库根目录运行下列 PowerShell。需要 Python 3.12，并让 Node.js 24 在 PATH 中可用。已有 DSH Node 的 Windows 工作区也可沿用仓库的自动定位。
+从仓库根目录运行下列 PowerShell。需要 Python 3.12，并让 Node.js 24 在 PATH 中可用。已有 DSH Node 的 Windows 工作区也可沿用仓库的自动定位。前两条命令可在归档标签运行。若要按原始执行契约复验冻结清单，先用 `git worktree add --detach ../micstudio-r4-corpus 330125f10c7f766593c9e60858cff14bac83e04e` 检出冻结提交，再在该工作区运行三条命令。
 
 ```powershell
 $area = 'tools/voice/语料补充计划/四期方向修复'

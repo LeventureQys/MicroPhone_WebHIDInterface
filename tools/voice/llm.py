@@ -21,6 +21,7 @@ import hashlib
 import json
 import logging
 import math
+import re
 import socket
 import sys
 import time
@@ -350,7 +351,12 @@ def validate_plan(plan: Any, *, whitelist: Whitelist) -> tuple[dict[str, Any] | 
         if not isinstance(question, str) or not question.strip():
             return None, ["status=clarify 必须带非空 question"]
         if len(question) > MAX_QUESTION_CHARS:
-            return None, [f"question 超出 {MAX_QUESTION_CHARS} 字"]
+            # The role template can exceed the limit solely by repeating the requested role.
+            shorter = re.sub(r"^你说的[^，,]+[，,](?=更在意厚薄、强弱还是音高[？?]$)", "", question)
+            if len(shorter) > MAX_QUESTION_CHARS:
+                return None, [f"question 超出 {MAX_QUESTION_CHARS} 字"]
+            plan = {**plan, "question": shorter}
+            notes.append("去掉追问中重复的音色名称")
     ops = plan["ops"]
     if not isinstance(ops, list):
         return None, ["ops 必须是数组"]
