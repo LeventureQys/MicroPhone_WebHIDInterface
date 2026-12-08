@@ -635,5 +635,44 @@ class PerformanceTest(_DocMixin):
         self.assertLess(average_ms, 5.0, f"平均 {average_ms:.3f} ms")
 
 
+class AgentRouteFixTest(_DocMixin):
+    def _route(self, text: str):
+        norm = vp.normalize_speech(text)
+        return vp.preflight(norm, targets=self.targets) or vp.parse(norm, targets=self.targets, conservative=True)
+
+    def test_90_conservative_defers_complex_eq_and_relative_params_to_llm(self) -> None:
+        for text in (
+            "第二段截止频率改到一万五千赫兹，第五段增益减一分贝",
+            "把第六段的频率设成四千六百赫兹，Q 设成一点六",
+            "第七段的增益再抬二点五分贝",
+            "第六段频率再往上移二百赫兹",
+            "再削掉第三段 3.4 分贝的增益。",
+            "把第四段滤波器换成低架，现有频点和增益都照旧。",
+            "压缩补偿增益只加一点七分贝，限幅维持。",
+        ):
+            with self.subTest(text=text):
+                self.assertIsNone(self._route(text))
+
+    def test_91_fixes_bypass_confirm_mute_band8_and_specific_clarify(self) -> None:
+        self.assertEqual(
+            self._route("把三分频动态处理的旁路取消，参数都别改。")["ops"],
+            [{"kind": "toggle", "target": "multiband", "on": True}],
+        )
+        self.assertEqual(
+            self._route("我要静音麦克风，先问我确认。")["ops"],
+            [{"kind": "toggle", "target": "mute", "on": True}],
+        )
+        self.assertEqual(
+            self._route("把噪声门启动时间在现值基础上加 17 ms。")["ops"],
+            [{"kind": "offset", "param": "noisegate.attack_ms", "value": 17}],
+        )
+        bad_band = self._route("让 EQ 第八段的中心频率变成 800 Hz。")
+        self.assertEqual(bad_band["status"], "clarify")
+        self.assertIn("七段", bad_band["question"])
+        self.assertIn("变亮", self._route("音色变暗一点，还是亮一点，我没决定。")["question"])
+        self.assertIn("场景", self._route("游戏场景和唱歌场景我还没挑出来，你先问清。")["question"])
+        self.assertFalse(vp.conditional_request(vp.normalize_speech("灯效本来就是关的，让它保持关着，麦也别动。")))
+
+
 if __name__ == "__main__":
     unittest.main()

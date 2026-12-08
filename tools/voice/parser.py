@@ -225,7 +225,10 @@ _PITCH_SHIFT = re.compile(
     r"|(?:升|降|移)(?:高|低)?(?:到|了)?(?:[\d零一二两三四五六七八九十]+个?|半个)(?:半音|全音|[八8]度)"
     r"|(?:音高|基频)(?:真|真的)?(?:改|变|调)(?:成|到|为)|(?:开|要)(?:(?:一|1)?个)?(?:童声)?变声器"
 )
-_PLAYBACK_VOLUME = re.compile(r"(?:系统|电脑|笔记本|桌面电脑|手机)(?:的)?(?:扬声器|音箱)(?:的)?(?:播放)?(?:音量|声音)")
+_PLAYBACK_VOLUME = re.compile(
+    r"(?:系统|电脑|笔记本|桌面电脑|手机)(?:的)?(?:扬声器|音箱)(?:的)?(?:播放|输出)?(?:音量|声音)"
+    r"|(?:系统|电脑)(?:的)?(?:播放|输出)音量"
+)
 _QUIET_REQUEST = re.compile(r"(?:调|让它|变得?|帮我)?(?:清静|安静)(?:一?点(?:点|儿)?|一些|些|一丁点|1丁点)")
 _DEEP_REQUEST = re.compile(r"(?:往下沉|往低沉里|低沉感|低沉(?:些|一?点(?:儿)?))")
 _ROLE_STYLE = re.compile(r"大叔|叔系|邻家大哥|隔壁叔叔|姐姐|大姐|御姐|少年|主持人|叙述者|动画男主|反派|广播员")
@@ -862,13 +865,16 @@ def _field_of(token: str | None) -> str | None:
 
 def _field_in_window(core: str, start: int, width: int = 10) -> str | None:
     window = core[start : start + width].lower()
+    best: tuple[int, str] | None = None
     for token, field in _FIELD_TOKENS.items():
-        if token in window:
-            return field
-    # "第4段Q太窄"：Q 单独出现时也是一段字段名（词表的 field 分组只收了 "q值"）。
-    if "q" in window:
-        return "q"
-    return None
+        pos = window.find(token)
+        if pos >= 0 and (best is None or pos < best[0]):
+            best = (pos, field)
+    # "第4段Q太窄"：Q 单独出现时也是一段字段名，按在窗口中最先出现的位置裁决。
+    q_pos = window.find("q")
+    if q_pos >= 0 and (best is None or q_pos < best[0]):
+        best = (q_pos, "q")
+    return best[1] if best is not None else None
 
 
 def _field_in_text(core: str) -> str:
@@ -904,6 +910,12 @@ def _strip_preserves(core: str) -> str:
     for _, pattern in _PROTECTED_MODULES:
         core = pattern.sub("", core)
     core = _HOLD_VOICE_LEVEL.sub("", core)
+    core = re.sub(
+        r"(?:三个?区的?|各区的?|其他|其它|现有|原来)?(?:的)?(?:参数|数值|设置)(?:都|全部|先)?(?:别|不要|不用|不许)(?:再)?(?:改|动|变)"
+        r"|(?:三个?区的?|各区的?|其他|其它|现有|原来)?(?:的)?(?:参数|数值)(?:都|全部|先)?(?:保留|保持|照旧)",
+        "",
+        core,
+    )
     return _EXCLUSION_MODULE.sub("", core)
 
 
@@ -928,7 +940,9 @@ def preflight(text: str, *, targets: TargetsDoc) -> dict[str, Any] | None:
         return _unsupported("收到，先保留当前设置")
     if _PLAYBACK_VOLUME.search(core):
         return _unsupported("我只能调整麦克风，不能调整扬声器音量")
-    if _PITCH_SHIFT.search(core):
+    if _PITCH_SHIFT.search(core) and not re.search(
+        r"(?:不要|不用|别|别给我|别帮我|别让我)(?:用|开|加|开启)?(?:实时)?变声器", core
+    ):
         return _unsupported("麦克风效果器不支持实时改变音高")
     if re.search(r"(?:灯光|灯效|灯的亮度|灯带|灯泡)(?:的亮度)?(?:稍微|再|给我)?(?:调|变|弄)?(?:暗|亮)(?:点|一些|一点)", core):
         return _unsupported("设备灯效支持开关和模式，不能调节亮度")
@@ -938,13 +952,16 @@ def preflight(text: str, *, targets: TargetsDoc) -> dict[str, Any] | None:
         return _unsupported("当前麦克风效果器不支持添加混响")
     if _EXCLUDED_COMMAND.search(core) or _UNRELATED_COMMAND.search(core):
         return _unsupported("我只支持调整麦克风音色和效果")
+    if re.search(r"第(?:0|[89]|[1-9]\d+)段", re.sub(r"\s+", "", text)):
+        return clarify("设备只有七段均衡，请指定第1到第7段")
     confirmed_text = _CONFIRM_STEP.sub("", actionable)
     if confirmed_text != actionable:
         switch = _parse_explicit_switch(confirmed_text, _CONFIRM_CONTROLS)
         if switch is not None:
             return switch
         return _unsupported("好，保持当前设置")
-    if (_CANCEL_CONFIRM.fullmatch(core) or _DEFER_COMMAND.search(actionable) or _HOLD_COMMAND.search(actionable)
+    if (_CANCEL_CONFIRM.fullmatch(core)
+            or (not conditional_request(core) and (_DEFER_COMMAND.search(actionable) or _HOLD_COMMAND.search(actionable)))
             or re.search(r"保持原样|维持原样|现有参数别改|先原样保留|现有的状态", actionable)):
         return _unsupported("好，保持当前设置")
     if _UNDECIDED_ADJUSTMENT.search(core):
@@ -956,6 +973,14 @@ def preflight(text: str, *, targets: TargetsDoc) -> dict[str, Any] | None:
             return clarify("要收高频，还是减少背景噪声？")
         if re.search(r"背景|底噪|太吵", core):
             return clarify("是背景噪声大，还是人声太响？")
+        if "亮" in core and re.search(r"暗|阴沉", core):
+            return clarify("你希望变亮、变暗，还是保持？")
+        if re.search(r"低音|低频", core) and re.search(r"加|增|高|大|多", core) and re.search(r"减|降|低|小|少", core):
+            return clarify("你希望增加低音、减少低音，还是保持？")
+        if "场景" in core:
+            return clarify("你想切换到哪个场景？")
+        if "音色" in core and ("还是" in core or "挑" in core or "选" in core):
+            return clarify("你想切换到哪个音色？")
         return clarify("想调音色、音量，还是其他听感？")
     if _QUIET_REQUEST.search(actionable) and not re.search(r"降噪|底噪|底声|风扇|空调|背景声|人声音量|响度", actionable):
         return clarify("是背景噪声大，还是人声太响？")
@@ -988,6 +1013,8 @@ _CONDITIONAL_MODULES = {
 
 
 def conditional_request(text: str) -> bool:
+    if re.search(r"(?:本来|原本|已经)就是", text) and not re.search(r"开着|否则|开没开", text):
+        return False
     return bool(_SWITCH_BRANCH.search(text) and re.search(r"就|才|只|否则|先开", text))
 
 
@@ -1152,10 +1179,10 @@ _OFFSET = re.compile(r"(?:在(?:当前|原)值(?:上|基础上)?|单独|再|往�
                      r"(?P<value>\d+(?:\.\d+)?)(?P<unit>kHz|Hz|ms|秒|s|dB|档|倍)?(?:吧|就好)?", re.I)
 
 
-def _parse_parameter(core: str, targets: TargetsDoc):
+def _parse_parameter(core: str, targets: TargetsDoc, *, conservative: bool = False):
     text = _normalize_text(normalize_speech(core)).casefold()
     text = re.sub(r"(?:只改这[一1]项|只动这[一1]项|别动别的)$", "", text).replace("的", "")
-    text = re.sub(r"在(?:原有|现有|当前|原)(?:参数|数值|值)?(?:基础)?上", "", text)
+    text = re.sub(r"在(?:原有|现有|现值|当前|原)(?:参数|数值|值)?(?:基础)?上", "", text)
     # EQ 段后跟 dB 增减量时，单位已明确指向增益。
     text = re.sub(r"(第[1-7]段)(?=(?:再)?(?:提高|增加|加|降低|减少|减|上调|下调)\d+(?:\.\d+)?db)", r"\1增益", text)
     for name, key in _parameter_names():
@@ -1168,7 +1195,7 @@ def _parse_parameter(core: str, targets: TargetsDoc):
         offset = _OFFSET.fullmatch(after)
         match = offset or _ABSOLUTE.fullmatch(after)
         if not match:
-            if re.search(r"(?:提高|降低|增加|减少|加|减)[+-]?\d", after):
+            if not conservative and re.search(r"(?:提高|降低|增加|减少|加|减)[+-]?\d", after):
                 return clarify("请说明要设成的绝对值")
             return None
         spec = (targets.param_specs or {}).get(key)
@@ -1205,15 +1232,17 @@ def _parse_clause(core: str, lexicon: Lexicon, targets: TargetsDoc, *, conservat
     # 旁路与启用方向相反，取消旁路则恢复处理。兼容 ASR 的「三」和「3」。
     module = r"(?:三|3)(?:分频|段)(?:动态|压缩)(?:处理|器)?"
     bypass = re.fullmatch(
-        rf"(?:请|帮我|把|将|先|暂时)*(?:{module}(?:先|暂时)?(?P<post>取消旁路|旁路)|"
+        rf"(?:请|帮我|把|将|先|暂时)*(?:{module}(?:的)?(?:先|暂时)?(?P<post>取消旁路|旁路取消|旁路)|"
         rf"(?P<pre>取消旁路|旁路){module})(?:掉|一下|吧)?", core
     )
     if bypass:
-        on = (bypass["pre"] or bypass["post"]) == "取消旁路"
+        on = (bypass["pre"] or bypass["post"]) in ("取消旁路", "旁路取消")
         return _ok([{"kind": "toggle", "target": "multiband", "on": on}], "恢复三分频动态" if on else "旁路三分频动态")
-    precise = _parse_parameter(core, targets)
+    precise = _parse_parameter(core, targets, conservative=conservative)
     if precise is not None:
         return precise
+    if conservative and re.search(r"(?:噪声门高通|高通频率|分频点|分界|预增益|压缩比|补偿增益|释放时间|启动时间)", core) and re.search(r"第[1-7一二三四五六七]段", core):
+        return None
     # 子参数的专有词与普通听感词经常重叠（例如「压缩器的恢复」）。
     switch = _parse_switch(core, lexicon, conservative=conservative)
     if switch and switch["ops"][0]["target"] in ("multiband", "signalMute"):
@@ -1235,7 +1264,7 @@ def _parse_clause(core: str, lexicon: Lexicon, targets: TargetsDoc, *, conservat
         return switch
 
     # 优先级 3 / 3b / 3c：频段寻址（band 或 centerHz）。
-    addressed = _parse_addressed(core, lexicon, targets)
+    addressed = _parse_addressed(core, lexicon, targets, conservative=conservative)
     if addressed is not None:
         return addressed
 
@@ -1313,6 +1342,9 @@ _SWITCH_ACTION = rf"(?:{_SWITCH_ON}|{_SWITCH_OFF})"
 def _parse_explicit_switch(core: str, controls: dict[str, str]) -> dict[str, Any] | None:
     core = _skeleton(core).removesuffix("但")
     core = core.removeprefix("直接")
+    mute_match = re.fullmatch(r"(?:(?:把|将)?(?:麦克风|话筒)(?:先)?静音|静音(?:麦克风|话筒))", core)
+    if mute_match and "mute" in controls:
+        return _ok([{"kind": "toggle", "target": "mute", "on": True}], _TOGGLE_SAY["mute"][0])
     for target, names in controls.items():
         noun = rf"(?:{names})"
         match = re.fullmatch(rf"(?:(?P<before>{_SWITCH_ACTION}){noun}|{noun}(?P<after>{_SWITCH_ACTION}))", core)
@@ -1341,24 +1373,38 @@ def _parse_switch(core: str, lexicon: Lexicon, *, conservative: bool = False) ->
     return _ok([{"kind": "toggle", "target": target, "on": on}], phrases[0] if on else phrases[1])
 
 
-def _parse_addressed(core: str, lexicon: Lexicon, targets: TargetsDoc) -> dict[str, Any] | None:
+_RELATIVE_EQ_HINT = re.compile(
+    r"(?:再(?:往上|往下)?(?:抬|提|加|增|减|降|削|移|调)|(?:往上|往下)(?:移|减|加|调)|(?:当前|原值|现值)(?:的)?(?:基础上)?|(?:减掉|减去|削掉|加上))(?!到|成|为)"
+)
+
+
+def _parse_addressed(
+    core: str, lexicon: Lexicon, targets: TargetsDoc, *, conservative: bool = False
+) -> dict[str, Any] | None:
+    bad_band = re.search(r"第(?:0|[89]|[1-9]\d+)段", core)
+    if bad_band is not None:
+        return None
     band_match = lexicon.band_param.search(core)
     if band_match is not None:
         groups = band_match.groupdict()
         band = _band_number(groups.get("band"))
         if band is None or not 1 <= band <= 7:
             return None
+        if conservative and re.search(r"滤波器|换成.*(?:低架|高架|高通|低通|峰值|搁架)|改成.*(?:低架|高架|高通|低通|峰值|搁架)|(?:低架|高架|高通|低通|峰值|搁架).*位置", core):
+            return None
         if lexicon.band_param.search(core, band_match.end()):
-            return clarify("请一次说一个均衡段和要调整的值")
+            return None if conservative else clarify("请一次说一个均衡段和要调整的值")
         field = _field_of(groups.get("field")) or _field_in_window(core, band_match.end()) or "gain"
         after = [item for item in _numbers(core) if item[0] >= band_match.end()]
         before = [item for item in _numbers(core) if item[1] <= band_match.start()]
         picked = after or before
         if picked:
             if len(picked) > 1:
-                return clarify("请说明这个均衡段要设为哪个数值")
+                return None if conservative else clarify("请说明这个均衡段要设为哪个数值")
+            if conservative and _RELATIVE_EQ_HINT.search(core):
+                return None
             if after and _RELATIVE_WITH_NUMBER.search(core[band_match.end():picked[0][0]]):
-                return clarify("请说要设为多少，或说提高一点、降低一点")
+                return None if conservative else clarify("请说要设为多少，或说提高一点、降低一点")
             value = picked[0][2]
             param = f"eq.band{band}.{field}"
             # 任务书 §5：band 越界 / param 不在 72 项内 / 数字不接地 → 丢弃该 op（全丢即 None）。
@@ -1380,6 +1426,8 @@ def _parse_addressed(core: str, lexicon: Lexicon, targets: TargetsDoc) -> dict[s
 
     hz_match = lexicon.hz_param.search(core)
     if hz_match is None:
+        return None
+    if conservative and re.search(r"噪声门高通|高通频率|分频点|分界|低中|中高|再(?:往[上下])?(?:调|降|升|减|加)", core):
         return None
     try:
         hz = float(hz_match.group("hz"))

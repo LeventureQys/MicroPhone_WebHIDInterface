@@ -12,7 +12,7 @@
  *   5. 按 tier 表（设计文档 §3.3）分层：`excluded` 丢弃、`confirm` 整轮不写（原子性）；
  *   6. 只保留真正变化的项，并生成 `preview`（人类可读）与 `say` 覆盖（静音话术）。
  *
- * `rgb.Mode` 按寄存器表的档位数循环（设计文档 §3.1 表）。
+ * `rgb.Mode` 在固件预置的灯效档位间循环（设计文档 §3.1 表）。
  *
  * `turnId` 只用于 4.2 的日志关联，本 SubStage 不外显（L2 的 `undoTurn` / `confirmToken` 恒为 `null`）。
  */
@@ -49,7 +49,7 @@ import {
   type RuleAction,
   type Strength,
 } from './rules';
-import { MAX_VOICE_OPS, MAX_VOICE_QUESTION, RECIPES, TOGGLE_TARGETS, TUNE_TARGETS, isParamId } from './targets';
+import { MAX_VOICE_OPS, MAX_VOICE_QUESTION, PARAM_SPECS, RECIPES, TOGGLE_TARGETS, TUNE_TARGETS, isParamId } from './targets';
 
 // ---------------------------------------------------------------------------
 // 三期：症状驱动 EQ 的有界策略
@@ -234,7 +234,6 @@ export interface CanonContext {
 export const MUTE_SAY = '已静音，请用界面上的开关恢复';
 
 const EPS = 1e-9;
-/** `rgb.Mode` 的循环区间来自寄存器表 */
 const RGB_MODE_ID = 'rgb.Mode';
 /** `confirm` 层：会切断助手自己的耳朵或用户的听觉反馈（设计文档 §3.3） */
 const CONFIRM_PARAMS: readonly string[] = Object.freeze(['mic.mute', 'mic.sigMute', 'hp.OnOff']);
@@ -525,6 +524,7 @@ function normalizeNumberText(text: string): string {
     .replace(/\uff0e/g, '.')
     .replace(/[\uff0d\u2014\u2013\u2212]/g, '-')
     .replace(/负/g, '-')
+    .replace(/两(?=\s*(?:kHz|千赫兹?|Hz|赫兹|ms|毫秒|秒|s|dB|分贝|档|倍))/gi, '2')
     .replace(/([+-])\s+(?=\d)/g, '$1');
 }
 
@@ -674,10 +674,12 @@ function finalizeEntry(entry: Entry): number {
   }
   if (!entry.absUsed && entry.id === RGB_MODE_ID) {
     // 相对调节越过首尾档时回绕。
-    const span = Math.round(spec.max - spec.min) + 1;
+    const span = PARAM_SPECS[RGB_MODE_ID].max - spec.min + 1;
     requested = (((requested - spec.min) % span) + span) % span + spec.min;
   }
-  const quantized = quantizeValue(spec, requested);
+  const quantized = quantizeValue(spec, entry.id === RGB_MODE_ID
+    ? Math.min(requested, PARAM_SPECS[RGB_MODE_ID].max)
+    : requested);
   const currentQuantized = quantizeValue(spec, entry.current);
   entry.final = quantized;
   entry.changed = Math.abs(quantized - currentQuantized) > EPS;
@@ -947,11 +949,14 @@ export function planToCommand(plan: object, state: VoiceState, ctx: CanonContext
     switch (op.kind) {
       case 'tune': {
         const target = op.target as (typeof TUNE_TARGETS)[number];
-        const actions = resolveTune(target, op.direction, op.strength);
+        const singleStepRgb = target === 'rgbMode'
+          && /(?:上|下|前|后)[一1]?(?:个|档)|换[一1]?个|换个灯效/.test(utterance);
+        const strength = singleStepRgb ? 'slight' : op.strength;
+        const actions = resolveTune(target, op.direction, strength);
         applyActions(entries, actions, state);
         seenDirections.push({ target: op.target, direction: op.direction });
         preview.push(
-          `${label} ${TARGET_NAME_ZH[target] ?? op.target} ${op.direction}/${op.strength}：${actions.length} 条动作`,
+          `${label} ${TARGET_NAME_ZH[target] ?? op.target} ${op.direction}/${strength}：${actions.length} 条动作`,
         );
         break;
       }
@@ -1018,13 +1023,14 @@ export function planToCommand(plan: object, state: VoiceState, ctx: CanonContext
           break;
         }
         const relative = op.kind === 'offset';
-        const wording = /(?:提高|增加|加上|再加|加|提升|上调|降低|减少|减去|减掉|减|下调|削减|升|降)\s*(\d+(?:\.\d+)?\s*(?:kHz|Hz|ms|dB|毫秒|秒|分贝|赫兹|档|倍|s)?)/gi;
-        const amounts = [...utterance.matchAll(wording)];
+        const normalizedUtterance = normalizeNumberText(utterance);
+        const wording = /(?:提高|增加|加上|再加|加|提升|上调|延长|拉长|加长|变长|再长|调高|抬高|调大|增大|放大|加宽|放宽|降低|减少|减去|减掉|减|下调|削减|缩短|变短|再短|缩窄|收窄|调低|压低|拉低|放低|调小|减小|升|降)\s*([+-]?\d+(?:\.\d+)?\s*(?:kHz|千赫兹?|Hz|赫兹|ms|毫秒|秒|dB|分贝|档|倍|s)?)/gi;
+        const amounts = [...normalizedUtterance.matchAll(wording)];
         const grounded = relative
           ? amounts.some(([phrase, amount]) =>
-            (/^(?:降|减|下调|削减)/.test(phrase) ? -1 : 1) === Math.sign(op.value) &&
+            (/^(?:降|减|下调|削减|缩短|变短|再短|缩窄|收窄|调低|压低|拉低|放低|调小)/.test(phrase) ? -1 : 1) === Math.sign(op.value) &&
             groundedParamValue(amount, op.param, Math.abs(op.value)))
-          : groundedParamValue(utterance.replace(wording, ''), op.param, op.value);
+          : groundedParamValue(normalizedUtterance.replace(wording, ''), op.param, op.value);
         const spec = specOrThrow(op.param);
         // 三期：`eq.bandN.type` 是枚举，允许用「高架/低通」这类中文说法接地（CG-3）。
         // 其它字段（含 rgb.Mode）仍要求原话里能找到该数值。
@@ -1071,7 +1077,10 @@ export function planToCommand(plan: object, state: VoiceState, ctx: CanonContext
         const recipe = RECIPES.get(op.recipe)!;
         // 只有点名采用起步预设才整组覆盖。听感描述只移动相关控制并启用必要模块。
         const presetRequest = utterance.replace(/[\s，。！、,.!]/g, '');
-        const preset = new RegExp(`^(?:小唐|请|帮我|给我|麻烦)*(?:应用|选用|切到|切换到|使用|用)?${recipe.name}(?:配方|预设|起步)(?:吧)?$`).test(presetRequest);
+        const preset = presetRequest.includes(recipe.name) && (
+          /(?:配方|预设|起步)/.test(presetRequest)
+          || /(?:应用|选用|启用|切到|切换到|使用|用上|用一下|套用|采用|换成|换到)/.test(presetRequest)
+        );
         for (const [id, value] of Object.entries(recipe.writes)) {
           if (preset || id.endsWith('.Enable') || id.endsWith('.OnOff')) {
             applyActions(entries, [{ kind: 'paramSet', id, value }], state);
@@ -1162,6 +1171,18 @@ export function planToCommand(plan: object, state: VoiceState, ctx: CanonContext
     }
     tiers.set(entry.id, tierOfParam(entry.id));
   }
+  const fc1Entry = entries.get('drc3.fc1');
+  const fc2Entry = entries.get('drc3.fc2');
+  if ((fc1Entry && fc1Entry.changed) || (fc2Entry && fc2Entry.changed)) {
+    const nextFc1 = fc1Entry ? fc1Entry.final : currentValueOf('drc3.fc1', state);
+    const nextFc2 = fc2Entry ? fc2Entry.final : currentValueOf('drc3.fc2', state);
+    if (nextFc1 >= nextFc2) {
+      const say = '低中分频点必须小于中高分频点，请调整目标值';
+      const param = fc1Entry?.changed ? 'drc3.fc1' : 'drc3.fc2';
+      return { ...base, tier: 'excluded', say, rejectionMessage: say,
+        preview: [say], danger: [{ param, reason: 'excluded' }] };
+    }
+  }
   const needsConfirm = [...entries.values()].some(
     (entry) => entry.changed && tiers.get(entry.id) === 'confirm',
   );
@@ -1220,6 +1241,28 @@ export function planToCommand(plan: object, state: VoiceState, ctx: CanonContext
   if (mutes) {
     say = MUTE_SAY;
     preview.push(`静音：播报话术被规则表覆盖为「${MUTE_SAY}」`);
+  } else if (ctx.confirmed && /(?:确认|等你|请说)/.test(say)) {
+    const labels: Record<string, string> = {
+      'mic.mute': '麦克风已取消静音',
+      'mic.sigMute': '电平信号已取消静音',
+    };
+    const confirmWrite = writes.find((w) => w.param === 'hp.OnOff' || w.param in labels);
+    if (confirmWrite?.param === 'hp.OnOff') {
+      say = confirmWrite.value === 1 ? '已打开耳机监听' : '已关闭耳机监听';
+    } else if (confirmWrite) {
+      say = labels[confirmWrite.param];
+    } else {
+      say = '已确认并执行';
+    }
+  } else if (!needsConfirm && kept.some((entry) => entry.clamped && !entry.capped)
+    && valid.ops.some((op) => op.kind === 'offset' || op.kind === 'set')) {
+    if (kept.length === 1) {
+      const entry = kept[0];
+      const unit = entry.spec.unit ? ` ${entry.spec.unit}` : '';
+      say = `已触及边界，实际调至 ${formatValue(entry.final, entry.spec)}${unit}`;
+    } else {
+      say = `${say}（部分参数已触及边界）`;
+    }
   }
   if (writes.length === 0 && bandWrites.length === 0 && danger.length === 0) {
     preview.push('无写入（本轮没有可执行动作）');

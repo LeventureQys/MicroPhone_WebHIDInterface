@@ -692,3 +692,70 @@ describe('7.3 对照表（打印用）', () => {
     expect(DEFAULT_BANDS[2]?.gain).toBe(-3.5);
   });
 });
+
+describe('Agent QA 回归：配方匹配、相对单位接地、分频次序、确认回复与单步灯效', () => {
+  it('口语化点名配方（这套/用上/起步配方/给我用一下）均整套写入 writes', () => {
+    expect(writeOf(planToCommand(plan([{ kind: 'recipe', recipe: 'speechLevel' }]), state(), { ...TURN, utterance: '请用口播稳音这套配方' }), 'comp.Threshold')).toBe(-18);
+    expect(writeOf(planToCommand(plan([{ kind: 'recipe', recipe: 'quietTail' }]), state(), { ...TURN, utterance: '麻烦把轻声留尾配方用上' }), 'noisegate.release_ms')).toBe(220);
+    expect(writeOf(planToCommand(plan([{ kind: 'recipe', recipe: 'lowBoom' }]), state(), { ...TURN, utterance: '小唐，给我应用低频动态收轰起步配方' }), 'drc3.fc1')).toBe(200);
+    expect(writeOf(planToCommand(plan([{ kind: 'recipe', recipe: 'liveGuard' }]), state(), { ...TURN, utterance: '小唐小唐，直播双级动态配方给我用一下' }), 'limit.Release')).toBe(0.08);
+  });
+
+  it('缩短 / 再长 / 降两dB 的相对偏移通过数字接地', () => {
+    const rAttack = planToCommand(
+      plan([{ kind: 'offset', param: 'comp.Attack', value: -0.007 }]),
+      state({ 'comp.Attack': 0.023 }),
+      { ...TURN, utterance: '压缩器的启动在原值上缩短7ms' },
+    );
+    expect(writeOf(rAttack, 'comp.Attack')).toBe(0.016);
+
+    const rMidRel = planToCommand(
+      plan([{ kind: 'offset', param: 'drc3.mid.releaseTime', value: 35 }]),
+      state({ 'drc3.mid.releaseTime': 155 }),
+      { ...TURN, utterance: '只让3分频中区释放时间再长 35 ms' },
+    );
+    expect(writeOf(rMidRel, 'drc3.mid.releaseTime')).toBe(190);
+
+    const rLimit = planToCommand(
+      plan([{ kind: 'offset', param: 'limit.Threshold', value: -2 }]),
+      state({ 'limit.Threshold': -8 }),
+      { ...TURN, utterance: '限幅阈值降两dB' },
+    );
+    expect(writeOf(rLimit, 'limit.Threshold')).toBe(-10);
+  });
+
+  it('drc3.fc1 >= drc3.fc2 时拒绝写入并给出 excluded', () => {
+    const res = planToCommand(
+      plan([{ kind: 'set', param: 'drc3.fc1', value: 4000 }]),
+      state({ 'drc3.fc1': 1000, 'drc3.fc2': 3000 }),
+      { ...TURN, utterance: '把3分频低中分频点设为4kHz，中高分频点保持3000别动' },
+    );
+    expect(res.tier).toBe('excluded');
+    expect(res.writes).toEqual([]);
+  });
+
+  it('二次确认执行后刷新待确认话术，单步灯效只步进 1 档，边界钳位更新 say', () => {
+    const confirmed = planToCommand(
+      plan([{ kind: 'toggle', target: 'monitor', on: false }], '等你确认后执行'),
+      state({ 'hp.OnOff': 1 }),
+      { ...TURN, utterance: '把耳机监听关了吧', confirmed: true },
+    );
+    expect(writeOf(confirmed, 'hp.OnOff')).toBe(0);
+    expect(confirmed.say).toBe('已关闭耳机监听');
+
+    const rgb = planToCommand(
+      plan([tune('rgbMode', 'less', 'medium')]),
+      state({ 'rgb.Mode': 0 }),
+      { ...TURN, utterance: '灯效退回到上1个' },
+    );
+    expect(writeOf(rgb, 'rgb.Mode')).toBe(6);
+
+    const clamped = planToCommand(
+      plan([{ kind: 'offset', param: 'noisegate.release_ms', value: 20 }]),
+      state({ 'noisegate.release_ms': 493 }),
+      { ...TURN, utterance: '再把噪声门释放加20ms' },
+    );
+    expect(writeOf(clamped, 'noisegate.release_ms')).toBe(500);
+    expect(clamped.say).toContain('500');
+  });
+});

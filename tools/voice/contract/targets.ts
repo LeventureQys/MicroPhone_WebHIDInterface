@@ -17,7 +17,7 @@
  */
 
 import recipes from './tuning-recipes.json' with { type: 'json' };
-import { defaultOf, eqBandAddr, findRegister } from '../../../src/renderer/src/device/registers';
+import { defaultOf, eqBandAddr, findRegister, RGB_CUSTOM_MODE } from '../../../src/renderer/src/device/registers';
 import { PARAMS } from '../../../src/renderer/src/domain/params';
 import {
   DIMENSIONS,
@@ -73,7 +73,9 @@ export const PARAM_SPECS = Object.fromEntries(PARAM_IDS.map(id => {
     ? findRegister(eqBandAddr(Number(band[1]) - 1, band[2] as (typeof EQ_FIELDS)[number]))
     : PARAMS.find(param => param.id === id);
   if (!spec) throw new Error('Missing voice parameter ' + id);
-  const { min, max, step, unit } = spec;
+  const { min, step, unit } = spec;
+  // 模式 7 由配色控件在确认 R/G/B 后应用。
+  const max = id === 'rgb.Mode' ? RGB_CUSTOM_MODE - 1 : spec.max;
   const initial = 'default' in spec ? spec.default : defaultOf(spec);
   return [id, { min, max, step, unit, default: initial }];
 }));
