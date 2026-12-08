@@ -129,7 +129,7 @@ function presetRows() {
     spec('preset', 0x2022, 'mute', 0, 1, ACCESS_RW, 'scalar', 0),
     spec('preset', 0x2023, 'micGain', 0, 100, ACCESS_READ, 'scalar', 100),
     spec('preset', 0x2024, 'encOnOff', 0, 1, ACCESS_RW, 'scalar', 0),
-    spec('preset', 0x2025, 'encLevel', 0, 3, ACCESS_RW, 'scalar', 0),
+    spec('preset', 0x2025, 'encLevel', 0, 14, ACCESS_RW, 'scalar', 0),
     spec('preset', 0x2026, 'eqMode', 0, 5, ACCESS_RW, 'scalar', 5),
   );
   EQ_BAND_DEFAULTS.forEach((band, index) => {

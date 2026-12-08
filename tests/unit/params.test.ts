@@ -14,7 +14,7 @@ const EXPECTED: readonly Expected[] = [
   ['hp.OnOff', 0x2059, 0, 1, 1, '', false, 1],
 
   ['enc.OnOff', 0x2024, 0, 1, 1, '', false, 0],
-  ['enc.Level', 0x2025, 0, 3, 1, '', false, 0],
+  ['enc.Level', 0x2025, 0, 14, 1, '', false, 0],
 
   ['eq.mode', 0x2026, 0, 5, 1, '', false, 5],
 

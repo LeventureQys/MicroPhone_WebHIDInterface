@@ -3,9 +3,9 @@ import type { AppState, AppStore } from '../../domain/state';
 import { t } from '../../i18n';
 import {
   card,
-  segmented,
+  paramSlider,
   setResetDisabled,
-  setSegmentedValue,
+  setSliderValue,
   setSwitchChecked,
   setSwitchDisabled,
   switchControl,
@@ -82,24 +82,12 @@ export function createInputView(store: AppStore): HTMLElement {
 
   let levelNode: HTMLElement | null = null;
   if (levelSpec) {
-    const levelLabel = document.createElement('div');
-    levelLabel.className = 'pfield';
-    const head = document.createElement('div');
-    head.className = 'pfield-head';
-    const label = document.createElement('span');
-    label.className = 'pfield-label';
-    label.textContent = t(`param.${levelSpec.id}.label`);
-    head.append(label);
-    levelLabel.append(head);
-    // 协议里 Level 0–3 是四个档位，0 不等于「关闭」；关闭由上面的 OnOff 控制
-    levelNode = segmented<number>({
-      options: [0, 1, 2, 3].map((value) => ({ value, label: String(value) })),
-      value: state.params[levelSpec.id] ?? 1,
-      onChange: (value) => store.setParam(levelSpec.id, value),
+    // V0.5：0x2025 是 0–14 共 15 个整数档，用滑杆 + 数字框（与同卡其它字段一致）
+    levelNode = paramSlider(levelSpec, {
+      value: state.params[levelSpec.id] ?? levelSpec.default,
+      onInput: (value) => store.setParam(levelSpec.id, value),
     });
-    levelNode.dataset.param = levelSpec.id;
-    levelLabel.append(levelNode);
-    encCard.body.append(levelLabel);
+    encCard.body.append(levelNode);
   }
 
   grid.append(gateCard.root, encCard.root);
@@ -108,7 +96,7 @@ export function createInputView(store: AppStore): HTMLElement {
   const sync = (next: AppState): void => {
     gateFields.sync(next);
     const gateLocked = store.isParamWriteBlocked('noisegate.Enable');
-    const encLocked = store.isParamWriteBlocked('enc.OnOff');
+    const encLocked = store.isParamWriteBlocked('enc.OnOff') || store.isParamWriteBlocked('enc.Level');
     setSwitchChecked(gateEnable, (next.params['noisegate.Enable'] ?? 0) === 1);
     setSwitchDisabled(gateEnable, gateLocked);
     setResetDisabled(gateEnable, gateLocked || store.isParamAtSceneTarget('noisegate.Enable'));
@@ -122,11 +110,10 @@ export function createInputView(store: AppStore): HTMLElement {
       'enc.OnOff',
     );
     if (levelSpec && levelNode) {
-      setSegmentedValue(levelNode, next.params[levelSpec.id] ?? 1);
+      setSliderValue(levelNode, levelSpec, next.params[levelSpec.id] ?? levelSpec.default);
+      // 关掉 OnOff 或有写保护时，档位跟着不可操作
       const off = encLocked || (next.params['enc.OnOff'] ?? 0) !== 1;
-      for (const button of levelNode.querySelectorAll<HTMLButtonElement>('.seg-btn')) {
-        button.disabled = off;
-      }
+      for (const input of levelNode.querySelectorAll<HTMLInputElement>('input')) input.disabled = off;
       levelNode.classList.toggle('is-disabled', off);
     }
   };

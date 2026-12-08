@@ -51,6 +51,7 @@ import { t } from '../../i18n';
 import { confirmDialog } from '../confirm-dialog';
 import {
   card,
+  inlineRange,
   macroSlider,
   resetControl,
   segmented,
@@ -489,17 +490,17 @@ export function createConsoleView(
   // 与三个输入开关一致：带 data-param，探针/验收按参数 id 定位，不靠文案
   encSwitch.dataset.param = 'enc.OnOff';
   encSwitch.querySelector<HTMLButtonElement>('.param-reset')?.setAttribute('data-reset-param', 'enc.OnOff');
-  const encLevel = segmented<number>({
-    options: [0, 1, 2, 3].map((value) => ({ value, label: String(value) })),
-    value: state.params['enc.Level'] ?? 1,
+  // V0.5 起 0x2025 是 0–14 共 15 个整数档：按钮排不下，窄列里用一行滑杆 + 数值
+  const encLevelSpec = findParam('enc.Level');
+  if (!encLevelSpec) throw new Error('params: enc.Level is missing');
+  const encLevel = inlineRange({
+    spec: encLevelSpec,
+    value: state.params['enc.Level'] ?? encLevelSpec.default,
+    label: t('console.enc.level'),
     onChange: (value) => store.setParam('enc.Level', value),
   });
-  encLevel.classList.add('segmented--compact');
-  const encLevelRow = document.createElement('div');
-  encLevelRow.className = 'switch-sub';
-  const encLevelLabel = element('span', 'switch-sub-label', t('console.enc.level'));
-  encLevelRow.append(encLevelLabel, encLevel);
-  encGroup.append(encSwitch, encLevelRow);
+  encLevel.root.classList.add('switch-sub--level');
+  encGroup.append(encSwitch, encLevel.root);
 
   /**
    * 主界面与高级参数共用灯效开关和模式范围。
@@ -1161,10 +1162,12 @@ export function createConsoleView(
       setResetDisabled(node, store.isParamAtSceneTarget(id));
     }
     setSwitchChecked(encSwitch, (next.params['enc.OnOff'] ?? 0) === 1);
-    setSegmentedValue(encLevel, next.params['enc.Level'] ?? 1);
-    const encLocked = store.isParamWriteBlocked('enc.OnOff');
+    encLevel.setValue(next.params['enc.Level'] ?? encLevelSpec.default);
+    // 调试面板启用时两项都被锁写（0x2025 会把三项 ENC 一起改写，见 domain/enc-debug.ts）
+    const encLocked =
+      store.isParamWriteBlocked('enc.OnOff') || store.isParamWriteBlocked('enc.Level');
     setSwitchDisabled(encSwitch, encLocked);
-    for (const button of encLevel.querySelectorAll<HTMLButtonElement>('button')) button.disabled = encLocked;
+    encLevel.setDisabled(encLocked);
     // 灯效与高级参数共用同一参数：两边任改一处，这里都要跟着回填
     setSwitchChecked(lightSwitch, (next.params['rgb.OnOff'] ?? 0) === 1);
     const lightingMode = next.params['rgb.Mode'] ?? 0;

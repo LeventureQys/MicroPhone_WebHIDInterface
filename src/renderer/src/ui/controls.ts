@@ -163,6 +163,74 @@ export function paramSlider(
   return root;
 }
 
+export interface InlineRangeHandle {
+  root: HTMLElement;
+  /** 外部状态回填：只改显示，不触发 onChange */
+  setValue: (value: number) => void;
+  setDisabled: (disabled: boolean) => void;
+}
+
+/**
+ * 窄列里的「标签 + 滑杆 + 数值」一行控件（主界面快捷开关区）。
+ *
+ * 与 `paramSlider` 的区别：只占一行、没有数字输入框，适合和开关并排；
+ * 与 `segmented` 的区别：档位多时不会把整行撑爆（V0.5 的降噪档位有 0–14 共 15 档）。
+ */
+export function inlineRange(opts: {
+  spec: ParamSpec;
+  value: number;
+  label?: string;
+  onChange: (value: number) => void;
+}): InlineRangeHandle {
+  const { spec } = opts;
+  const initial = quantize(spec, opts.value);
+
+  const root = document.createElement('div');
+  root.className = 'switch-sub';
+  root.dataset.param = spec.id;
+
+  const label = document.createElement('span');
+  label.className = 'switch-sub-label';
+  label.textContent = opts.label ?? labelText(spec);
+
+  const range = document.createElement('input');
+  range.type = 'range';
+  range.className = 'pfield-range switch-range';
+  range.min = String(spec.min);
+  range.max = String(spec.max);
+  range.step = String(spec.step > 0 ? spec.step : 1);
+  range.value = String(initial);
+  range.setAttribute('aria-label', labelText(spec));
+  paintRange(range);
+
+  const readout = document.createElement('output');
+  readout.className = 'switch-range-value';
+  readout.textContent = valueText(spec, initial);
+
+  root.append(label, range, readout);
+
+  range.addEventListener('input', () => {
+    const next = quantize(spec, Number(range.value));
+    readout.textContent = valueText(spec, next);
+    paintRange(range);
+    opts.onChange(next);
+  });
+
+  return {
+    root,
+    setValue: (value: number) => {
+      const next = quantize(spec, value);
+      if (range.value !== String(next)) range.value = String(next);
+      readout.textContent = valueText(spec, next);
+      paintRange(range);
+    },
+    setDisabled: (disabled: boolean) => {
+      range.disabled = disabled;
+      root.classList.toggle('is-disabled', disabled);
+    },
+  };
+}
+
 export function readonlyField(spec: ParamSpec, value: number): HTMLElement {
   const root = document.createElement('div');
   root.className = 'pfield pfield--readonly';

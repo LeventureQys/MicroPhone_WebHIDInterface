@@ -154,7 +154,7 @@
     },
     "enc.Level": {
       "min": 0,
-      "max": 3,
+      "max": 14,
       "step": 1,
       "unit": "",
       "default": 0

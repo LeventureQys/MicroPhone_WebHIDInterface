@@ -92,7 +92,9 @@ $env:MICSTUDIO_USER_DATA = 'D:\WorkShop\MicroPhone_WebHIDInterface\.userdata'
 
 ## Reference truth
 
-Ground truth（地址 / 标定 / 权限 / 默认值，唯一权威）：`Document/Update/Alpha/v1.4.0/M001参数表V0.4.xlsx`；`Document/Update/hardware/v0.0.6/usb audio demo buglist_20261116.docx` 是这一轮的界面需求单（黄色 = 上位机改）；`Document/Protocol/效果器参数范围.xlsx` 仅作中文标签与单位参考。
+Ground truth（地址 / 标定 / 权限 / 默认值，唯一权威）：`Document/Update/Alpha/v.1.5.0/M001参数表V0.5.xlsx`；`Document/Update/hardware/v0.0.6/usb audio demo buglist_20261116.docx` 是这一轮的界面需求单（黄色 = 上位机改）；`Document/Protocol/效果器参数范围.xlsx` 仅作中文标签与单位参考。
+
+> 2026-12-08 换版：参数表 V0.5（目录名带点：`Document/Update/Alpha/v.1.5.0/`）新增 `0x2076`–`0x2078` 自定义 RGB 与 `0x2079`–`0x207B` 三项 ENC 调试参数，灯效模式上限 6→7（7=自定义），降噪强度 `0x2025` 由 `[0,3]` 放宽到 `[0,14]`（15 个整数档，主界面与高级参数改为滑杆）。启动回读仍是 118 项（止于 `0x2075`），`0x2076`–`0x207B` 由各自面板单独读写。固件 V0.0.8 已实测支持；ENC 面板是临时调试件，摘除步骤见 `v.1.5.0/ENC调试与还原.md`，落地与真机验证见 `v.1.5.0/参数表V0.5-落地记录.md`。
 
 > 2026-11-28 换版：参数表 V0.4 更新 EQ 模式与频段默认值、灯效模式 0–6、三分频动态默认关闭。设置抽屉「恢复出厂设置」写 `0x100A=1`，收到 ACK 后回读设备预设。
 

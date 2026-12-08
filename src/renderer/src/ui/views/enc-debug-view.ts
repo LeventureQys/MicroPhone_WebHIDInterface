@@ -1,8 +1,18 @@
 import { fromRaw, toRaw } from '../../device/registers';
+import type { TransportError } from '../../device/transport';
 import { ENC_DEBUG_REGISTERS, type EncDebug } from '../../domain/enc-debug';
-import { t } from '../../i18n';
+import { currentLang, t } from '../../i18n';
 import { setSwitchChecked, switchControl } from '../controls';
 import { registerActionError } from './register-feedback';
+
+/**
+ * 旧固件不认识 0x2079–0x207B 时会回 0x0005（越界）或 0x0001（地址错）。
+ * 光给一个错误码，用户分不清是"设备坏了"还是"固件还没跟上参数表"，所以补一句说明。
+ */
+function rejectedAsUnsupported(error: unknown): boolean {
+  const transport = (error as { transportError?: TransportError } | null)?.transportError;
+  return transport?.kind === 'range' || transport?.kind === 'addr';
+}
 
 export function createEncDebugView(debug: EncDebug): HTMLElement {
   const panel = document.createElement('div');
@@ -106,7 +116,10 @@ export function createEncDebugView(debug: EncDebug): HTMLElement {
     if (debug.busy) status.textContent = t('register.busy');
     else if (debug.connectionChanged) status.textContent = t('encDebug.connectionChanged');
     else if (feedback?.error) {
-      status.textContent = t(`encDebug.${feedback.action}.failed`, { reason: registerActionError(feedback.error) });
+      const hint = rejectedAsUnsupported(feedback.error)
+        ? `${currentLang() === 'zh' ? '' : ' '}${t('encDebug.firmwareHint')}`
+        : '';
+      status.textContent = t(`encDebug.${feedback.action}.failed`, { reason: registerActionError(feedback.error) }) + hint;
     } else if (feedback) status.textContent = t(`encDebug.${feedback.action}.done`);
     else status.textContent = debug.ready ? '' : t('register.error.unavailable');
   };

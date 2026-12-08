@@ -241,6 +241,28 @@ describe('console view', () => {
     destroy?.();
   });
 
+  it('drives the ENC level with a 0–14 slider (V0.5 widened it from 0–3)', () => {
+    const { store, view, destroy } = mount();
+    const level = view.querySelector<HTMLElement>('[data-param="enc.Level"]');
+    const range = level?.querySelector<HTMLInputElement>('input[type="range"]');
+    const readout = level?.querySelector<Element>('.switch-range-value');
+    expect(level?.querySelector('.seg-btn')).toBeNull();
+    expect(range?.min).toBe('0');
+    expect(range?.max).toBe('14');
+    expect(text(readout ?? null)).toBe('0');
+
+    range!.value = '9';
+    range!.dispatchEvent(new Event('input'));
+    expect(store.get().params['enc.Level']).toBe(9);
+    expect(text(readout ?? null)).toBe('9');
+
+    // 外部（高级参数 / 语音）改动回填主界面
+    store.setParam('enc.Level', 14);
+    expect(range?.value).toBe('14');
+    expect(text(readout ?? null)).toBe('14');
+    destroy?.();
+  });
+
   it('keeps the EQ on the main screen without a fine-tune jump button', () => {
     const { view, destroy } = mount();
     expect(view.querySelector('.console-eq-actions .console-link:not(.console-link--plain)')).toBeNull();

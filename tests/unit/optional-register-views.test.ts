@@ -98,10 +98,14 @@ describe('V0.5 register controls', () => {
     expect([raw.get(0x2024), raw.get(0x2074)]).toEqual([0, 0]);
     expect(legacy.querySelector<HTMLInputElement>('[data-param="noisegate.Enable"] input')?.disabled).toBe(true);
     expect(legacy.querySelector<HTMLInputElement>('[data-param="enc.OnOff"] input')?.disabled).toBe(true);
+    // 固件 0.0.8：写 0x2025=0 会连带改三项 ENC，所以调试期间降噪档位也锁写
+    expect(legacy.querySelector<HTMLInputElement>('[data-param="enc.Level"] input[type="number"]')?.disabled).toBe(true);
     store.setParam('noisegate.Enable', 1); // 场景和语音也走同一个写入口
     store.setParam('enc.OnOff', 1);
+    store.setParam('enc.Level', 9);
     await settle();
     expect([store.get().params['enc.OnOff'], store.get().params['noisegate.Enable']]).toEqual([0, 0]);
+    expect(store.get().params['enc.Level']).toBe(2); // 回读值 0x2025=2，锁写后没被 9 覆盖
 
     const useAdj = view.querySelector<HTMLInputElement>('[data-register="ENC_use_adj"] input')!;
     useAdj.checked = true;
@@ -119,6 +123,7 @@ describe('V0.5 register controls', () => {
     expect([raw.get(0x2079), raw.get(0x207a), raw.get(0x207b)]).toEqual([0, 1234, 500]);
     expect([raw.get(0x2024), raw.get(0x2074)]).toEqual([1, 1]);
     expect(store.isParamWriteBlocked('enc.OnOff')).toBe(false);
+    expect(store.isParamWriteBlocked('enc.Level')).toBe(false);
     expect(status(reopened)).toContain(t('encDebug.restore.done'));
     expect(errors).not.toHaveBeenCalled();
     expect(device.sent.length).toBeGreaterThan(2);
@@ -140,6 +145,21 @@ describe('V0.5 register controls', () => {
     store.setParam('mic.mute', 1);
     await settle();
     expect(raw.get(0x2022)).toBe(1);
+    expect(errors).not.toHaveBeenCalled();
+    destroy(view);
+    await transport.close();
+  });
+
+  it('explains a range rejection as firmware that has not caught up with the V0.5 table', async () => {
+    const { transport, device, store, raw, registers, errors } = await connect();
+    rejectRegisterRequest(device, FUNC_RAND_READ, 0x2079, encodeFrame(FUNC_ACK, encodeAck(ACK_DATA_ERR)));
+    const view = createEncDebugView(new EncDebug(store, registers));
+    click(view, 'encDebug.enable');
+    await settle();
+    expect(status(view)).toContain(t('encDebug.enable.failed', { reason: t('register.error.ack', { code: '0005' }) }));
+    expect(status(view)).toContain(t('encDebug.firmwareHint'));
+    expect([raw.get(0x2024), raw.get(0x2074)]).toEqual([1, 1]);
+    expect(transport.state()).toBe('ready');
     expect(errors).not.toHaveBeenCalled();
     destroy(view);
     await transport.close();

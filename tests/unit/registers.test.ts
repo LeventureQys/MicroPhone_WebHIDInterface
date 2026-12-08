@@ -307,7 +307,7 @@ const APPENDIX_B_PRESET: readonly AppendixRow[] = [
   { addr: 0x2022, label: 'MIC 静音 Mute', min: 0, max: 1, step: 1, unit: '', defaultRaw: 0, access: 'rw', scale: 'raw' },
   { addr: 0x2023, label: 'MIC 音量 Gain', min: 0, max: 100, step: 1, unit: '', defaultRaw: 100, access: 'r', scale: 'raw' },
   { addr: 0x2024, label: '降噪开关 OnOff', min: 0, max: 1, step: 1, unit: '', defaultRaw: 0, access: 'rw', scale: 'raw' },
-  { addr: 0x2025, label: '降噪强度 Threshold', min: 0, max: 3, step: 1, unit: '', defaultRaw: 0, access: 'rw', scale: 'raw' },
+  { addr: 0x2025, label: '降噪强度 Threshold', min: 0, max: 14, step: 1, unit: '', defaultRaw: 0, access: 'rw', scale: 'raw' },
   { addr: 0x2026, label: 'MIC 均衡器模式 MIC', min: 0, max: 5, step: 1, unit: '', defaultRaw: 5, access: 'rw', scale: 'raw' },
   { addr: 0x204a, label: 'Comp 使能 Enable', min: 0, max: 1, step: 1, unit: '', defaultRaw: 0, access: 'rw', scale: 'raw' },
   { addr: 0x204b, label: 'Comp MakeUpGain', min: 0, max: 60, step: 0.1, unit: 'dB', defaultRaw: 0, access: 'rw', scale: 'linear', mul: 0.1, add: 0 },

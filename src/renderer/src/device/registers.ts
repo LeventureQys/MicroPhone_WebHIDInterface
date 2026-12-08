@@ -249,7 +249,9 @@ const PRESET_ROWS: readonly RegisterSpec[] = Object.freeze([
   preset(0x2022, 'mute', 'MIC 静音', { min: 0, max: 1, access: 'rw' }),
   preset(0x2023, 'micGain', 'MIC 音量', { min: 0, max: 100, defaultRaw: 100, access: 'r' }),
   preset(0x2024, 'encOnOff', '降噪开关', { min: 0, max: 1, access: 'rw' }),
-  preset(0x2025, 'encLevel', '降噪强度', { min: 0, max: 3, access: 'rw' }),
+  // V0.5（2026-12-08）：降噪强度从 0–3 放宽到 0–14（15 个整数档，无换算）；
+  // 固件 0.0.8 实测写 15 会被夹到 14，所以上限按表写 14
+  preset(0x2025, 'encLevel', '降噪强度', { min: 0, max: 14, access: 'rw' }),
   preset(0x2026, 'eqMode', 'MIC 均衡器模式', { min: 0, max: 5, defaultRaw: 5, access: 'rw' }),
 
   preset(0x2027, 'band1.enable', 'Band-1 Enable', { min: 0, max: 1, defaultRaw: 1, access: 'rw' }),

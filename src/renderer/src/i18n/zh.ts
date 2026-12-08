@@ -312,6 +312,7 @@ export const zh = {
   'encDebug.enable.failed': '启用调试失败。{reason}',
   'encDebug.apply.failed': '写入 ENC 失败。{reason}',
   'encDebug.restore.failed': '还原失败。{reason}',
+  'encDebug.firmwareHint': '当前固件可能还不支持 0x2079–0x207B（V0.5 参数表），需要先升级固件。',
   'register.busy': '正在与设备通信…',
   'register.error.unavailable': '设备参数通道尚未就绪。',
   'register.error.timeout': '设备未应答，请确认固件支持这些地址。',

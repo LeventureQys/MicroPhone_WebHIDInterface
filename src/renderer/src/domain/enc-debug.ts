@@ -6,6 +6,11 @@ import type { AppStore } from './state';
 
 const LEGACY_SWITCHES = ['noisegate.Enable', 'enc.OnOff'] as const;
 const LEGACY_ADDRS = LEGACY_SWITCHES.map((id) => findParam(id)!.addr);
+/**
+ * 调试期间连降噪档位一起锁写：固件 0.0.8 实测「写 0x2025 = 0」会把 0x2079/0x207B
+ * 改成它内部的一组值（0 / 0.5），三项 ENC 就被悄悄改写，面板上的读数会失真。
+ */
+const LOCKED_PARAMS = [...LEGACY_SWITCHES, 'enc.Level'] as const;
 
 export const ENC_DEBUG_REGISTERS = ENC_DEBUG_ADDRS.map((addr) => findRegister(addr)!);
 
@@ -73,7 +78,7 @@ export class EncDebug {
   enable(): Promise<void> {
     if (this.active) return Promise.resolve();
     return this.run('enable', async (target) => {
-      this.releaseSwitches = this.store.blockParamWrites(LEGACY_SWITCHES);
+      this.releaseSwitches = this.store.blockParamWrites(LOCKED_PARAMS);
       try {
         const values = await this.registers.read(target, [...ENC_DEBUG_ADDRS, ...LEGACY_ADDRS]);
         this.requireCurrent(target);

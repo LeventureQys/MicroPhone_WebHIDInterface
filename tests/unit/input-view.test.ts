@@ -44,7 +44,7 @@ describe('input view', () => {
     destroy?.();
   });
 
-  it('turns ENC off and disables the level selector', () => {
+  it('turns ENC off and disables the level slider', () => {
     const { store, view, destroy } = mount();
     store.setParam('enc.OnOff', 1);
     const toggle = view.querySelector<HTMLInputElement>('[data-param="enc.OnOff"] input[type="checkbox"]');
@@ -53,7 +53,26 @@ describe('input view', () => {
     toggle?.click();
     expect(store.get().params['enc.OnOff']).toBe(0);
     const level = view.querySelector<HTMLElement>('[data-param="enc.Level"]');
-    expect(level?.querySelector<HTMLButtonElement>('.seg-btn')?.disabled).toBe(true);
+    expect(level?.querySelector<HTMLInputElement>('input[type="range"]')?.disabled).toBe(true);
+    expect(level?.querySelector<HTMLInputElement>('input[type="number"]')?.disabled).toBe(true);
+    destroy?.();
+  });
+
+  it('drives the 0–14 level through a slider instead of four fixed buttons (V0.5)', () => {
+    const { store, view, destroy } = mount();
+    store.setParam('enc.OnOff', 1);
+    const level = view.querySelector<HTMLElement>('[data-param="enc.Level"]');
+    const range = level?.querySelector<HTMLInputElement>('input[type="range"]');
+    const number = level?.querySelector<HTMLInputElement>('input[type="number"]');
+    expect(range).not.toBeNull();
+    expect(level?.querySelector('.seg-btn')).toBeNull();
+    expect(number?.min).toBe('0');
+    expect(number?.max).toBe('14');
+    expect(number?.value).toBe('0');
+
+    number!.value = '14';
+    number!.dispatchEvent(new Event('change'));
+    expect(store.get().params['enc.Level']).toBe(14);
     destroy?.();
   });
 

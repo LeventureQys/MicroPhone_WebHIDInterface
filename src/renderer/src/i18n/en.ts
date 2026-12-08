@@ -311,6 +311,7 @@ export const en: Record<DictKey, string> = {
   'encDebug.enable.failed': 'Could not enable debugging. {reason}',
   'encDebug.apply.failed': 'Could not write ENC parameters. {reason}',
   'encDebug.restore.failed': 'Could not restore the original settings. {reason}',
+  'encDebug.firmwareHint': 'The current firmware may not support 0x2079–0x207B (V0.5 table) yet; update the firmware first.',
   'register.busy': 'Communicating with the device…',
   'register.error.unavailable': 'The device parameter connection is not ready.',
   'register.error.timeout': 'The device did not respond. Check whether its firmware supports these addresses.',
