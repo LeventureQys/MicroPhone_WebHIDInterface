@@ -1,7 +1,7 @@
 /**
  * M001 参数寄存器真值表。
  *
- * 真值源：`Document/Update/Alpha/v1.4.0/M001参数表V0.4.xlsx`。
+ * 真值源：V0.4 基础参数表与 `Document/Update/Alpha/v.1.5.0/M001参数表V0.5.xlsx` 的 RGB 和 ENC 扩展。
  * V0.4 更新了 EQ 模式与频段默认值、RGB 模式范围、三分频动态默认值，
  * 设备配置页明确了 `0x100A` 写 1 触发出厂复位。
  *
@@ -45,7 +45,7 @@ export interface RegisterSpec {
 }
 
 export const PRESET_START = 0x2000;
-/** V0.3 起预设区 118 项（止于 0x2075），与协议 §五 的地址区间一致 */
+/** 连接时只读旧固件也支持的 118 项，V0.5 扩展由各面板单独访问。 */
 export const PRESET_COUNT = 118;
 export const PRESET_END = PRESET_START + PRESET_COUNT - 1;
 export const LEVEL_ADDR = 0x2057;
@@ -56,6 +56,9 @@ export const NOISEGATE_ENABLE_ADDR = 0x2074;
 export const DRC3_ENABLE_ADDR = 0x2075;
 export const RGB_ONOFF_ADDR = 0x2072;
 export const RGB_MODE_ADDR = 0x2073;
+export const RGB_CUSTOM_MODE = 7;
+export const RGB_COLOR_ADDRS = [0x2076, 0x2077, 0x2078] as const;
+export const ENC_DEBUG_ADDRS = [0x2079, 0x207A, 0x207B] as const;
 
 const WORD_MAX = 0xFFFF;
 
@@ -345,9 +348,16 @@ const PRESET_ROWS: readonly RegisterSpec[] = Object.freeze([
 
   // V0.3 新增（2026-11-16）：RGB 灯效与两个模块级使能位
   preset(RGB_ONOFF_ADDR, 'rgbOnOff', 'RGB 灯效开关', { min: 0, max: 1, defaultRaw: 1, access: 'rw' }),
-  preset(RGB_MODE_ADDR, 'rgbMode', 'RGB 灯效模式', { min: 0, max: 6, access: 'rw' }),
+  preset(RGB_MODE_ADDR, 'rgbMode', 'RGB 灯效模式', { min: 0, max: RGB_CUSTOM_MODE, access: 'rw' }),
   preset(NOISEGATE_ENABLE_ADDR, 'noisegateEnable', 'NoiseGate 使能', { min: 0, max: 1, defaultRaw: 1, access: 'rw' }),
   preset(DRC3_ENABLE_ADDR, 'drc3Enable', '3BandDrc 使能', { min: 0, max: 1, defaultRaw: 0, access: 'rw' }),
+  preset(RGB_COLOR_ADDRS[0], 'RGB_Custom_R', 'RGB 自定义红色', { max: 255, defaultRaw: 255, access: 'rw' }),
+  preset(RGB_COLOR_ADDRS[1], 'RGB_Custom_G', 'RGB 自定义绿色', { max: 255, defaultRaw: 255, access: 'rw' }),
+  preset(RGB_COLOR_ADDRS[2], 'RGB_Custom_B', 'RGB 自定义蓝色', { max: 255, defaultRaw: 255, access: 'rw' }),
+  // 临时 ENC 调试项由面板显式读写，避免混入启动回读、场景及语音参数。
+  preset(ENC_DEBUG_ADDRS[0], 'ENC_use_adj', '使用 ENC 调节值', { max: 1, defaultRaw: 1, access: 'rw' }),
+  preset(ENC_DEBUG_ADDRS[1], 'ENC_over_sub', 'ENC 过减因子', { min: 0.001, max: 5, step: 0.001, defaultRaw: 1000, access: 'rw', scale: DIV_1000 }),
+  preset(ENC_DEBUG_ADDRS[2], 'ENC_min_gain', 'ENC 最小增益', { min: 0.001, max: 5, step: 0.001, defaultRaw: 250, access: 'rw', scale: DIV_1000 }),
 ]);
 
 export const REGISTERS: readonly RegisterSpec[] = Object.freeze([

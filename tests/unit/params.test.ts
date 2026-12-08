@@ -59,7 +59,7 @@ const EXPECTED: readonly Expected[] = [
   ['drc3.mid.ratio', 0x2071, 1, 20, 0.1, '', false, 1],
 
   ['rgb.OnOff', 0x2072, 0, 1, 1, '', false, 1],
-  ['rgb.Mode', 0x2073, 0, 6, 1, '', false, 0],
+  ['rgb.Mode', 0x2073, 0, 7, 1, '', false, 0],
 ];
 
 describe('params table', () => {

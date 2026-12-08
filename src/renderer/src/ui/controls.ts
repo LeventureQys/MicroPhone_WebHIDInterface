@@ -249,21 +249,18 @@ export function segmented<T extends string | number>(opts: {
   root.className = 'segmented';
   root.setAttribute('role', 'group');
 
-  let current = opts.value;
-
   const buttons = opts.options.map((option) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'seg-btn';
     button.dataset.value = String(option.value);
     button.textContent = option.label;
-    const active = option.value === current;
+    const active = option.value === opts.value;
     button.classList.toggle('is-active', active);
     button.setAttribute('aria-pressed', String(active));
     button.addEventListener('click', () => {
-      if (option.value === current) return;
-      current = option.value;
-      setSegmentedValue(root, current);
+      if (button.getAttribute('aria-pressed') === 'true') return;
+      setSegmentedValue(root, option.value);
       opts.onChange(option.value);
     });
     return button;
@@ -462,6 +459,11 @@ export function setSliderValue(root: HTMLElement, spec: ParamSpec, value: number
 export function setSwitchChecked(root: HTMLElement, checked: boolean): void {
   const input = root.querySelector<HTMLInputElement>('input[type="checkbox"]');
   if (input && input.checked !== checked) input.checked = checked;
+}
+
+export function setSwitchDisabled(root: HTMLElement, disabled: boolean): void {
+  const input = root.querySelector<HTMLInputElement>('input[type="checkbox"]');
+  if (input) input.disabled = disabled;
 }
 
 /** 外部状态变化时回填分段选择，不触发 onChange */

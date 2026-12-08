@@ -25,8 +25,8 @@ export const LEVEL_ADDR = 0x2057;
 export const ENTER_DFU_ADDR = 0x1008;
 const FACTORY_RESET_ADDR = 0x100a;
 export const PRESET_START = 0x2000;
-/** 参数表 V0.3 起预设区 118 项（止于 0x2075，含 RGB 与两个模块使能位） */
-export const PRESET_END = 0x2075;
+/** 虚拟下位机支持 V0.5 的 RGB 和 ENC 扩展，便于在固件发布前验证。 */
+export const PRESET_END = 0x207b;
 
 const UNIT_ID = 0x00;
 const FUNC_ACK = 0x02;
@@ -114,7 +114,7 @@ const EQ_BAND_DEFAULTS = [
 ];
 
 /**
- * 当前预设 0x2000–0x2075（118 项，参数表 V0.4）。
+ * 当前预设 0x2000–0x207B。
  * rawMin/rawMax 是原始值边界：需求附录 B.3 给的是工程量范围，这里按 A.5 标定式反算后取整。
  */
 function presetRows() {
@@ -186,9 +186,15 @@ function presetRows() {
   // 参数表 V0.3 新增：RGB 灯效与两个模块使能位
   rows.push(
     spec('preset', 0x2072, 'rgbOnOff', 0, 1, ACCESS_RW, 'scalar', 1),
-    spec('preset', 0x2073, 'rgbMode', 0, 6, ACCESS_RW, 'scalar', 0),
+    spec('preset', 0x2073, 'rgbMode', 0, 7, ACCESS_RW, 'scalar', 0),
     spec('preset', 0x2074, 'noisegateEnable', 0, 1, ACCESS_RW, 'scalar', 1),
     spec('preset', 0x2075, 'drc3Enable', 0, 1, ACCESS_RW, 'scalar', 0),
+    spec('preset', 0x2076, 'RGB_Custom_R', 0, 255, ACCESS_RW, 'scalar', 255),
+    spec('preset', 0x2077, 'RGB_Custom_G', 0, 255, ACCESS_RW, 'scalar', 255),
+    spec('preset', 0x2078, 'RGB_Custom_B', 0, 255, ACCESS_RW, 'scalar', 255),
+    spec('preset', 0x2079, 'ENC_use_adj', 0, 1, ACCESS_RW, 'scalar', 1),
+    spec('preset', 0x207a, 'ENC_over_sub', 1, 5000, ACCESS_RW, 'scalar', 1000),
+    spec('preset', 0x207b, 'ENC_min_gain', 1, 5000, ACCESS_RW, 'scalar', 250),
   );
   return rows;
 }

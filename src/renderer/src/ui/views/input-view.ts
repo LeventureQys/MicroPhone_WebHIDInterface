@@ -7,6 +7,7 @@ import {
   setResetDisabled,
   setSegmentedValue,
   setSwitchChecked,
+  setSwitchDisabled,
   switchControl,
 } from '../controls';
 import { createParamFields } from './param-list';
@@ -106,19 +107,23 @@ export function createInputView(store: AppStore): HTMLElement {
 
   const sync = (next: AppState): void => {
     gateFields.sync(next);
+    const gateLocked = store.isParamWriteBlocked('noisegate.Enable');
+    const encLocked = store.isParamWriteBlocked('enc.OnOff');
     setSwitchChecked(gateEnable, (next.params['noisegate.Enable'] ?? 0) === 1);
-    setResetDisabled(gateEnable, store.isParamAtSceneTarget('noisegate.Enable'));
+    setSwitchDisabled(gateEnable, gateLocked);
+    setResetDisabled(gateEnable, gateLocked || store.isParamAtSceneTarget('noisegate.Enable'));
 
     setSwitchChecked(encSwitch, (next.params['enc.OnOff'] ?? 0) === 1);
+    setSwitchDisabled(encSwitch, encLocked);
     setResetDisabled(
       encSwitch,
-      store.isParamAtSceneTarget('enc.OnOff') &&
-        (levelSpec === undefined || store.isParamAtSceneTarget(levelSpec.id)),
+      encLocked || (store.isParamAtSceneTarget('enc.OnOff') &&
+        (levelSpec === undefined || store.isParamAtSceneTarget(levelSpec.id))),
       'enc.OnOff',
     );
     if (levelSpec && levelNode) {
       setSegmentedValue(levelNode, next.params[levelSpec.id] ?? 1);
-      const off = (next.params['enc.OnOff'] ?? 0) !== 1;
+      const off = encLocked || (next.params['enc.OnOff'] ?? 0) !== 1;
       for (const button of levelNode.querySelectorAll<HTMLButtonElement>('.seg-btn')) {
         button.disabled = off;
       }

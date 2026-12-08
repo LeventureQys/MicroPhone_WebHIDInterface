@@ -1,3 +1,4 @@
+import type { RegisterAccess } from '../../device/register-access';
 import type { AppStore } from '../../domain/state';
 import { t } from '../../i18n';
 import { createDrcView } from './drc-view';
@@ -12,7 +13,7 @@ type ViewFactory = () => HTMLElement;
  * 抽屉里的分区 id：`openAdvanced(section)` 用它直接滚到某一节
  * （主界面「逐段精调」→ `'eq'`，2026-11-21 问题单第 5 条）。
  */
-export type AdvancedSectionId = 'input' | 'dynamics' | 'eq' | 'drc' | 'lighting';
+export type AdvancedSectionId = 'input' | 'dynamics' | 'eq' | 'drc' | 'lighting' | 'enc-debug';
 
 interface Section {
   id: AdvancedSectionId;
@@ -31,7 +32,10 @@ const NAV_OFFSET_PX = 100;
  * 高级参数抽屉：把原先分散在四个页面的协议参数按"输入 / 动态 / 均衡 / 分频"
  * 竖排到同一个可滚动面板里，顶部一条跳转条，用户不用在长列表里翻找。
  */
-export function createAdvancedView(store: AppStore): HTMLElement {
+export function createAdvancedView(
+  store: AppStore,
+  { registers, encDebug }: { registers?: RegisterAccess; encDebug?: ViewFactory } = {},
+): HTMLElement {
   const root = document.createElement('div');
   root.className = 'advanced-view';
 
@@ -64,9 +68,15 @@ export function createAdvancedView(store: AppStore): HTMLElement {
       id: 'lighting',
       title: t('advanced.section.lighting'),
       desc: t('advanced.section.lighting.desc'),
-      build: () => createLightingView(store),
+      build: () => createLightingView(store, registers),
     },
   ];
+  if (encDebug) sections.splice(1, 0, {
+    id: 'enc-debug',
+    title: t('encDebug.title'),
+    desc: t('encDebug.desc'),
+    build: encDebug,
+  });
 
   const disposers: Array<() => void> = [];
 

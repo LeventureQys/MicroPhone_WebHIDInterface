@@ -12,14 +12,17 @@ import { DiagnosticsHub } from './device/diagnostics';
 import { FirmwareController } from './device/dfu/controller';
 import { DeviceLink } from './device/link';
 import { MockTransport } from './device/mock-transport';
+import { createRegisterAccess } from './device/register-access';
 import { createWebHidSession } from './device/webhid';
 import { createChannelConfigStore, loadChannelConfig } from './domain/channel-config';
 import { migrateSceneStorage } from './domain/scene-presets';
+import { EncDebug } from './domain/enc-debug';
 import { AppStore } from './domain/state';
 import { currentLang } from './i18n';
 import { createAdvancedView } from './ui/views/advanced-view';
 import { createConsoleView } from './ui/views/console-view';
 import { createDeviceView } from './ui/views/device-view';
+import { createEncDebugView } from './ui/views/enc-debug-view';
 import { createFirmwareView } from './ui/views/firmware-view';
 import { createSettingsView } from './ui/views/settings-view';
 
@@ -40,6 +43,8 @@ async function boot(): Promise<void> {
   const mock = new MockTransport({ scene: 'speech', hz: 50 });
   const channel = new ChannelTransport(mock);
   const store = new AppStore(channel, { lang: currentLang() });
+  const registers = createRegisterAccess(channel, store);
+  const encDebug = new EncDebug(store, registers);
   // HID 会话比视图活得久：切语言或开关抽屉时连接不断
   const webhid = createWebHidSession({ bridgeUrl: readBridgeUrl() });
   // 真机固件不上报 0x2057（恒 0）：电平改由同一台设备的音频输入算，连上就采、断开就停；
@@ -90,7 +95,7 @@ async function boot(): Promise<void> {
         snapshot: () => link.getState().device,
         onChange: (cb) => link.onChange(() => cb()),
       }),
-    advanced: () => createAdvancedView(store),
+    advanced: () => createAdvancedView(store, { registers, encDebug: () => createEncDebugView(encDebug) }),
     device: () =>
       createDeviceView(webhid, {
         link,

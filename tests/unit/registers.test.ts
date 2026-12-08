@@ -40,11 +40,11 @@ function must(addr: number) {
 }
 
 describe('register table', () => {
-  it('holds exactly 194 registers split as info 62 / config 14 / preset 118', () => {
-    expect(REGISTERS).toHaveLength(194);
+  it('holds 62 info, 14 config and 124 preset registers including the V0.5 extension', () => {
+    expect(REGISTERS).toHaveLength(200);
     expect(REGISTERS.filter((spec) => spec.region === 'info')).toHaveLength(INFO_COUNT);
     expect(REGISTERS.filter((spec) => spec.region === 'config')).toHaveLength(CONFIG_COUNT);
-    expect(REGISTERS.filter((spec) => spec.region === 'preset')).toHaveLength(PRESET);
+    expect(REGISTERS.filter((spec) => spec.region === 'preset')).toHaveLength(124);
     expect(PRESET_COUNT).toBe(PRESET);
   });
 
@@ -56,10 +56,10 @@ describe('register table', () => {
     }
   });
 
-  it('lays the preset region out contiguously from 0x2000 to 0x2075', () => {
+  it('lays out the preset through 0x207B while keeping the startup read through 0x2075', () => {
     const preset = REGISTERS.filter((spec) => spec.region === 'preset');
     expect(preset[0].addr).toBe(PRESET_START);
-    expect(preset[preset.length - 1].addr).toBe(PRESET_START + PRESET - 1);
+    expect(preset[preset.length - 1].addr).toBe(0x207b);
     expect(preset.every((spec, index) => spec.addr === 0x2000 + index)).toBe(true);
     expect(PRESET_START).toBe(0x2000);
     expect(0x2000 + PRESET - 1).toBe(0x2075);
@@ -88,7 +88,7 @@ describe('register table', () => {
     expect(findRegister(0x9999)).toBeUndefined();
   });
 
-  it('uses V0.4 module defaults and lighting limits', () => {
+  it('uses V0.4 module defaults and supports the V0.5 custom lighting mode', () => {
     for (const addr of [NOISEGATE_ENABLE_ADDR, DRC3_ENABLE_ADDR]) {
       const spec = must(addr);
       expect(spec.access).toBe('rw');
@@ -97,7 +97,7 @@ describe('register table', () => {
       expect(spec.defaultRaw).toBe(addr === DRC3_ENABLE_ADDR ? 0 : 1);
     }
     expect(must(RGB_ONOFF_ADDR).defaultRaw).toBe(1);
-    expect(must(RGB_MODE_ADDR).max).toBe(6);
+    expect(must(RGB_MODE_ADDR).max).toBe(7);
   });
 
   it('exposes the device info and config layout', () => {
@@ -336,7 +336,7 @@ const APPENDIX_B_PRESET: readonly AppendixRow[] = [
   { addr: 0x2062, label: '3BandDrc 分频点 2 fc2', min: 50, max: 10000, step: 1, unit: 'Hz', defaultRaw: 3000, access: 'rw', scale: 'raw' },
   // 参数表 V0.3 新增（黄色标记）
   { addr: 0x2072, label: 'RGB OnOff', min: 0, max: 1, step: 1, unit: '', defaultRaw: 1, access: 'rw', scale: 'raw' },
-  { addr: 0x2073, label: 'RGB Mode', min: 0, max: 6, step: 1, unit: '', defaultRaw: 0, access: 'rw', scale: 'raw' },
+  { addr: 0x2073, label: 'RGB Mode', min: 0, max: 7, step: 1, unit: '', defaultRaw: 0, access: 'rw', scale: 'raw' },
   { addr: 0x2074, label: 'NoiseGate Enable', min: 0, max: 1, step: 1, unit: '', defaultRaw: 1, access: 'rw', scale: 'raw' },
   { addr: 0x2075, label: '3BandDrc Enable', min: 0, max: 1, step: 1, unit: '', defaultRaw: 0, access: 'rw', scale: 'raw' },
 ];

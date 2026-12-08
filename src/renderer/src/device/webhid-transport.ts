@@ -404,18 +404,26 @@ export class WebHidTransport implements DeviceBoundTransport {
     return this._readAll(session);
   }
 
-  async verifyParameterWrites(addresses: readonly number[]): Promise<ReadonlyMap<number, number>> {
+  async verifyParameterWrites(addresses: readonly number[], { nonFatal = false } = {}): Promise<ReadonlyMap<number, number>> {
     const session = this._session;
     if (session === null || this._resetting || this._suspended || session.phase() !== 'ready') {
       throw new Error('设备参数通道尚未就绪');
     }
-    const { entries } = await session.read(addresses, { settleWrites: true });
+    const { entries } = await session.read(addresses, { settleWrites: true, nonFatal });
     if (this._session !== session || this._resetting || this._suspended || session.phase() !== 'ready') {
       throw new Error('设备参数通道已切换');
     }
     const values = new Map(entries.map(({ addr, raw }) => [addr, raw]));
     if (addresses.some((addr) => !values.has(addr))) throw new Error('设备回读缺少参数');
     return values;
+  }
+
+  async writeOptionalRegisters(entries: readonly WordPair[]): Promise<void> {
+    const session = this._session;
+    if (session === null || this._resetting || this._suspended || session.phase() !== 'ready') {
+      throw new Error('设备参数通道尚未就绪');
+    }
+    await session.writeConfirmed(entries);
   }
 
   async factoryReset(): Promise<ParamReadResult> {

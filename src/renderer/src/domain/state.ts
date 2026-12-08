@@ -172,6 +172,7 @@ export class AppStore extends EventTarget {
   private _baseline: SceneBaseline | null = null;
   /** 设备回读 / 主动上报正在写 store：视图层据此区分「设备改的」和「用户改的」 */
   private _echoing = false;
+  private readonly _blockedParamWrites = new Set<ReadonlySet<string>>();
 
   constructor(transport: Transport, initial?: Partial<AppState>) {
     super();
@@ -259,7 +260,21 @@ export class AppStore extends EventTarget {
     this._commit();
   }
 
+  isParamWriteBlocked(id: string): boolean {
+    return [...this._blockedParamWrites].some((ids) => ids.has(id));
+  }
+
+  blockParamWrites(ids: readonly string[]): () => void {
+    const blocked = new Set(ids);
+    this._blockedParamWrites.add(blocked);
+    this._dispatchChange();
+    return () => {
+      if (this._blockedParamWrites.delete(blocked)) this._dispatchChange();
+    };
+  }
+
   setParam(id: string, value: number): void {
+    if (this.isParamWriteBlocked(id)) return;
     const spec = findParam(id);
     if (!spec || spec.readonly) {
       // R2-3：只读参数拒绝得更早——连本地值都不改，由界面提示"只读"
@@ -287,13 +302,13 @@ export class AppStore extends EventTarget {
    * 设备回读回填：量化后直接覆盖本地值，**不发帧**（否则形成写环）。
    * 不是用户操作，因此不派发 PARAM_CHANGED_EVENT。
    */
-  applyEcho(id: string, value: number): void {
+  applyEcho(id: string, value: number, { updateSceneBaseline = true } = {}): void {
     const spec = findParam(id);
     if (!spec) return;
     const next = quantize(spec, value);
     if (next === this._state.params[id]) return;
     this._state = { ...this._state, params: { ...this._state.params, [id]: next } };
-    this._echoing = true;
+    this._echoing = updateSceneBaseline && !this.isParamWriteBlocked(id);
     try {
       this._commit();
     } finally {

@@ -1,3 +1,4 @@
+import { RGB_CUSTOM_MODE } from '../../device/registers';
 import type { DeviceSnapshot, LevelFrame, Transport } from '../../device/transport';
 import { withEqDefaults } from '../../domain/eq-reset';
 import { findParam, type ParamSpec } from '../../domain/params';
@@ -55,6 +56,7 @@ import {
   segmented,
   setSegmentedValue,
   setSwitchChecked,
+  setSwitchDisabled,
   switchControl,
   setResetDisabled,
   type MacroSliderHandle,
@@ -503,8 +505,7 @@ export function createConsoleView(
    * 主界面与高级参数共用灯效开关和模式范围。
    *
    * 两项与高级参数里的「灯效」是同一个参数 id（`rgb.OnOff` / `rgb.Mode`），
-   * 因此两处天然联动，不需要额外同步；8 个模式按钮等宽铺满一行，
-   * 弯道比一根滑杆少一步（演示时直接点数字）。
+   * 快捷区提供固件预置模式，自定义模式通过高级参数的配色控件应用。
    */
   const lightGroup = document.createElement('div');
   lightGroup.className = 'switch-item switch-item--light';
@@ -524,12 +525,8 @@ export function createConsoleView(
   });
   lightSwitch.dataset.param = 'rgb.OnOff';
   lightSwitch.querySelector<HTMLButtonElement>('.param-reset')?.setAttribute('data-reset-param', 'rgb.OnOff');
-  const lightModeSpec = findParam('rgb.Mode')!;
   const lightMode = segmented<number>({
-    options: Array.from({ length: lightModeSpec.max - lightModeSpec.min + 1 }, (_, index) => {
-      const value = lightModeSpec.min + index;
-      return { value, label: String(value) };
-    }),
+    options: Array.from({ length: RGB_CUSTOM_MODE }, (_, value) => ({ value, label: String(value) })),
     value: state.params['rgb.Mode'] ?? 0,
     onChange: (value) => store.setParam('rgb.Mode', value),
   });
@@ -537,7 +534,8 @@ export function createConsoleView(
   lightMode.dataset.param = 'rgb.Mode';
   const lightModeRow = document.createElement('div');
   lightModeRow.className = 'switch-sub';
-  lightModeRow.append(element('span', 'switch-sub-label', t('console.lighting.mode')), lightMode);
+  const lightModeLabel = element('span', 'switch-sub-label', '');
+  lightModeRow.append(lightModeLabel, lightMode);
   lightGroup.append(lightSwitch, lightModeRow);
 
   switchGrid.append(encGroup, lightGroup);
@@ -1142,16 +1140,7 @@ export function createConsoleView(
   const offDeviceInfo = deviceInfo?.onChange(() => syncChannelBadge());
 
   // ---- 状态回填 ------------------------------------------------------------
-  const unsubscribe = store.onChange((next) => {
-    // 设备回读 / 主动上报不是用户改动：还没人动过就把基准挪到回读值，
-    // 这样连接后所有「恢复」仍然是灰的（用户改过则保留原基准，别被回读冲掉）。
-    if (store.isApplyingEcho() && !editedSinceBaseline) {
-      store.setSceneBaseline(next.activeScene, false);
-    }
-    if (!baselineReady && next.sync === 'ready') {
-      baselineReady = true;
-      if (!editedSinceBaseline) store.setSceneBaseline(next.activeScene, false);
-    }
+  const syncParameterControls = (next: AppState): void => {
     for (const [id, entry] of gainValues) {
       entry.node.textContent = formatValue(entry.spec, next.params[id] ?? entry.spec.default);
     }
@@ -1160,8 +1149,12 @@ export function createConsoleView(
       const atTarget =
         store.isParamAtSceneTarget(row.threshold.id) &&
         (row.enableId === null || store.isParamAtSceneTarget(row.enableId));
-      setResetDisabled(row.slider.root, atTarget, row.threshold.id);
-      if (row.enableId) row.slider.setToggle?.((next.params[row.enableId] ?? 0) === 1);
+      const locked = row.enableId !== null && store.isParamWriteBlocked(row.enableId);
+      setResetDisabled(row.slider.root, locked || atTarget, row.threshold.id);
+      if (row.enableId) {
+        row.slider.setToggle?.((next.params[row.enableId] ?? 0) === 1);
+        setSwitchDisabled(row.slider.root, locked);
+      }
     }
     for (const [id, node] of inputSwitchById) {
       setSwitchChecked(node, (next.params[id] ?? 0) === 1);
@@ -1169,19 +1162,36 @@ export function createConsoleView(
     }
     setSwitchChecked(encSwitch, (next.params['enc.OnOff'] ?? 0) === 1);
     setSegmentedValue(encLevel, next.params['enc.Level'] ?? 1);
+    const encLocked = store.isParamWriteBlocked('enc.OnOff');
+    setSwitchDisabled(encSwitch, encLocked);
+    for (const button of encLevel.querySelectorAll<HTMLButtonElement>('button')) button.disabled = encLocked;
     // 灯效与高级参数共用同一参数：两边任改一处，这里都要跟着回填
     setSwitchChecked(lightSwitch, (next.params['rgb.OnOff'] ?? 0) === 1);
-    setSegmentedValue(lightMode, next.params['rgb.Mode'] ?? 0);
+    const lightingMode = next.params['rgb.Mode'] ?? 0;
+    setSegmentedValue(lightMode, lightingMode);
+    lightModeLabel.textContent = t(lightingMode === RGB_CUSTOM_MODE ? 'lighting.custom.label' : 'console.lighting.mode');
+    const modeLocked = store.isParamWriteBlocked('rgb.Mode');
+    for (const button of lightMode.querySelectorAll<HTMLButtonElement>('button')) button.disabled = modeLocked;
     setResetDisabled(
       encSwitch,
-      store.isParamAtSceneTarget('enc.OnOff') && store.isParamAtSceneTarget('enc.Level'),
+      encLocked || encAtTarget(),
       'enc.OnOff',
     );
     setResetDisabled(
       lightSwitch,
-      store.isParamAtSceneTarget('rgb.OnOff') && store.isParamAtSceneTarget('rgb.Mode'),
+      modeLocked || lightAtTarget(),
       'rgb.OnOff',
     );
+  };
+
+  const unsubscribe = store.onChange((next) => {
+    // 设备回读 / 主动上报不是用户改动：还没人动过就把基准挪到回读值。
+    if (store.isApplyingEcho() && !editedSinceBaseline) store.setSceneBaseline(next.activeScene, false);
+    if (!baselineReady && next.sync === 'ready') {
+      baselineReady = true;
+      if (!editedSinceBaseline) store.setSceneBaseline(next.activeScene, false);
+    }
+    syncParameterControls(next);
     // 拖曲线 / 单段恢复 / 均衡器复位都会换掉 bands。按内容比较而不是数组引用：
     // store 每次快照都会克隆 bands，引用永远不同，按引用比较会把每次状态刷新都当成"曲线变了"。
     const gainSignature = gainsOf(next.bands).join(',');
@@ -1198,6 +1208,7 @@ export function createConsoleView(
     if (noticePersistent && next.sync === 'ready') hideNotice();
   });
 
+  syncParameterControls(state);
   syncScene(state);
   syncTone(state);
   syncChannelBadge();

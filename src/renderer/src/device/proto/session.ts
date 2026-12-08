@@ -139,6 +139,7 @@ interface Task {
   /** 轮询任务用 `pollTimeoutMs` 且在超时时丢弃本次而不是重试（S-f） */
   readonly poll: boolean;
   readonly noRetry?: boolean;
+  readonly nonFatal?: boolean;
   readonly settleWrites?: boolean;
   readonly onOk: (frame: ParamFrame) => void;
   readonly onFail: (error: TransportError) => void;
@@ -572,7 +573,7 @@ export class ParamSession {
    * 设备用 `0x02 ACK_NO_ERR` 终止读请求时 resolve `{ entries: [] }`（"成功但没有数据"），
    * 不伪造地址与值；错误码则按 S-h/S-c 分流（可重试的 0x0001/0x0003 重试，其余 reject）。
    */
-  read(addrs: readonly number[], { settleWrites = false } = {}): Promise<RandReadReply> {
+  read(addrs: readonly number[], { settleWrites = false, nonFatal = false } = {}): Promise<RandReadReply> {
     if (this.disposed) return Promise.reject(new Error('参数会话已销毁'));
     if (this.phaseValue === 'error') {
       return Promise.reject(
@@ -587,10 +588,8 @@ export class ParamSession {
     } catch (error) {
       return Promise.reject(error as Error);
     }
-    if (settleWrites && this.pendingWrites.size > 0) {
-      this.clearThrottle();
-      this.flushWrites();
-      if (this.pendingWrites.size > 0) return Promise.reject(new Error('设备写入正在冷却'));
+    if (settleWrites && !this.enqueuePendingWrites()) {
+      return Promise.reject(new Error('设备写入正在冷却'));
     }
     return new Promise<RandReadReply>((resolve, reject) => {
       this.queue.push(
@@ -599,6 +598,7 @@ export class ParamSession {
           expect: 'read',
           summary,
           settleWrites,
+          nonFatal,
           onOk: (replyFrame) => {
             // S-h：`0x02 ACK_NO_ERR` 也能终止读请求——设备说"成功但没有数据"。
             // 用空 entries 表达，不伪造地址与值（3.2 自检用例依赖这个形态）。
@@ -624,6 +624,31 @@ export class ParamSession {
       );
       this.pump();
     });
+  }
+
+  /** 可选寄存器由调用者确认 ACK 与回读，旧固件拒绝时仍继续处理日常参数。 */
+  async writeConfirmed(entries: readonly WordPair[]): Promise<void> {
+    if (this.disposed || this.phaseValue !== 'ready') throw new Error('参数会话尚未就绪');
+    const frame = encodeFrame(FUNC_RAND_WRITE, encodeRandWrite(entries));
+    if (!this.enqueuePendingWrites()) throw new Error('设备写入正在冷却');
+    return new Promise<void>((resolve, reject) => {
+      this.queue.push(this.createTask({
+        frame,
+        expect: 'ack',
+        summary: entries.map(({ addr, raw }) => writeSummary(addr, raw)).join(' / '),
+        nonFatal: true,
+        onOk: () => resolve(),
+        onFail: (error) => reject(transportFailure(error)),
+      }));
+      this.pump();
+    });
+  }
+
+  private enqueuePendingWrites(): boolean {
+    if (this.pendingWrites.size === 0) return true;
+    this.clearThrottle();
+    this.flushWrites();
+    return this.pendingWrites.size === 0;
   }
 
   setPolling(enabled: boolean): void {
@@ -689,6 +714,7 @@ export class ParamSession {
     readonly summary: string;
     readonly poll?: boolean;
     readonly noRetry?: boolean;
+    readonly nonFatal?: boolean;
     readonly settleWrites?: boolean;
     readonly onOk: (frame: ParamFrame) => void;
     readonly onFail: (error: TransportError) => void;
@@ -700,6 +726,7 @@ export class ParamSession {
       summary: options.summary,
       poll: options.poll ?? false,
       noRetry: options.noRetry,
+      nonFatal: options.nonFatal,
       settleWrites: options.settleWrites,
       onOk: options.onOk,
       onFail: options.onFail,
@@ -813,7 +840,16 @@ export class ParamSession {
       summary: `超时未应答（第 ${inflight.attempts} 次）：${inflight.task.summary}`,
       level: 'warn',
     });
-    this.retryOrFail({ kind: 'timeout', message: `请求超时：${inflight.task.summary}` });
+    const error: TransportError = { kind: 'timeout', message: `请求超时：${inflight.task.summary}` };
+    if (inflight.task.nonFatal) {
+      // ACK 没有地址或序号，保留一个应答窗口吸收迟到帧，避免它确认后续写入。
+      void this.drainReply(inflight);
+      const delay = inflight.task.expect === 'ack' ? this.timing.writePauseAfterTimeoutMs : this.timing.requestTimeoutMs;
+      inflight.timer = this.timers.setTimeout(() => this.onRequestTimeout(inflight), delay);
+      inflight.task.onFail(error);
+      return;
+    }
+    this.retryOrFail(error);
   }
 
   private retryOrFail(error: TransportError): void {
@@ -824,6 +860,10 @@ export class ParamSession {
       this.releaseInflight(inflight);
       this.emitStats();
       this.pump();
+      return;
+    }
+    if (inflight.task.nonFatal) {
+      this.completeWithError(error);
       return;
     }
     if (inflight.attempts <= this.retryLimitFor(inflight.task, error)) {
@@ -987,7 +1027,7 @@ export class ParamSession {
       level: 'error',
     });
     inflight.task.onFail(error);
-    if (inflight.task.expect === 'ack') this.dispatchError(error);
+    if (inflight.task.expect === 'ack' && !inflight.task.nonFatal) this.dispatchError(error);
     this.emitStats();
     this.pump();
   }
@@ -1270,14 +1310,19 @@ export class ParamSession {
       return null;
     }
     if (inflight.drain !== null) return inflight.drain;
-    inflight.abandoned = true;
-    inflight.drain = new Promise<void>((resolve) => {
-      inflight.releaseDrain = resolve;
-    });
+    const drain = this.drainReply(inflight);
     // 老请求的 Promise 现在就以"被中断"结束（S-j），但它的帧已经上了总线：
     // 应答到达时只用来释放槽位、不回调 onOk，否则会把老一轮的数据写进新一轮。
     inflight.task.onFail(interrupted);
     this.emitStats();
+    return drain;
+  }
+
+  private drainReply(inflight: Inflight): Promise<void> {
+    inflight.abandoned = true;
+    inflight.drain = new Promise<void>((resolve) => {
+      inflight.releaseDrain = resolve;
+    });
     return inflight.drain;
   }
 

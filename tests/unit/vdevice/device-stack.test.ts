@@ -213,9 +213,9 @@ describe('设备侧参数协议栈（SubStage 2.1）', () => {
     expect(sink.stack.readRegister(0x1008)).toBe(1);
   });
 
-  it('12. 默认寄存器 194 项且关键默认值固定', () => {
+  it('12. 默认寄存器包含 V0.5 扩展且关键默认值固定', () => {
     const registers = defaultRegisters();
-    expect(registers.size).toBe(194);
+    expect(registers.size).toBe(200);
     expect(registers.get(0x2024)).toBe(0);
     expect(registers.get(0x2025)).toBe(0);
     expect(registers.get(0x205b)).toBe(0);
@@ -231,6 +231,8 @@ describe('设备侧参数协议栈（SubStage 2.1）', () => {
     expect(registers.get(0x2073)).toBe(0);
     expect(registers.get(0x2074)).toBe(1);
     expect(registers.get(0x2075)).toBe(0);
+    expect([0x2076, 0x2077, 0x2078].map((addr) => registers.get(addr))).toEqual([255, 255, 255]);
+    expect([0x2079, 0x207a, 0x207b].map((addr) => registers.get(addr))).toEqual([1, 1000, 250]);
     expect(REPORT_ID_IN).toBe(17);
   });
 
@@ -305,7 +307,7 @@ describe('设备侧参数协议栈（SubStage 2.1）', () => {
       rejectedRange: 0,
     });
     const snapshot = sink.stack.snapshot();
-    expect(Object.keys(snapshot)).toHaveLength(194);
+    expect(Object.keys(snapshot)).toHaveLength(200);
     expect(snapshot['0x2024']).toBe(0);
     expect(sink.stack.info()).toMatchObject({
       modelCode: 'JYM001',
@@ -331,9 +333,9 @@ describe('设备侧参数协议栈（SubStage 2.1）', () => {
     randRead.stack.feed(oneReport(buildFrame(0x12, [0x90, 0x00])));
     expect(frameList(randRead)).toEqual([ACK_LITERAL[ACK_DATA_ERR]]);
 
-    // 0x2075 是参数表最后一项，再往后一个就出界
+    // V0.5 的最后一项之后出界。
     const seqRead = createSink();
-    seqRead.stack.feed(oneReport(buildFrame(0x13, [0x20, 0x75, 0x00, 0x02])));
+    seqRead.stack.feed(oneReport(buildFrame(0x13, [0x20, 0x7b, 0x00, 0x02])));
     expect(frameList(seqRead)).toEqual([ACK_LITERAL[ACK_DATA_ERR]]);
   });
 
