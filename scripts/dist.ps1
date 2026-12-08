@@ -55,9 +55,18 @@
 .PARAMETER OpenFolder
   打包成功后用资源管理器打开 release\ 目录。
 
+.PARAMETER NoVoice
+  打「纯上位机」版：剔除小唐语音助手（不建语音窗口、不起 worker、不带 voice.html），
+  产物名追加 -novoice，例如 release\MicStudio-<ver>-portable-novoice.exe。
+  等价于构建前设 MICSTUDIO_VOICE=0。
+
 .EXAMPLE
   .\dist.cmd
   默认：类型检查 + 单测 + 单文件 portable + 冒烟启动，产物 release\MicStudio-<ver>-portable.exe。
+
+.EXAMPLE
+  .\dist.cmd -NoVoice
+  纯 MIC STUDIO 上位机（不含小唐语音助手），产物 release\MicStudio-<ver>-portable-novoice.exe。
 
 .EXAMPLE
   .\dist.cmd -Installer -Zip -OpenFolder
@@ -82,7 +91,9 @@ param(
 
   [switch]$Clean,
 
-  [switch]$OpenFolder
+  [switch]$OpenFolder,
+
+  [switch]$NoVoice
 )
 
 $ErrorActionPreference = 'Stop'
@@ -94,7 +105,9 @@ if (-not $PSScriptRoot) {
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $RepoRoot
 
-$ReleaseDir = Join-Path $RepoRoot 'release'
+# 输出目录默认 release\；被占用（旧 win-unpacked\resources\app.asar 有进程映射时
+# electron-builder 会报 EBUSY）可以用 MICSTUDIO_OUTPUT_DIR 指到别的目录再拷回来。
+$ReleaseDir = if ($env:MICSTUDIO_OUTPUT_DIR) { $env:MICSTUDIO_OUTPUT_DIR } else { Join-Path $RepoRoot 'release' }
 $ArtifactsDir = Join-Path $RepoRoot 'artifacts'
 $Stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 
@@ -357,6 +370,30 @@ function Invoke-AppBuild {
   Write-Detail ("构建完成，耗时 {0:N1}s" -f ((Get-Date) - $started).TotalSeconds)
 }
 
+# 无语音构建要在构建产物层面确认语音真的没打进去：语音页、语音 chunk、worker 启动代码
+# 任何一处还在，说明 MICSTUDIO_VOICE=0 没生效（比如手动跑了不带的 electron-vite build）。
+function Assert-NoVoicePayload {
+  Write-Step '校验无语音产物（voice.html / voice chunk / worker 启动代码）'
+  $voicePage = Join-Path $RepoRoot 'out\renderer\voice.html'
+  if (Test-Path -LiteralPath $voicePage) {
+    throw "无语音构建里仍有 out\renderer\voice.html；确认构建时设了 MICSTUDIO_VOICE=0"
+  }
+  $voiceChunks = @(Get-ChildItem -LiteralPath (Join-Path $RepoRoot 'out\renderer\assets') -Filter 'voice-*' -File -ErrorAction SilentlyContinue)
+  if ($voiceChunks.Count -gt 0) {
+    throw "无语音构建里仍有语音 chunk：$($voiceChunks[0].Name)"
+  }
+  $mainBundle = Join-Path $RepoRoot 'out\main\index.js'
+  if (Test-Path -LiteralPath $mainBundle) {
+    $text = Get-Content -LiteralPath $mainBundle -Raw -Encoding UTF8
+    foreach ($needle in @('studio-worker.mjs', 'Voice runtime files are missing', '--voice-assistant')) {
+      if ($text -and $text.Contains($needle)) {
+        throw "无语音构建里仍打进了语音主进程代码（out\main\index.js 命中 $needle）"
+      }
+    }
+  }
+  Write-Detail '产物不含语音页 / 语音 chunk / worker 启动代码'
+}
+
 function Invoke-ElectronBuilder {
   param(
     [string[]]$Targets,
@@ -365,7 +402,13 @@ function Invoke-ElectronBuilder {
 
   Write-Step "打包：$Label（electron-builder）"
   $started = Get-Date
-  & $NodePath $BuilderCliPath @Targets '--publish' 'never'
+  # directories.output 来自 electron-builder.yml（release）；用 MICSTUDIO_OUTPUT_DIR 换目录时
+  # 必须把这个覆盖一起传下去，否则 builder 仍往 release\ 写、和 $ReleaseDir 对不上。
+  $outputOverride = @()
+  if ($env:MICSTUDIO_OUTPUT_DIR) {
+    $outputOverride = @("--config.directories.output=$ReleaseDir")
+  }
+  & $NodePath $BuilderCliPath @Targets @outputOverride '--publish' 'never'
   if ($LASTEXITCODE -ne 0) {
     throw "electron-builder 失败（exit $LASTEXITCODE）。排查顺序：镜像变量 → pnpm shim（已知坑 20）→ release\builder-debug.yml"
   }
@@ -393,7 +436,7 @@ function Remove-StaleArtifacts {
 
   Write-Step '清理 release\ 下的旧产物（保留 MicStudioData）'
   $releaseFull = [System.IO.Path]::GetFullPath($ReleaseDir)
-  $patterns = @('MicStudio-*-portable.exe', 'MicStudio Setup *.exe', 'MicStudio-*-win-x64.zip', 'builder-debug.yml', 'builder-effective-config.yaml')
+  $patterns = @('MicStudio-*-portable.exe', 'MicStudio-*-portable-novoice.exe', 'MicStudio Setup *.exe', 'MicStudio-*-win-x64.zip', 'builder-debug.yml', 'builder-effective-config.yaml')
   foreach ($pattern in $patterns) {
     Get-ChildItem -LiteralPath $ReleaseDir -Filter $pattern -File -ErrorAction SilentlyContinue | ForEach-Object {
       $full = [System.IO.Path]::GetFullPath($_.FullName)
@@ -628,7 +671,8 @@ function Write-BuildInfo {
     [object[]]$Artifacts,
     [string]$SmokeStatus,
     [string]$SmokeNote,
-    [string]$SmokeShot
+    [string]$SmokeShot,
+    [string]$Variant
   )
 
   $lines = @()
@@ -636,6 +680,7 @@ function Write-BuildInfo {
   $lines += '=' * 40
   $lines += "生成时间：$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')"
   $lines += "版本：$Version"
+  if ($Variant) { $lines += "构建：$Variant" }
   $lines += "提交：$GitSummary"
   $lines += "Node：$NodeVersion"
   $lines += "Electron：$(Get-PackageVersion 'electron')"
@@ -662,7 +707,7 @@ function Write-BuildInfo {
     $lines += '冒烟启动：已跳过（-SkipSmoke）'
   }
   $lines += ''
-  $lines += '重新生成：.\dist.cmd'
+  $lines += '重新生成：.\dist.cmd' + $(if ($Variant) { ' -NoVoice' } else { '' })
 
   $path = Join-Path $ReleaseDir 'build-info.txt'
   # 带 BOM：记事本和 PowerShell 5.1 的 Get-Content 默认按 ANSI 读无 BOM 文本，中文会乱码
@@ -673,13 +718,18 @@ function Write-BuildInfo {
 function Write-UsageReadme {
   param(
     [string]$Version,
-    [string]$PortableName
+    [string]$PortableName,
+    [string]$Variant
   )
 
   $lines = @()
   $lines += 'MIC STUDIO 一键启动说明'
   $lines += ''
   $lines += "版本：$Version"
+  if ($Variant) {
+    $lines += "构建：$Variant"
+    $lines += '  本版本不含语音助手，所有调音都在主界面和高级参数里手动完成。'
+  }
   $lines += ''
   $lines += '一、怎么启动'
   $lines += "  双击 $PortableName 即可启动，不用安装、不用装 Node.js，"
@@ -724,6 +774,12 @@ $artifactItems = @()
 try {
   $Version = Get-ProjectVersion
 
+  # 纯上位机版：-NoVoice 或外部已设 MICSTUDIO_VOICE=0 都按无语音处理。
+  # electron-vite 读这个变量决定语音页 / 语音模块要不要进构建。
+  $voiceDisabled = $NoVoice -or ($env:MICSTUDIO_VOICE -eq '0')
+  if ($voiceDisabled) { $env:MICSTUDIO_VOICE = '0' }
+  $artifactSuffix = if ($voiceDisabled) { '-novoice' } else { '' }
+
   $NodePath = Resolve-NodePath
   $NodeBin = Split-Path -Parent $NodePath
   Add-PathEntry $NodeBin
@@ -759,10 +815,15 @@ try {
   Write-Host '  MIC STUDIO 一键打包' -ForegroundColor White
   Write-Detail "仓库：$RepoRoot"
   Write-Detail "版本：$Version"
+  if ($voiceDisabled) {
+    Write-Detail '语音助手：已剔除（纯 MIC STUDIO 上位机，不含小唐）'
+  } else {
+    Write-Detail '语音助手：内置（小唐）'
+  }
   Write-Detail "Node：$((& $NodePath -v).Trim())（$NodePath）"
   Write-Detail "pnpm：$PnpmPath"
   if ($shimDir) { Write-Detail "pnpm shim：$shimDir（electron-builder 依赖收集用）" }
-  Write-Detail '目标：单文件免安装包 release\MicStudio-<ver>-portable.exe'
+  Write-Detail ("目标：单文件免安装包 release\MicStudio-<ver>-portable{0}.exe" -f $artifactSuffix)
   Write-Host ''
 
   if (-not (Test-Dependencies)) { Install-Dependencies } else { Write-Detail '依赖已就绪' }
@@ -779,7 +840,14 @@ try {
 
   Invoke-AppBuild
 
-  Invoke-ElectronBuilder -Targets @('--win', 'portable') -Label '单文件免安装包（portable）'
+  if ($voiceDisabled) { Assert-NoVoicePayload }
+
+  $portableTargets = @('--win', 'portable')
+  if ($voiceDisabled) {
+    # 无语音版单独命名，避免和常规包互相覆盖，收件人一眼能分清
+    $portableTargets += ("--config.portable.artifactName=MicStudio-{0}-portable-novoice.exe" -f $Version)
+  }
+  Invoke-ElectronBuilder -Targets $portableTargets -Label '单文件免安装包（portable）'
 
   if ($Installer) {
     try {
@@ -792,7 +860,7 @@ try {
     }
   }
 
-  $portable = Resolve-Artifact -Pattern 'MicStudio-*-portable.exe' -MinimumBytes 40MB -Label '单文件免安装包'
+  $portable = Resolve-Artifact -Pattern ("MicStudio-*-portable{0}.exe" -f $artifactSuffix) -MinimumBytes 40MB -Label '单文件免安装包'
   $artifactItems = @($portable) + $artifactItems
 
   if ($Zip) {
@@ -815,9 +883,11 @@ try {
   }
 
   $gitSummary = Get-GitSummary
+  $variant = if ($voiceDisabled) { '纯 MIC STUDIO 上位机（不含小唐语音助手）' } else { '' }
   $infoPath = Write-BuildInfo -Version $Version -NodeVersion ((& $NodePath -v).Trim()) `
-    -GitSummary $gitSummary -Artifacts $artifactItems -SmokeStatus $smokeStatus -SmokeNote $smokeNote -SmokeShot $smokeShot
-  $readmePath = Write-UsageReadme -Version $Version -PortableName $portable.Name
+    -GitSummary $gitSummary -Artifacts $artifactItems -SmokeStatus $smokeStatus -SmokeNote $smokeNote -SmokeShot $smokeShot `
+    -Variant $variant
+  $readmePath = Write-UsageReadme -Version $Version -PortableName $portable.Name -Variant $variant
 
   $Stopwatch.Stop()
   Write-Host ''

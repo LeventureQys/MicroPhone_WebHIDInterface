@@ -61,10 +61,13 @@ $env:PATH = "C:\Users\a5935\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\n
 
 ```powershell
 .\dist.cmd                        # → release/MicStudio-<ver>-portable.exe（默认唯一产物，双击即启动）
+.\dist.cmd -NoVoice               # 纯上位机版：剔除小唐语音助手 → release/MicStudio-<ver>-portable-novoice.exe
 .\dist.cmd -Installer -Zip        # 附带 NSIS 安装包（本机未验证）与 win-unpacked 绿色版 zip
 .\dist.cmd -Clean -OpenFolder     # 先清 release/ 旧产物，完成后打开目录
 .\dist.cmd -SkipChecks -SkipSmoke # 只调打包链路时用（产物只保证能编译）
 ```
+
+`-NoVoice` 等价于构建前设 `MICSTUDIO_VOICE=0`：`electron.vite.config.ts` 用这个变量把 `voice.html` 从渲染入口去掉、把 `./voice-assistant`（main）与 `./app/voice-control`（renderer）别名到 `*-off.ts` 空实现，`preload` 里语音 IPC 也被 `__MICSTUDIO_VOICE__` 关掉。打包脚本随后断言 `out/renderer/voice.html`、`voice-*` chunk 与 `out/main/index.js` 里的 worker 启动代码都不存在；产物里 `app.asar` 只有 6 个文件（main/preload/渲染入口/package.json），`--voice-assistant` 启动参数会被忽略。`release/` 下若有进程映射着旧的 `win-unpacked/resources/app.asar`，electron-builder 会报 `EBUSY ... unlink app.asar`：换 `MICSTUDIO_OUTPUT_DIR`（如 `D:\Temp\nv-release`）打包再拷回来即可。
 
 入口 `dist.cmd`，逻辑在 `scripts/dist.ps1`（同样必须存 **UTF-8 带 BOM**）。脚本另外生成 `release/build-info.txt`（版本 / 提交 / 体积 / SHA256）与 `release/使用说明.txt`（给最终用户的双击说明）；冒烟截图在 `artifacts/dist-smoke-<ver>.png`，启动日志复制到 `artifacts/dist-smoke-startup.log`。冒烟用 `Start-Process`（ShellExecute，等价双击）拉起 portable 并带 `--no-sandbox`：不带它时本机解包器会立刻以 `0x80000003` 退出（已知坑 14 / 18），与产物本身无关。
 

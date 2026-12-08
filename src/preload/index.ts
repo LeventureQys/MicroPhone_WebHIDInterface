@@ -63,6 +63,8 @@ const api: MicStudioApi = {
     return () => ipcRenderer.removeListener(IPC_DFU_CLOSE_BLOCKED, handler);
   },
   onVoiceRequest: (cb) => {
+    // 无语音构建（MICSTUDIO_VOICE=0）不接语音通道，避免主进程/渲染端来回建回调
+    if (!__MICSTUDIO_VOICE__) return;
     ipcRenderer.on(VOICE_IPC.request, async (_event, request) => {
       try {
         ipcRenderer.send(VOICE_IPC.reply, await cb(request));
@@ -71,10 +73,13 @@ const api: MicStudioApi = {
       }
     });
   },
-  reportVoiceChannel: (channel) => ipcRenderer.send(VOICE_IPC.channel, channel),
+  reportVoiceChannel: (channel) => {
+    if (!__MICSTUDIO_VOICE__) return;
+    ipcRenderer.send(VOICE_IPC.channel, channel);
+  },
 };
 
-if (process.argv.includes(VOICE_WINDOW_ARG)) {
+if (__MICSTUDIO_VOICE__ && process.argv.includes(VOICE_WINDOW_ARG)) {
   const voice: VoiceUiApi = {
     getState: () => ipcRenderer.invoke(VOICE_IPC.state),
     onState: (cb) => {
