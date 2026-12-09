@@ -20,7 +20,8 @@ export function createLightingView(store: AppStore, registers?: RegisterAccess):
   const modeLabel = document.createElement('span');
   modeLabel.className = 'pfield-label';
   const modes = segmented({
-    options: Array.from({ length: RGB_CUSTOM_MODE }, (_, value) => ({ value, label: String(value) })),
+    // 模式取值 0…RGB_CUSTOM_MODE（7 = 自定义），chip 数是上限加一
+    options: Array.from({ length: RGB_CUSTOM_MODE + 1 }, (_, value) => ({ value, label: String(value) })),
     value: store.get().params['rgb.Mode'] ?? 0,
     onChange: (value) => store.setParam('rgb.Mode', value),
   });

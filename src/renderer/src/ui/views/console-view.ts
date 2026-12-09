@@ -527,7 +527,8 @@ export function createConsoleView(
   lightSwitch.dataset.param = 'rgb.OnOff';
   lightSwitch.querySelector<HTMLButtonElement>('.param-reset')?.setAttribute('data-reset-param', 'rgb.OnOff');
   const lightMode = segmented<number>({
-    options: Array.from({ length: RGB_CUSTOM_MODE }, (_, value) => ({ value, label: String(value) })),
+    // 模式取值 0…RGB_CUSTOM_MODE（7 = 自定义），chip 数是上限加一
+    options: Array.from({ length: RGB_CUSTOM_MODE + 1 }, (_, value) => ({ value, label: String(value) })),
     value: state.params['rgb.Mode'] ?? 0,
     onChange: (value) => store.setParam('rgb.Mode', value),
   });

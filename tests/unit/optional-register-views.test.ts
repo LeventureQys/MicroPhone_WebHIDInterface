@@ -225,6 +225,9 @@ describe('V0.5 register controls', () => {
   it('reads R/G/B and applies their exact bytes before selecting lighting mode 7', async () => {
     const { transport, store, raw, registers } = await connect();
     const view = createLightingView(store, registers);
+    // V0.5：模式 chip 必须到 7（自定义），否则「应用配色到模式 7」之后没法手动选回来
+    expect(Array.from(view.querySelectorAll<HTMLElement>('[data-param="rgb.Mode"] button')).map((node) => node.dataset.value))
+      .toEqual(['0', '1', '2', '3', '4', '5', '6', '7']);
     const picker = view.querySelector<HTMLInputElement>('input[type="color"]')!;
     click(view, 'lighting.custom.read');
     await settle();

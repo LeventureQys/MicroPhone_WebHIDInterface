@@ -226,7 +226,8 @@ describe('console view', () => {
     const lightSwitch = view.querySelector<HTMLElement>('.switch-item--light [data-param="rgb.OnOff"]');
     expect(text(lightSwitch?.querySelector('.switch-label') ?? null)).toBe('灯效');
     const mode = view.querySelectorAll<HTMLElement>('.switch-item--light [data-param="rgb.Mode"] .seg-btn');
-    expect(Array.from(mode).map((node) => node.dataset.value)).toEqual(['0', '1', '2', '3', '4', '5', '6']);
+    // V0.5：0x2073 上限 6→7，7 = 自定义灯效，主界面 chip 也是 0…7
+    expect(Array.from(mode).map((node) => node.dataset.value)).toEqual(['0', '1', '2', '3', '4', '5', '6', '7']);
 
     // 与高级参数里的灯效是同一个参数 id：主界面改 → store 变 → 高级参数回填
     lightSwitch?.querySelector<HTMLInputElement>('input')?.click();
