@@ -12,7 +12,20 @@ function setBandField(band: EqBand, field: (typeof EQ_FIELDS)[number], value: nu
   else band[field] = value;
 }
 
-export function installVoiceControl(api: MicStudioApi, store: AppStore, link: DeviceLink): void {
+export interface VoiceControlOptions {
+  /**
+   * 调试模式（`?mock=1`）才把 Mock 当作可写的"演示通道"。
+   * 正常启动时没设备就报"参数通道尚未就绪"：语音助手也不许改演示参数（2026-12 需求）。
+   */
+  readonly allowDemo?: boolean;
+}
+
+export function installVoiceControl(
+  api: MicStudioApi,
+  store: AppStore,
+  link: DeviceLink,
+  options: VoiceControlOptions = {},
+): void {
   const scalarIds = PARAM_IDS.filter((id) => findParam(id));
   let channel: VoiceChannel = 'unavailable';
   let transport: ReturnType<DeviceLink['transport']> = null;
@@ -22,7 +35,7 @@ export function installVoiceControl(api: MicStudioApi, store: AppStore, link: De
     const status = link.getState().status;
     const nextTransport = link.transport();
     const next = status === 'ready' && nextTransport && store.get().sync === 'ready' ? 'device'
-      : status === 'idle' && store.channelKind() === 'mock' ? 'demo' : 'unavailable';
+      : options.allowDemo === true && status === 'idle' && store.channelKind() === 'mock' ? 'demo' : 'unavailable';
     if (next === channel && nextTransport === transport && target) return;
     channel = next;
     transport = nextTransport;

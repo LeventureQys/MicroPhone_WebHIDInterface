@@ -222,39 +222,56 @@ describe('V0.5 register controls', () => {
     await transport.close();
   });
 
-  it('reads R/G/B and applies their exact bytes before selecting lighting mode 7', async () => {
+  it('reads R/G/B and applies their exact bytes as the custom color', async () => {
     const { transport, store, raw, registers } = await connect();
     const view = createLightingView(store, registers);
-    // V0.5：模式 chip 必须到 7（自定义），否则「应用配色到模式 7」之后没法手动选回来
-    expect(Array.from(view.querySelectorAll<HTMLElement>('[data-param="rgb.Mode"] button')).map((node) => node.dataset.value))
-      .toEqual(['0', '1', '2', '3', '4', '5', '6', '7']);
-    const picker = view.querySelector<HTMLInputElement>('input[type="color"]')!;
-    click(view, 'lighting.custom.read');
+    // 7 个预设色 + 自定义色；没有模式数字 chip
+    const swatches = Array.from(view.querySelectorAll<HTMLElement>('[data-param="rgb.Mode"] .lighting-swatch'));
+    expect(swatches.map((node) => node.dataset.mode)).toEqual(['0', '1', '2', '3', '4', '5', '6', '7']);
+    expect(view.querySelector('.seg-btn')).toBeNull();
+
+    swatches[3].click();
     await settle();
-    expect(picker.value).toBe('#345678');
-    picker.value = '#1279ab';
-    click(view, 'lighting.custom.apply');
-    await settle();
+    expect(raw.get(0x2073)).toBe(3);
+
+    swatches[7].click();
+    await settle(120);
+    expect(raw.get(0x2073)).toBe(7);
+    const hex = view.querySelector<HTMLInputElement>('.lighting-hex')!;
+    // 打开自定义时从设备读出上次的颜色（connect 里写的是 0x34/0x56/0x78）
+    expect(hex.value).toBe('#345678');
+
+    hex.value = '#1279ab';
+    hex.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle(120);
     expect([raw.get(0x2076), raw.get(0x2077), raw.get(0x2078), raw.get(0x2073)]).toEqual([18, 121, 171, 7]);
     expect(store.get().params['rgb.Mode']).toBe(7);
-    expect(status(view)).toContain(t('lighting.custom.apply.done'));
+    expect(status(view)).toContain(t('lighting.palette.apply.done'));
+
     destroy(view);
     const reopened = createLightingView(store, registers);
-    await settle();
-    expect(reopened.querySelector<HTMLInputElement>('input[type="color"]')?.value).toBe('#1279ab');
-    reopened.querySelector<HTMLButtonElement>('[data-param="rgb.Mode"] button[data-value="3"]')!.click();
+    await settle(120);
+    reopened.querySelector<HTMLElement>('[data-param="rgb.Mode"] .lighting-swatch[data-mode="7"]')!.click();
+    await settle(120);
+    expect(reopened.querySelector<HTMLInputElement>('.lighting-hex')?.value).toBe('#1279AB');
+    reopened.querySelector<HTMLElement>('[data-param="rgb.Mode"] .lighting-swatch[data-mode="3"]')!.click();
     await settle();
     expect(raw.get(0x2073)).toBe(3);
     destroy(reopened);
     await transport.close();
   });
 
-  it('preserves the lighting mode on firmware that rejects the new color addresses', async () => {
+  it('keeps the preset and reports an error when firmware rejects mode 7 and the new color addresses', async () => {
     const { transport, device, store, raw, registers, errors } = await connect();
     rejectRegisterRequest(device, FUNC_RAND_WRITE, 0x2076, encodeFrame(FUNC_ACK, encodeAck(ACK_DATA_ERR)));
+    rejectRegisterRequest(device, FUNC_RAND_WRITE, 0x2073, encodeFrame(FUNC_ACK, encodeAck(ACK_DATA_ERR)));
     const view = createLightingView(store, registers);
-    click(view, 'lighting.custom.apply');
-    await settle();
+    view.querySelector<HTMLElement>('[data-param="rgb.Mode"] .lighting-swatch[data-mode="7"]')!.click();
+    await settle(120);
+    const hex = view.querySelector<HTMLInputElement>('.lighting-hex')!;
+    hex.value = '#1279ab';
+    hex.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle(120);
     expect(status(view)).toContain('0x0005');
     expect(raw.get(0x2073)).toBe(3);
     expect(transport.state()).toBe('ready');

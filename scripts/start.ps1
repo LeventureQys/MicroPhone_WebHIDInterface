@@ -27,6 +27,10 @@
   启动前顺带拉起 WebHID 虚拟设备桥接（third_party/web_hid_utils 的 virtual_hid，127.0.0.1:8765），
   退出时自动关闭自己拉起的那个进程；已有桥接在跑则直接复用。
 
+.PARAMETER Mock
+  调试模式：把 --mock 传给 Electron，跳过设备门禁直接用演示数据进工作台。
+  正常启动（不带这个参数）必须有设备，没设备只会停在"连接设备后进入工作台"的提示页。
+
 .EXAMPLE
   .\start.cmd
   开发模式启动。
@@ -36,8 +40,8 @@
   强制重建后启动构建产物。
 
 .EXAMPLE
-  .\start.cmd -Bridge
-  开发模式 + 虚拟 HID 桥接，设备抽屉可直接连虚拟设备。
+  .\start.cmd -Bridge -Mock
+  开发模式 + 虚拟 HID 桥接 + 演示数据（桌面没插 M001 时用）。
 #>
 
 [CmdletBinding()]
@@ -52,6 +56,9 @@ param(
   [switch]$Sandboxed,
 
   [switch]$Bridge,
+
+  # 调试：跳过设备门禁，用演示数据启动（相当于给 Electron 传 --mock）
+  [switch]$Mock,
 
   [ValidateSet('assistant', 'debug')]
   [string]$Voice
@@ -362,6 +369,8 @@ function Start-VirtualHidBridge {
 function Start-DevMode {
   $arguments = @($ElectronVitePath, 'dev')
   if (-not $Sandboxed) { $arguments += '--noSandbox' }
+  # electron-vite 把 `--` 之后的参数原样交给 Electron 进程（ELECTRON_CLI_ARGS）
+  if ($Mock) { $arguments += @('--', '--mock') }
 
   Write-Step '以开发模式启动（界面热更新，关闭窗口即退出）'
   & $NodePath @arguments
@@ -380,6 +389,7 @@ function Start-AppMode {
 
   $arguments = @('.')
   if (-not $Sandboxed) { $arguments += '--no-sandbox' }
+  if ($Mock) { $arguments += '--mock' }
   if ($Voice) {
     $env:MICSTUDIO_NODE = $NodePath
     $arguments += "--voice-$Voice"

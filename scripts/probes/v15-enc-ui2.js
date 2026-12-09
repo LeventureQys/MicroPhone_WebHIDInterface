@@ -45,17 +45,15 @@
 
   // 灯效分区：自定义配色读取（0x2076–0x2078）在旧固件同样被拒
   const lighting = document.querySelector('.advanced-section[data-section="lighting"]');
-  const colorButton = Array.from(lighting?.querySelectorAll('button') ?? []).find(
-    (node) => node.textContent === '读取配色',
-  );
-  result.lightingCustomButton = colorButton?.textContent ?? null;
+  const colorButton = lighting?.querySelector('.lighting-swatch[data-mode="7"]');
+  result.lightingCustomButton = colorButton ? '自定义颜色' : null;
   colorButton?.click();
   await sleep(2200);
   result.lightingStatus = Array.from(lighting?.querySelectorAll('[role="status"]') ?? []).map((node) => ({
     text: node.textContent,
     level: node.dataset.level ?? null,
   }));
-  result.lightingColor = lighting?.querySelector('input[type="color"]')?.value ?? null;
+  result.lightingColor = lighting?.querySelector('.lighting-hex')?.value ?? null;
   result.linkAfterLighting = stateText();
 
   section.scrollIntoView({ block: 'start' });

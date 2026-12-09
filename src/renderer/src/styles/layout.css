@@ -35,3 +35,118 @@
   font-size: var(--fs-22);
   letter-spacing: 0.2em;
 }
+
+/*
+ * 设备门禁：没有真机时顶栏以下整块交给它。
+ * 工作台（参数 / EQ / 场景）不挂在 DOM 上，避免演示数据被当成设备读数。
+ */
+.gate {
+  display: grid;
+  place-items: center;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 24px;
+}
+
+.gate-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(560px, 100%);
+  padding: 32px 32px 26px;
+  text-align: center;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-12);
+  background: linear-gradient(180deg, rgba(26, 30, 38, 0.92), rgba(19, 22, 28, 0.94));
+  box-shadow: var(--shadow-pop);
+}
+
+.gate-mark {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  color: var(--accent);
+  border: 1px solid var(--accent-line);
+  border-radius: 50%;
+  background: var(--accent-soft);
+}
+
+.gate-title {
+  margin: 4px 0 0;
+  font-size: var(--fs-22);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.gate-desc {
+  margin: 0;
+  max-width: 460px;
+  color: var(--text-dim);
+  font-size: var(--fs-13);
+  line-height: 1.65;
+}
+
+.gate-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--panel-3);
+  color: var(--text-dim);
+  font-size: var(--fs-12);
+}
+
+.gate-status.is-busy {
+  color: var(--accent);
+}
+
+.gate-status.is-error {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.gate-spinner {
+  display: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: gate-spin 0.9s linear infinite;
+}
+
+.gate-status.is-busy .gate-spinner {
+  display: inline-block;
+}
+
+@keyframes gate-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gate-spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+.gate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.gate-note {
+  margin: 4px 0 0;
+  max-width: 460px;
+  color: var(--muted);
+  font-size: var(--fs-12);
+  line-height: 1.65;
+}

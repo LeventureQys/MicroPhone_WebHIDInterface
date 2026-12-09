@@ -21,7 +21,12 @@ export interface OpenPanelOptions {
 
 export interface ShellOptions {
   store: AppStore;
+  /** 调试模式（`?mock=1`）：顶栏才标"演示"，正常启动没有数据来源可标 */
   mock?: boolean;
+  /** 初始是否锁住工作台（没有设备时只显示门禁提示） */
+  locked?: boolean;
+  /** 门禁提示视图；缺省用一行占位，锁住时不至于露出空白 */
+  gate?: () => HTMLElement;
   /** 一屏工作台：所有主要逻辑都在这里 */
   console: (api: ShellApi) => HTMLElement;
   advanced: () => HTMLElement;
@@ -34,6 +39,16 @@ export interface Shell {
   root: HTMLElement;
   openPanel: (id: PanelId, options?: OpenPanelOptions) => void;
   closePanel: () => void;
+  /**
+   * 锁住 / 放开工作台。
+   *
+   * 锁住时把工作台换成门禁提示：设备没连上时界面上的参数全是演示值，
+   * 放出来就会被当成真机读数（2026-12 需求：必须有设备才允许进入）。
+   * 锁住期间「高级参数」不可用；设备 / 固件 / 设置抽屉仍可打开——
+   * 设备停在 Bootloader 时要靠固件抽屉救回来。
+   */
+  setLocked: (locked: boolean) => void;
+  locked: () => boolean;
 }
 
 const PANEL_META: Record<PanelId, { title: string; subtitle: string; size: 'narrow' | 'medium' | 'wide' }> = {
@@ -57,10 +72,29 @@ export function createShell(opts: ShellOptions): Shell {
   root.append(topbarHost, consoleHost);
 
   let panel: ModalHandle | null = null;
+  let panelId: PanelId | null = null;
+  let locked = opts.locked === true;
+  let gateElement: HTMLElement | null = null;
 
   const closePanel = (): void => {
     panel?.close();
     panel = null;
+    panelId = null;
+  };
+
+  /** 没有门禁视图时的占位：至少让用户知道程序没卡死（样式见 layout.css） */
+  const placeholder = (): HTMLElement => {
+    const node = document.createElement('div');
+    node.className = 'boot-placeholder gate-placeholder';
+    node.textContent = 'MIC STUDIO';
+    return node;
+  };
+
+  const gate = (): HTMLElement => {
+    if (gateElement === null) {
+      gateElement = opts.gate?.() ?? placeholder();
+    }
+    return gateElement;
   };
 
   const panelContent: Record<PanelId, () => HTMLElement> = {
@@ -71,6 +105,8 @@ export function createShell(opts: ShellOptions): Shell {
   };
 
   const openPanel = (id: PanelId, options?: OpenPanelOptions): void => {
+    // 高级参数是设备值的镜像：没设备时它只有演示数据，不许打开
+    if (locked && id === 'advanced') return;
     closePanel();
     const meta = PANEL_META[id];
     const opened = openModal({
@@ -80,6 +116,7 @@ export function createShell(opts: ShellOptions): Shell {
       content: panelContent[id](),
     });
     panel = opened;
+    panelId = id;
     if (options?.section) scrollPanelTo(opened.root, options.section);
   };
 
@@ -111,10 +148,19 @@ export function createShell(opts: ShellOptions): Shell {
 
   let currentConsole: HTMLElement | null = null;
 
+  const destroyConsole = (): void => {
+    if (currentConsole === null) return;
+    (currentConsole as HTMLElement & { destroy?: () => void }).destroy?.();
+    currentConsole.remove();
+    currentConsole = null;
+  };
+
   const mountConsole = (): void => {
-    if (currentConsole) {
-      (currentConsole as HTMLElement & { destroy?: () => void }).destroy?.();
-      currentConsole.remove();
+    destroyConsole();
+    if (locked) {
+      // 门禁节点由 main.ts 持有并复用（状态由它 patch），这里只负责摆位置
+      consoleHost.replaceChildren(gate());
+      return;
     }
     currentConsole = opts.console(api);
     consoleHost.replaceChildren(currentConsole);
@@ -126,6 +172,7 @@ export function createShell(opts: ShellOptions): Shell {
       createTopbar({
         store: opts.store,
         mock: opts.mock,
+        locked,
         onAdvanced: api.openAdvanced,
         onDevice: api.openDevice,
         onSettings: api.openSettings,
@@ -135,6 +182,16 @@ export function createShell(opts: ShellOptions): Shell {
 
   mountChrome();
   mountConsole();
+
+  const setLocked = (next: boolean): void => {
+    if (next === locked) return;
+    locked = next;
+    // 锁住时只收掉「高级参数」：它画的是设备值的镜像，留着就是半屏假数据。
+    // 设备 / 固件 / 设置抽屉是重新连上、救砖的入口，锁住时反而要留着给用户用。
+    if (locked && panelId === 'advanced') closePanel();
+    mountChrome();
+    mountConsole();
+  };
 
   let lastLang = opts.store.get().lang;
   opts.store.onChange((state) => {
@@ -150,5 +207,7 @@ export function createShell(opts: ShellOptions): Shell {
     root,
     openPanel,
     closePanel,
+    setLocked,
+    locked: () => locked,
   };
 }

@@ -158,6 +158,20 @@ function readArg(name: string): string | undefined {
   return hit ? hit.slice(prefix.length) : undefined;
 }
 
+/**
+ * 调试模式：渲染进程 `?mock=1` 时跳过设备门禁，直接进演示数据。
+ *
+ * 入口（都需要显式参数，正常双击启动不会带）：
+ * - `--mock`：开发时不想插设备；
+ * - `--screenshot` / `--exec-file`：验收取证与探针，本来就在"代码调试"范畴；
+ * - `--no-mock`：反过来强制"必须有设备"，用来给门禁页本身截图 / 做自动化。
+ */
+function debugMockBoot(): boolean {
+  if (process.argv.includes('--no-mock') || readArg('no-mock') !== undefined) return false;
+  if (process.argv.includes('--mock') || readArg('mock') !== undefined) return true;
+  return readArg('screenshot') !== undefined || readArg('exec-file') !== undefined;
+}
+
 let studio: BrowserWindow | null = null;
 let voice: VoiceAssistant | null = null;
 let quitting = false;
@@ -218,11 +232,15 @@ app.whenReady().then(() => {
   });
 
   voice = new VoiceAssistant(() => studio, showStudio);
+  const mockBoot = debugMockBoot();
+  logLine(`mock-boot=${mockBoot}`);
   function createStudio(visible: boolean): BrowserWindow {
     const win = createMainWindow({
       width: Number(readArg('width') ?? 0) || undefined,
       height: Number(readArg('height') ?? 0) || undefined,
       additionalArguments: [platformInfoArg],
+      // 只有调试入口才把 `?mock=1` 带进渲染进程：正常启动一律要求先连上设备
+      query: mockBoot ? { mock: '1' } : undefined,
       visible,
     });
     studio = win;

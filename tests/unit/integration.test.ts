@@ -58,6 +58,71 @@ describe('shell', () => {
     transport.close();
   });
 
+  it('keeps the workspace behind the device gate until unlocked', async () => {
+    const transport = new MockTransport({ hz: 1000 });
+    const store = new AppStore(transport, { lang: 'zh' });
+    await transport.open();
+
+    const shell = createShell({
+      store,
+      locked: true,
+      gate: () => {
+        const node = document.createElement('div');
+        node.className = 'fake-gate';
+        node.textContent = 'gate';
+        return node;
+      },
+      console: () => fakeView('console'),
+      advanced: () => fakeView('advanced'),
+      device: () => fakeView('device'),
+      firmware: () => fakeView('firmware'),
+      settings: () => fakeView('settings'),
+    });
+    (document.getElementById('app') as HTMLElement).append(shell.root);
+
+    // 没设备：工作台一帧都不画，只有门禁提示
+    expect(shell.locked()).toBe(true);
+    expect(shell.root.querySelector('.fake-console')).toBeNull();
+    expect(shell.root.querySelector('.fake-gate')).not.toBeNull();
+
+    // 高级参数是设备值的镜像：锁住时按钮禁用、抽屉也打不开
+    const advancedBtn = shell.root.querySelector<HTMLButtonElement>('#advanced-btn');
+    expect(advancedBtn?.disabled).toBe(true);
+    advancedBtn?.click();
+    expect(document.querySelector('.modal .fake-advanced')).toBeNull();
+
+    // 设备抽屉仍要能开：设备停在 Bootloader 时要靠它打开固件升级
+    (shell.root.querySelector('#connect-btn') as HTMLElement).click();
+    expect(document.querySelector('.modal .fake-device')).not.toBeNull();
+    shell.closePanel();
+
+    // 设备就绪 → 放开工作台
+    shell.setLocked(false);
+    expect(shell.locked()).toBe(false);
+    expect(shell.root.querySelector('.fake-console')).not.toBeNull();
+    expect(shell.root.querySelector('.fake-gate')).toBeNull();
+    expect(shell.root.querySelector<HTMLButtonElement>('#advanced-btn')?.disabled).toBe(false);
+
+    (shell.root.querySelector('#advanced-btn') as HTMLElement).click();
+    expect(document.querySelector('.modal .fake-advanced')).not.toBeNull();
+
+    // 掉线 → 重新锁住：工作台与高级参数必须撤掉
+    shell.setLocked(true);
+    expect(shell.root.querySelector('.fake-console')).toBeNull();
+    expect(shell.root.querySelector('.fake-gate')).not.toBeNull();
+    expect(document.querySelector('.modal')).toBeNull();
+
+    // 但设备 / 固件抽屉是重新连上、救砖的入口，锁住时不能被一起收掉
+    shell.openPanel('device');
+    expect(document.querySelector('.modal .fake-device')).not.toBeNull();
+    shell.closePanel();
+    shell.openPanel('firmware');
+    expect(document.querySelector('.modal .fake-firmware')).not.toBeNull();
+    shell.closePanel();
+
+    transport.close();
+  });
+
   it('rebuilds the console when the language changes', async () => {
     const transport = new MockTransport({ hz: 1000 });
     const store = new AppStore(transport, { lang: 'zh' });

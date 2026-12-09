@@ -152,7 +152,7 @@ const SETUP = `(() => {
       window.__loadHammer.tone += 1;
     }
     if (step % 8 === 3) {
-      document.querySelector('.switch-item--light .segmented--modes .seg-btn[data-value="' + (step % 8) + '"]')?.click();
+      document.querySelector('.switch-item--light .lighting-swatch[data-mode="' + (step % 7) + '"]')?.click();
       window.__loadHammer.lighting += 1;
     }
     if (step % 12 === 5) {

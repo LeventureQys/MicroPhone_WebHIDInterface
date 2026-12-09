@@ -259,6 +259,9 @@ class HidDevice:
             wait = kernel32.WaitForSingleObject(self._write_event, timeout_ms)
             if wait != 0:
                 kernel32.CancelIoEx(self.handle, ctypes.byref(overlapped))
+                # 与 read() 一样必须回收：OVERLAPPED 在栈上，取消后不复位就返回，
+                # 内核完成时仍会往这块已经释放的内存写，直接 0xC0000005
+                kernel32.GetOverlappedResult(self.handle, ctypes.byref(overlapped), ctypes.byref(written), True)
                 raise TimeoutError(f"WriteFile timeout {timeout_ms} ms")
             if not kernel32.GetOverlappedResult(self.handle, ctypes.byref(overlapped), ctypes.byref(written), False):
                 raise OSError(f"GetOverlappedResult(write) failed: {ctypes.get_last_error()}")

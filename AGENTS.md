@@ -50,6 +50,7 @@ $env:PATH = "C:\Users\a5935\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\n
 .\start.cmd app             # 启动 out/ 构建产物（源码比产物新时自动重建）
 .\start.cmd app -Rebuild    # 强制重建后启动
 .\start.cmd -Bridge         # 额外拉起 WebHID 虚拟桥接（127.0.0.1:8765），退出时自动关闭
+.\start.cmd -Mock           # 调试：跳过设备门禁，用演示数据直接进工作台（Electron --mock）
 .\start.cmd -Sandboxed      # 不给 Electron 加 --no-sandbox（仅本机 Chromium 沙箱正常时）
 ```
 
@@ -123,7 +124,7 @@ Ground truth（地址 / 标定 / 权限 / 默认值，唯一权威）：`Documen
 
 Electron 主进程只负责窗口、菜单、WebHID 会话策略与 IPC；渲染进程是唯一业务层：`AppStore` 是状态唯一写入口，参数改动经 `Transport` 出站（Alpha 用 `MockTransport`），`EqModel` + `computeCurve` 产出曲线数据、Canvas 分层绘制。主进程不参与业务计算，渲染进程不碰 Node API。
 
-界面是**一屏工作台**（`ui/views/console-view.ts`），没有导航与路由：所有日常逻辑同屏——顶部一键场景（`domain/scenes.ts`，顺序 安静房间 → 游戏 → 播客 → 唱歌 → 自定义，2026-11-22 起「会议」改名「游戏」；每个场景的快速调音与音色改动由 `domain/scene-presets.ts` 自动保存（静音 / 监听 / 灯效是全局开关，不记进场景；换音色也不退出场景），卡片右侧「复位」清回出厂预设，复位前会确认；每个参数 / EQ 段旁还有一枚「恢复」，撤销到场景刚应用时的基准值（设备回读算基准，不算用户改动）），左侧实时电平 + 只读增益 + 设备摘要，中间**噪声门阈值 / 压缩器阈值 / 防爆音**（三行各带模块开关，直接写协议 dB，不再是 0..100 抽象强度）、音色（原声 / 人声增强 / 温暖 / 明亮 / 自定义，启动默认「自定义」）、三个输入开关（麦克风静音 / 监听 / 电平信号静音），右侧 7 段音色曲线，底部环境降噪与**灯效开关 + 0–6 模式**（与高级参数同一组寄存器）。**主界面曲线在任何音色下都可拖 / 滚轮调 Q**，卡头「恢复默认」回当前音色的默认曲线（2026-11-25 起不再有「逐段精调」跳抽屉的按钮）。协议原始参数收进顶栏「高级参数」抽屉（`ui/views/advanced-view.ts`，由 `ui/modal.ts` 承载），设备与设置也以抽屉打开，不切页。`domain/quick-controls.ts` 只保留固定音色表、自定义曲线比较与防爆音使能换算，不再做强度↔阈值映射。
+界面是**一屏工作台**（`ui/views/console-view.ts`），没有导航与路由：所有日常逻辑同屏——顶部一键场景（`domain/scenes.ts`，顺序 安静房间 → 游戏 → 播客 → 唱歌 → 自定义，2026-11-22 起「会议」改名「游戏」；每个场景的快速调音与音色改动由 `domain/scene-presets.ts` 自动保存（静音 / 监听 / 灯效是全局开关，不记进场景；换音色也不退出场景），卡片右侧「复位」清回出厂预设，复位前会确认；每个参数 / EQ 段旁还有一枚「恢复」，撤销到场景刚应用时的基准值（设备回读算基准，不算用户改动）），左侧实时电平 + 只读增益 + 设备摘要，中间**噪声门阈值 / 压缩器阈值 / 防爆音**（三行各带模块开关，直接写协议 dB，不再是 0..100 抽象强度）、音色（原声 / 人声增强 / 温暖 / 明亮 / 自定义，启动默认「自定义」）、三个输入开关（麦克风静音 / 监听 / 电平信号静音），右侧 7 段音色曲线，底部环境降噪与**灯效开关 + 颜色色板**（7 个预设色块 + 1 个彩虹自定义格；色板与高级参数同一组寄存器）。**主界面曲线在任何音色下都可拖 / 滚轮调 Q**，卡头「恢复默认」回当前音色的默认曲线（2026-11-25 起不再有「逐段精调」跳抽屉的按钮）。协议原始参数收进顶栏「高级参数」抽屉（`ui/views/advanced-view.ts`，由 `ui/modal.ts` 承载），设备与设置也以抽屉打开，不切页。`domain/quick-controls.ts` 只保留固定音色表、自定义曲线比较与防爆音使能换算，不再做强度↔阈值映射。
 
 设备抽屉（`ui/views/device-view.ts`）走 `device/webhid/` 适配层调用第三方套件：只做「发现设备 / 开关设备 / 报告解码」，不参与参数 ↔ 字节映射，因此**不实现** `Transport`，`AppStore` 的 Mock 链路不变。详见 §WebHID 接入。
 
@@ -138,6 +139,8 @@ Electron 主进程只负责窗口、菜单、WebHID 会话策略与 IPC；渲染
 - `src/renderer/src/domain/scene-presets.ts`：场景的可编辑值（localStorage `micstudio.scenes` / 自定义曲线 `micstudio.customEq`；改一项存一项，复位只清当前场景）
 - `src/renderer/src/domain/defaults.ts`：产品默认值（可调参数和 EQ 默认值从参数表 V0.4 派生）
 - `src/renderer/src/domain/quick-controls.ts`：固定音色表、自定义曲线比较、防爆音使能换算（不再做 0..100 强度映射）
+- `src/renderer/src/domain/lighting.ts`：灯效预设色表（`LIGHT_PRESET_COLORS`，0–6 的参考色，待固件真值）+ HEX/RGB/HSV 换算 + 自定义色记忆（localStorage `micstudio.lightColor`）
+- `src/renderer/src/ui/lighting-palette.ts`：主界面 / 高级参数共用的灯效色板（预设色块 + 彩虹自定义格 + HSV 色板；预设写 `rgb.Mode`、自定义写 `0x2076`–`0x2078` 后切 7）
 - `src/renderer/src/device/webhid`：webhid-kit 适配层（`types` 契约 / `kit` 唯一 import / `session` 状态机）
 - `src/renderer/src/device/registers.ts`：寄存器真值表（地址 / 原始值域 / 标定 / 权限 / 默认值）+ `toRaw`/`fromRaw`；`domain/params.ts` 的 46 项由它派生
 - `src/renderer/src/device/proto`：参数协议纯函数层（`crc` CRC-16 / `frame` 组帧与流式拆帧 / `codec` 编解码 / `timing` 唯一定时器出口 / `session` 串行队列 + 超时重试 + 写合并 + 电平轮询）
@@ -207,6 +210,10 @@ Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
 1. 参数 ↔ 字节映射已由 `device/proto/**`（参数协议）与 `device/dfu/**`（SigmaBus/DFU）实现；`device/webhid-transport.ts` 是真实实现，不再是 Alpha 桩。
 2. 真机通道的 `select-hid-device` 改为**按 `Usage Page 0xFF01 / Usage 0x01` 白名单放行**（`shared/webhid-whitelist.ts` 的 `shouldAllowSelection`：空白名单→拒；entries 非空→放；vids/pids 全空→放；否则按 VID/PID 复核）。usage 过滤实际发生在渲染进程 `requestDevice({ filters })`。
 3. 上游 `forget()` 只撤销本会话授权，不等于操作系统级撤销。
+
+**启动门禁（2026-12 用户要求"没有设备就不要进模拟数据模式，必须有设备才允许进入，否则都要提示"；追加要求"任何情况只要设备不在线就离开界面、进提示页"）**：正常启动先把工作台挡在门禁后面——没连上真机就只显示 `ui/views/gate-view.ts` 的提示卡（标题 / 说明 / 三个出口：连接设备、重新检测、设备与设置），顶栏只写「未连接」（传输态 / 同步相位在锁住时一律隐藏，不摆"同步失败 / 连接异常"这种用户没处处理的字）、`高级参数` 禁用；`console-view` 与高级参数**根本不挂进 DOM**，演示数据不会被当成设备读数。放行规则只有一处（`app/workspace-gate.ts` 的 `workspaceAllowed`）：**只有 `ready` 与 `dfu` 放行**；`error`（掉线 / 参数同步失败 / 停在 Bootloader）与 `idle`（用户主动断开 / 从没连过）**一律回提示页**——以前"句柄还在就放进工作台"的救砖例外已取消：那种状态设备根本不答参数，进去只会看到改不动的界面加"设备没有应答"。救砖改从门禁的「设备与设置 → 固件升级」进（`DeviceLink` 仍保留裸通道给 DFU 用，`FirmwareController.deviceMode()` 返回 `bootloader`）。`main.ts` 的 `renderGate()` 订阅 `link` + `webhid` 状态：就绪自动 `shell.setLocked(false)`；一旦不是 ready/dfu 且状态不是 `connecting`（打开设备的过程）就**立刻** `shell.setLocked(true)`（不再有掉线宽限）。`shell.setLocked(true)` 只收掉「高级参数」抽屉，设备 / 固件 / 设置抽屉留在原处（重连与救砖要用）。门禁探测只问 `getDevices()` 并按 VID/PID 过滤，2.5 s 超时显示「查找设备超时，请点「重新检测」」（本机沙箱下 `getDevices()` 偶发不返回，2026-12-09 实测；超时 ≠ 确实没设备）；链路错误只进提示卡的悬停 `title` 与控制台日志，主文案固定是「设备不在线，请连接设备」。语音助手同样过门禁（`installVoiceControl(..., { allowDemo })`），非调试模式报 `unavailable`，不许改演示参数。
+
+**唯一的"无设备也进"入口是代码调试**：渲染进程 URL 带 `?mock=1`（`app/boot-mode.ts` 的 `isDebugMockBoot`）；主进程 `--mock` 会带上它，`--screenshot` / `--exec-file` 这两个验收取证参数也算调试入口（否则 70+ 探针与 `pnpm run screenshot` 会全拍到门禁页），`--no-mock` 反过来强制门禁（给门禁页截图 / 自动化用）。开发态：`.\start.cmd -Mock`。顶栏只在调试模式下标「演示 / 演示数据」；正常启动即使内部还挂 `MockTransport` 兜底也显示「未连接」。单测：`tests/unit/workspace-gate.test.ts`（放行规则与相位）、`tests/unit/gate-view.test.ts`（文案 / 相位 / 禁用 / 切语言）、`tests/unit/integration.test.ts` 的「keeps the workspace behind the device gate until unlocked」；端到端探针 `scripts/probes/gate-phase.js`（相位采样，截图 `artifacts/shot-gate.png`）与 `scripts/probes/gate-unlock.js`（连虚拟设备进工作台 → 断开回门禁，需先 `pnpm run vdevice`；截图 `artifacts/gate-unlock.png`）。
 
 **后台自动连接（2026-11-07，`device/auto-connect.ts`；2026-11-13 降频）**：应用启动后在后台检查系统里的 `VID 0x0A67 / PID 0x0010`（M001）；设备插着但上位机没连上就自动 `connect('native')` + `link.attach()`，不必用户先点「连接」再点「打开」。**2026-11-13 起不再每 1.5 s 轮询**：`WebHidSession.watchNative()` 订阅 `navigator.hid` 的 connect/disconnect（插拔立即触发，300 ms 合并），轮询只作 5 s 兜底；探测走 `kit.probeNative(vid, pid)`——只问 `getDevices()` 并按 VID/PID 过滤，**不解析系统里其它 HID（键盘鼠标）的报告描述符、不构造 `NativeHidHandle`**，解决用户反馈的“上位机不需要频繁查询 USB 连接状态和获取设备描述符”。只在真机通道生效：连的是虚拟桥接（`ready` + `virtual`）时完全不碰；用户在设备页点「断开 / 关闭」→ `pause()`，要等设备拔掉一次或再次手动连接才重新自动连；升级中（`status='dfu'`）与正在连接时不动；参数同步失败时看 `wasReady`：**从没连上过**（开机就在 Bootloader）立即 `parked` 停手，避免一直对着升级模式空转；**连上过再掉下去**则按失败退避重试（最多 `maxAttempts`=3 次）后才 `parked`，设备刚复位 / 还没缓过来时能自己连回来。设置页「通道」卡有开关（`micstudio.autoConnect`，默认开，老配置缺键时按开处理）。实测（2026-11-07，本机真插 M001）：启动日志 `[auto-connect] 发现 USB Audio Device（native-0a67-0010-0），尝试自动连接` → `自动连接成功`，顶栏直接「已连接 / 已同步」，回读增益 97/34。`WebHidSession` 为此补了 `probeNative(target?)`（会话没连上时也能只读探测，不建设备表）、`watchNative()` 与 `nativeAvailable()`；`refresh()` 在设备表没变时不再 patch。
 
@@ -666,7 +673,7 @@ Fix（已落盘）：
 - **场景改名**：`SceneId` 的 `meeting` → `game`（会议 → 游戏，处理链数值不变）。改 id 会牵连 `SCENE_ICON`、i18n `console.scene.game*`、`fulltest-u.mjs` / `ui-e2e-full.mjs` / `verify-buglist-20261113.mjs` 里的场景 id 断言，改的时候一起搜。
 - **V0.3 时的产品默认覆盖（V0.4 已收录）**：参数表 V0.3 是真值来源，产品要求与表不同时用 `PRODUCT_PARAM_DEFAULTS`（三分频动态默认关 `drc3.Enable=0`）与 `PRODUCT_BAND_FREQS`（3–7 段频点 63/250/1k/4k/12.5k）覆盖。设备上电加载的那份预设由固件按表决定：`复位全部参数`/场景会写 0，但开机回读仍是固件的值，除非固件改 G 列。
 - **启动默认「自定义」**：`quick-controls.DEFAULT_TONE='custom'` + `AppState.activeScene` 默认 `'custom'`；`domain/scene-presets.ts` 的 `loadCustomEq()` 在 `createConsoleView()` 开头把上次的曲线套到 `bands` 上（`setBands` 在 `sync!=='ready'` 时不发帧，连上设备后仍由回读接管）。
-- **灯效上主页**：`快捷开关` 卡现在是两列——`环境降噪 + 档位` 与 `灯效 + 模式 0–7`（`switch-item--light`、`segmented--modes`：8 个 chip 等分压缩，窄列里每个 ~11–15 px）。与高级参数「灯效」是同一组参数 id（`rgb.OnOff`/`rgb.Mode`），联动同 store。**不要**把它做成跨两列的 `switch-item--wide`：那样中栏会多出 ~70 px，1266×783 下「快速调音」卡会被挤到内部滚动甚至压住下面的卡。
+- **灯效上主页**：`快捷开关` 卡现在是两列——`环境降噪 + 档位` 与 `灯效 + 颜色色板`（`switch-item--light`、`lighting-palette--console`：4×2 个 20 px 色块；7 个预设 + 1 个彩虹自定义格）。与高级参数「灯效」是同一组参数 id（`rgb.OnOff`/`rgb.Mode`），联动同 store；点自定义格在色块右侧弹出 HSV 浮层。**不要**把它做成跨两列的 `switch-item--wide`：那样中栏会多出 ~70 px，1266×783 下「快速调音」卡会被挤到内部滚动甚至压住下面的卡。**也不要**再改回数字 chip：0–7 的模式编号不直观，而且高级参数里 8 个 chip 会超出卡片 23 px（见 `灯效色板-20261210.md`）。
 - **阈值行开关位置**：`.pfield--toggle .macro-toggle { margin-left: 0 }` + 读数 `margin-left:auto`。旧写法把开关顶到右边，读数宽度一变（−80 dB / −4.1 dB）开关就横向跳（问题单第 1 条）。
 - **一屏工作台的纵向预算很紧**：1266×783 下中栏只差十几像素就会出滚动条。`.tune-grid` gap 10 / 分组 `padding-top: 12` / `.pfield--macro .pfield-head` 2px / `.macro-range` 22px 都是为这个尺寸压出来的；再加控件先跑 `node scripts/probes/inspect-console-budget.mjs`（看 `scrollable.scroll` / 标签是否省略 / 模式 chip 宽度）再改。中栏 `.card-body` 有 `overflow-y:auto` 兜底：窗口低于 ~700 高时内部滚动，而不是让「输入开关」压到「快捷开关」上。
 - **`复位全部参数` 改成按批写**：`ui/views/settings-view.ts` 6 项一批、批间隔 320 ms（> `writeThrottleMs` 300，保证每批单独成帧），7 段 EQ 一段一次；设备已经 `sync==='error'` 就停手。**起因**：真机（V0.0.6）在一次性写回几十项之后 HID 不再吃 OUT 报告（`WriteFile timeout`、product string 变空、Modbus/DFU 都不应答），只能物理拔插——旧版和新版都能复现，属于固件侧问题（见修复记录 §5），上位机只能降低触发概率。

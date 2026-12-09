@@ -10,6 +10,8 @@ export interface WindowOptions extends WindowSize {
   readonly visible?: boolean;
   /** 追加到渲染进程 argv，preload 用它接收主进程掌握的版本/区域信息 */
   readonly additionalArguments?: readonly string[];
+  /** 追加到页面 URL 的查询参数（`mock=1` 这类调试开关，渲染进程用 location.search 读） */
+  readonly query?: Readonly<Record<string, string>>;
 }
 
 export function createMainWindow(options: WindowOptions = {}): BrowserWindow {
@@ -35,9 +37,14 @@ export function createMainWindow(options: WindowOptions = {}): BrowserWindow {
 
   const devUrl = process.env.ELECTRON_RENDERER_URL;
   if (devUrl) {
-    void win.loadURL(devUrl);
+    const url = new URL(devUrl);
+    for (const [key, value] of Object.entries(options.query ?? {})) url.searchParams.set(key, value);
+    void win.loadURL(url.toString());
   } else {
-    void win.loadFile(path.join(__dirname, '../renderer/index.html'));
+    void win.loadFile(
+      path.join(__dirname, '../renderer/index.html'),
+      options.query ? { query: { ...options.query } } : undefined,
+    );
   }
 
   win.webContents.on('did-fail-load', (_event, code, description) => {

@@ -1,4 +1,4 @@
-// v1.5.0 · 灯效自定义配色（0x2076–0x2078 → 0x2073=7）真机取证，结束时把模式切回原值
+// v1.5.0 · 灯效色板自定义色（0x2076–0x2078 → 0x2073=7）真机取证，结束还原原色与原模式
 //   electron.exe . --screenshot=artifacts/v15/light-custom-real.png --exec-file=scripts/probes/v15-light-ui.js --no-sandbox
 (async () => {
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -18,53 +18,37 @@
       text: node.textContent,
       level: node.dataset.level ?? null,
     }));
-  const button = (label) =>
-    Array.from(section.querySelectorAll('button')).find((node) => node.textContent === label);
-  const picker = section.querySelector('input[type="color"]');
+  const hexInput = section.querySelector('.lighting-hex');
   const activeMode = () =>
-    section.querySelector('[data-param="rgb.Mode"] .seg-btn.is-active')?.dataset.value ?? null;
+    section.querySelector('[data-param="rgb.Mode"] .lighting-swatch.is-active')?.dataset.mode ?? null;
 
-  result.before = {
-    color: picker?.value ?? null,
-    hex: section.querySelector('.rgb-custom output')?.textContent ?? null,
-    mode: activeMode(),
-    modeLabel: section.querySelector('.pfield-head .pfield-label')?.textContent ?? null,
-    statuses: statuses(),
-  };
+  result.before = { color: hexInput?.value ?? null, mode: activeMode(), statuses: statuses() };
+  const originalColor = result.before.color;
+  const originalMode = result.before.mode;
 
-  button('读取配色')?.click();
-  await sleep(1500);
-  result.afterRead = {
-    color: picker?.value ?? null,
-    hex: section.querySelector('.rgb-custom output')?.textContent ?? null,
-    statuses: statuses(),
-  };
+  // 打开自定义色板（会切到自定义模式并回读设备颜色）
+  section.querySelector('.lighting-swatch[data-mode="7"]')?.click();
+  await sleep(1800);
+  result.afterOpen = { color: hexInput?.value ?? null, mode: activeMode(), statuses: statuses() };
 
-  picker.value = '#123456';
-  picker.dispatchEvent(new Event('input', { bubbles: true }));
-  await sleep(200);
-  result.picked = { color: picker.value, hex: section.querySelector('.rgb-custom output')?.textContent ?? null };
-  button('应用配色到模式 7')?.click();
+  if (hexInput) {
+    hexInput.value = '#123456';
+    hexInput.dispatchEvent(new Event('change', { bubbles: true }));
+  }
   await sleep(2500);
-  result.afterApply = {
-    color: picker?.value ?? null,
-    hex: section.querySelector('.rgb-custom output')?.textContent ?? null,
-    mode: activeMode(),
-    modeLabel: section.querySelector('.pfield-head .pfield-label')?.textContent ?? null,
-    statuses: statuses(),
-  };
+  result.afterApply = { color: hexInput?.value ?? null, mode: activeMode(), statuses: statuses() };
 
-  // 切回原来的灯效模式，别把设备留在自定义模式
-  const original = result.before.mode;
-  if (original !== null) {
-    section.querySelector(`[data-param="rgb.Mode"] .seg-btn[data-value="${original}"]`)?.click();
+  // 还原测试前的自定义色与模式，别把设备留在测试色
+  if (hexInput && originalColor) {
+    hexInput.value = originalColor;
+    hexInput.dispatchEvent(new Event('change', { bubbles: true }));
     await sleep(1800);
   }
-  result.restored = {
-    mode: activeMode(),
-    modeLabel: section.querySelector('.pfield-head .pfield-label')?.textContent ?? null,
-    statuses: statuses(),
-  };
+  if (originalMode !== null) {
+    section.querySelector(`.lighting-swatch[data-mode="${originalMode}"]`)?.click();
+    await sleep(1200);
+  }
+  result.restored = { color: hexInput?.value ?? null, mode: activeMode(), statuses: statuses() };
 
   section.scrollIntoView({ block: 'start' });
   await sleep(300);

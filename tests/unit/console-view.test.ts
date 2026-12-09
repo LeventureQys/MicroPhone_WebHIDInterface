@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { RegisterAccess } from '../../src/renderer/src/device/register-access';
 import { AppStore } from '../../src/renderer/src/domain/state';
 import { setLang } from '../../src/renderer/src/i18n';
 import { createConsoleView, type ConsoleApi } from '../../src/renderer/src/ui/views/console-view';
@@ -12,14 +13,36 @@ class FakeResizeObserver {
 
 const NO_API: ConsoleApi = { openDevice: () => undefined, openAdvanced: () => undefined };
 
-function mount(api: ConsoleApi = NO_API) {
+function mount(api: ConsoleApi = NO_API, registers?: RegisterAccess) {
   const transport = new FakeTransport('mock');
   const store = new AppStore(transport, { lang: 'zh' });
-  const view = createConsoleView(store, transport, api);
+  const view = createConsoleView(store, transport, api, undefined, registers);
   document.body.append(view);
   const destroy = (view as HTMLElement & { destroy?: () => void }).destroy;
-  return { store, view, destroy };
+  return { store, view, transport, destroy };
 }
+
+/** 只记写入；写 0x2073 时像真机回读一样回填 store */
+function fakeRegisters(transport: FakeTransport, store: AppStore) {
+  const writes: Array<Array<{ addr: number; raw: number }>> = [];
+  const registers: RegisterAccess = {
+    current: () => transport,
+    ready: () => true,
+    read: async (_target, addresses) => new Map(addresses.map((addr) => [addr, 255])),
+    write: async (_target, entries) => {
+      writes.push(entries.map((entry) => ({ addr: entry.addr, raw: entry.raw })));
+      for (const entry of entries) {
+        if (entry.addr === 0x2073) store.applyEcho('rgb.Mode', entry.raw);
+      }
+    },
+  };
+  return { registers, writes };
+}
+
+const flush = async (): Promise<void> => {
+  await Promise.resolve();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+};
 
 const text = (node: Element | null): string => node?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 
@@ -221,24 +244,71 @@ describe('console view', () => {
     destroy?.();
   });
 
-  it('puts the lighting switch and mode on the main screen (buglist 2026-11-22 #5)', () => {
+  it('puts the lighting switch and a color palette on the main screen (buglist 2026-11-22 #5)', () => {
     const { store, view, destroy } = mount();
     const lightSwitch = view.querySelector<HTMLElement>('.switch-item--light [data-param="rgb.OnOff"]');
     expect(text(lightSwitch?.querySelector('.switch-label') ?? null)).toBe('灯效');
-    const mode = view.querySelectorAll<HTMLElement>('.switch-item--light [data-param="rgb.Mode"] .seg-btn');
-    // V0.5：0x2073 上限 6→7，7 = 自定义灯效，主界面 chip 也是 0…7
-    expect(Array.from(mode).map((node) => node.dataset.value)).toEqual(['0', '1', '2', '3', '4', '5', '6', '7']);
+    const swatches = view.querySelectorAll<HTMLElement>('.switch-item--light [data-param="rgb.Mode"] .lighting-swatch');
+    // 7 个预设色 + 最后 1 个自定义色；界面上只有色块，不出现模式编号
+    expect(Array.from(swatches).map((node) => node.dataset.mode)).toEqual(['0', '1', '2', '3', '4', '5', '6', '7']);
+    expect(text(view.querySelector('.switch-item--light .lighting-palette'))).toBe('');
+    expect(view.querySelector('.switch-item--light .seg-btn')).toBeNull();
 
     // 与高级参数里的灯效是同一个参数 id：主界面改 → store 变 → 高级参数回填
     lightSwitch?.querySelector<HTMLInputElement>('input')?.click();
     expect(store.get().params['rgb.OnOff']).toBe(0);
-    mode[5].click();
+    swatches[5].click();
     expect(store.get().params['rgb.Mode']).toBe(5);
+    expect(swatches[5].getAttribute('aria-pressed')).toBe('true');
     // 反向：外部（高级参数）改动回填主界面
     store.setParam('rgb.Mode', 2);
     expect(
-      view.querySelector('.switch-item--light [data-param="rgb.Mode"] .seg-btn.is-active')?.getAttribute('data-value'),
+      view.querySelector('.switch-item--light [data-param="rgb.Mode"] .lighting-swatch.is-active')?.getAttribute('data-mode'),
     ).toBe('2');
+    destroy?.();
+  });
+
+  it('lets the main screen pick a custom color and keeps preset/custom exclusive', async () => {
+    const transport = new FakeTransport('mock');
+    const store = new AppStore(transport, { lang: 'zh' });
+    const { registers, writes } = fakeRegisters(transport, store);
+    const view = createConsoleView(store, transport, NO_API, undefined, registers);
+    document.body.append(view);
+    const destroy = (view as HTMLElement & { destroy?: () => void }).destroy;
+
+    const custom = view.querySelector<HTMLButtonElement>('.switch-item--light .lighting-swatch--custom');
+    expect(custom?.disabled).toBe(false);
+    custom!.click();
+    await flush();
+    expect(store.get().params['rgb.Mode']).toBe(7);
+    expect(custom!.getAttribute('aria-pressed')).toBe('true');
+    // 选自定义只切模式，不先写一份颜色
+    expect(writes).toEqual([[{ addr: 0x2073, raw: 7 }]]);
+
+    const popover = document.querySelector<HTMLElement>('.lighting-popover');
+    expect(popover?.hidden).toBe(false);
+    const hex = popover!.querySelector<HTMLInputElement>('.lighting-hex')!;
+    hex.value = '#1279ab';
+    hex.dispatchEvent(new Event('change', { bubbles: true }));
+    await flush();
+    expect(writes).toEqual([
+      [{ addr: 0x2073, raw: 7 }],
+      [
+        { addr: 0x2076, raw: 18 },
+        { addr: 0x2077, raw: 121 },
+        { addr: 0x2078, raw: 171 },
+      ],
+    ]);
+    expect(document.querySelector('.lighting-popover .lighting-status')?.textContent).toBe('已应用颜色。');
+
+    // 互斥：点预设后模式换回去，自定义浮层收起、自定义格子不再选中
+    view.querySelector<HTMLElement>('.switch-item--light .lighting-swatch[data-mode="2"]')!.click();
+    expect(store.get().params['rgb.Mode']).toBe(2);
+    expect(popover?.hidden).toBe(true);
+    expect(custom!.getAttribute('aria-pressed')).toBe('false');
+
+    // 用户不需要知道「第 7 个点是自定义」：界面上没有任何模式编号文案
+    expect(view.textContent).not.toContain('模式 7');
     destroy?.();
   });
 

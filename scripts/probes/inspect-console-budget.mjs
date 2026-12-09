@@ -8,10 +8,11 @@
  *     `scroll=true` 说明已经溢出（会出现内部滚动条，或者控件压到下面的卡上）；
  *   - `inputs`：三个输入开关的位置（它们是最容易被挤下去的一组）；
  *   - `labels`：快捷开关两列的标签是否被省略号截断（英文 `Noise cancellation` 会先顶不住）；
- *   - `modeWidths`：灯效 0–7 模式每个 chip 的实际宽度（窄列下最小约 11 px）；
+ *   - `swatchWidths`：灯效色板每个色块的实际宽度（主界面 20 px；4×2 网格）；
  *   - `sceneRow`：场景按钮与「复位」按钮的高度（必须一致）。
  *
- * 2026-11-22 这一轮就是靠它把「灯效」压进两列、把 `.tune-grid` 间距收紧到不出滚动条。
+ * 2026-11-22 这一轮就是靠它把「灯效」压进两列、把 `.tune-grid` 间距收紧到不出滚动条；
+ * 2026-12-10 灯效改成色板后，`modeWidths` 换成 `swatchWidths`。
  */
 import path from 'node:path';
 import { writeFileSync } from 'node:fs';
@@ -33,7 +34,7 @@ const STATE = `(() => {
       text: node.textContent,
       clipped: node.scrollWidth > node.clientWidth + 1,
     })),
-    modeWidths: Array.from(document.querySelectorAll('.segmented--modes .seg-btn')).map((node) => Math.round(node.getBoundingClientRect().width)),
+    swatchWidths: Array.from(document.querySelectorAll('.switch-item--light .lighting-swatch')).map((node) => Math.round(node.getBoundingClientRect().width)),
     sceneRow: Array.from(document.querySelectorAll('.scene-btn, .scene-reset')).map((node) => Math.round(node.getBoundingClientRect().height)),
   });
 })()`;

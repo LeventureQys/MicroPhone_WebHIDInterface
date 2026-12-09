@@ -19,8 +19,10 @@ const SYNC_KEY: Record<string, string> = {
 
 export interface TopbarOptions {
   store: AppStore;
-  /** Alpha 的数据源是 Mock：状态 pill 加标识，避免被读成真机已连接 */
+  /** 调试模式（`?mock=1`）才把 Mock 标成"演示"；正常启动没有数据来源可标 */
   mock?: boolean;
+  /** 设备门禁锁住工作台：高级参数不可用，数据来源显示"未连接" */
+  locked?: boolean;
   onAdvanced: () => void;
   onDevice: () => void;
   onSettings: () => void;
@@ -108,6 +110,11 @@ export function createTopbar(opts: TopbarOptions): HTMLElement {
 
   const advanced = toolButton('advanced-btn', t('topbar.advanced'), icon('sliders', 16), () => opts.onAdvanced());
   advanced.title = t('topbar.advancedHint');
+  if (opts.locked) {
+    // 高级参数是设备值的镜像：没设备时打开它只有演示数据
+    advanced.disabled = true;
+    advanced.title = t('topbar.advancedLockedHint');
+  }
   const settings = toolButton('settings-btn', t('topbar.settings'), icon('gear', 16), () => opts.onSettings());
 
   const lang = segmented<'zh' | 'en'>({
@@ -131,15 +138,32 @@ export function createTopbar(opts: TopbarOptions): HTMLElement {
   const syncState = (): void => {
     const state = opts.store.get();
     const kind = opts.store.channelKind();
+    // 门禁锁住时顶栏只说"未连接"：传输态 / 同步相位是设备链路内部的事，
+    // 摆出来只会让用户看到"同步失败 / 连接异常"这种没处处理的字（2026-12 反馈）
+    if (opts.locked) {
+      sourcePill.classList.remove('is-demo');
+      sourceText.textContent = t('sync.source.none');
+      pill.hidden = true;
+      syncPill.hidden = true;
+      device.dataset.tone = 'idle';
+      device.setAttribute('aria-label', `${t('topbar.connect')}: ${sourceText.textContent}`);
+      return;
+    }
+    // 「演示」只属于调试模式：正常启动时 Mock 只是门禁后面的兜底通道，不能读成数据来源
+    const demo = opts.mock === true && kind === 'mock';
     pill.className = `state-pill state-pill--${state.transport}`;
     pillText.textContent = t(STATE_KEY[state.transport] ?? 'topbar.state.idle');
     // 「演示」小标只属于 Mock 通道：连上真机后必须消失，否则和「已连接」胶囊自相矛盾
-    if (mockTag) mockTag.hidden = kind !== 'mock';
+    if (mockTag) mockTag.hidden = !demo;
 
-    // 数据来源：只有真机通道且已就绪才算"已连接"，其余一律按演示数据标注
+    // 数据来源：只有真机通道且已就绪才算"已连接"；调试模式标演示，其余一律"未连接"
     const connected = kind === 'webhid' && state.transport === 'ready';
-    sourcePill.classList.toggle('is-demo', !connected);
-    sourceText.textContent = connected ? t('sync.source.device') : t('sync.source.demo');
+    sourcePill.classList.toggle('is-demo', demo && !connected);
+    sourceText.textContent = connected
+      ? t('sync.source.device')
+      : demo
+        ? t('sync.source.demo')
+        : t('sync.source.none');
 
     syncPill.className = `state-pill state-pill--sync state-pill--${state.sync}`;
     syncText.textContent = t(SYNC_KEY[state.sync] ?? 'sync.phase.idle');
@@ -151,14 +175,17 @@ export function createTopbar(opts: TopbarOptions): HTMLElement {
         ? 'error'
         : state.transport === 'connecting' || state.sync === 'syncing'
           ? 'busy'
-          : kind === 'mock'
+          : demo
             ? 'demo'
             : connected
               ? 'ok'
               : 'idle';
     device.dataset.tone = tone;
     pill.hidden = !(state.transport === 'error' || state.transport === 'connecting');
-    syncPill.hidden = kind === 'mock' && state.sync === 'idle';
+    // 同步相位只在"有真机"或"正在同步"时露出：
+    // 门禁后面 Mock 通道也会把 sync 置 ready，直接显示"已同步"会和"未连接"自相矛盾；
+    // 掉线后残留的 sync=error 也不摆在这里（真正的原因在门禁上）
+    syncPill.hidden = !(connected || state.sync === 'syncing');
     device.setAttribute(
       'aria-label',
       `${t('topbar.connect')}: ${sourceText.textContent} · ${pillText.textContent} · ${syncText.textContent}`,

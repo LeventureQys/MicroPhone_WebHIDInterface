@@ -144,7 +144,7 @@ const CONSOLE_SNAPSHOT = `(() => {
     const row = labelNode?.closest('.switch-row');
     return row ? { label: clean(labelNode), checked: row.querySelector('input')?.checked ?? null, param: row.dataset.param ?? null } : null;
   };
-  const mode = document.querySelector('.switch-item--light .segmented--modes');
+  const palette = document.querySelector('.switch-item--light .lighting-palette');
   return JSON.stringify({
     viewport: { width: window.innerWidth, height: window.innerHeight },
     macroOrder: { denoise: macro('denoise'), evenness: macro('evenness'), limiter: macro('limiter') },
@@ -160,8 +160,8 @@ const CONSOLE_SNAPSHOT = `(() => {
     })(),
     lighting: {
       toggle: quickSwitch('灯效'),
-      modeButtons: Array.from(mode?.querySelectorAll('.seg-btn') ?? []).map((node) => node.dataset.value),
-      modeActive: mode?.querySelector('.seg-btn.is-active')?.dataset.value ?? null,
+      modeButtons: Array.from(palette?.querySelectorAll('.lighting-swatch') ?? []).map((node) => node.dataset.mode),
+      modeActive: palette?.querySelector('.lighting-swatch.is-active')?.dataset.mode ?? null,
     },
     quickLabels: Array.from(document.querySelectorAll('.switch-item .switch-label')).map(clean),
     gainLabels: Array.from(document.querySelectorAll('.console-gain-label > span:first-child')).map(clean),
@@ -179,8 +179,7 @@ const CONSOLE_SNAPSHOT = `(() => {
 const ADVANCED_SNAPSHOT = `(() => {
   const body = document.querySelector('.modal-body');
   const checked = (id) => body?.querySelector('[data-param="' + id + '"] input[type="checkbox"]')?.checked ?? null;
-  const number = (id) => body?.querySelector('[data-param="' + id + '"] input.pfield-number')?.value ?? null;
-  const rowOf = (id) => body?.querySelector('[data-param="' + id + '"]') ?? null;
+  const activeSwatch = body?.querySelector('[data-param="rgb.Mode"] .lighting-swatch.is-active')?.dataset.mode ?? null;
   return JSON.stringify({
     enable: {
       noisegate: checked('noisegate.Enable'),
@@ -189,8 +188,8 @@ const ADVANCED_SNAPSHOT = `(() => {
       drc3: checked('drc3.Enable'),
       rgb: checked('rgb.OnOff'),
     },
-    rgbMode: number('rgb.Mode'),
-    rgbRow: rowOf('rgb.Mode') ? true : false,
+    rgbMode: activeSwatch,
+    rgbRow: body?.querySelector('[data-param="rgb.Mode"] .lighting-swatch') ? true : false,
     eqRows: Array.from(body?.querySelectorAll('.eq-row[data-band]') ?? []).map((row) => {
       const inputs = Array.from(row.querySelectorAll('input[type="number"]'));
       return { type: row.querySelector('select')?.value ?? null, freq: inputs[0]?.value ?? null, gain: inputs[1]?.value ?? null, q: inputs[2]?.value ?? null };
@@ -296,13 +295,12 @@ async function main() {
     // ---- 灯效搬上主页（问题 5） ---------------------------------------------
     const lightBefore = boot.lighting;
     check(
-      '问题5：主界面「快捷开关」里有灯效开关与 0–7 模式（两列与环境降噪并排）',
-      lightBefore.toggle?.label === '灯效' && lightBefore.toggle?.param === 'rgb.OnOff' && lightBefore.modeButtons?.join(',') === '0,1,2,3,4,5,6,7',
-      `开关=${lightBefore.toggle?.label}[${lightBefore.toggle?.param}] 模式=${lightBefore.modeButtons?.join('/')}`,
+      '问题5：主界面「快捷开关」里有灯效开关与 7 个预设色 + 自定义色块（两列与环境降噪并排）',
+      lightBefore.toggle?.label === '灯效' && lightBefore.toggle?.param === 'rgb.OnOff' && lightBefore.modeButtons?.join(',') === '0,1,2,3,4,5,6,7' && lightBefore.modeButtons?.length === 8,
+      `开关=${lightBefore.toggle?.label}[${lightBefore.toggle?.param}] 颜色=${lightBefore.modeButtons?.join('/')}`,
     );
     await cdp.evaluate(`(() => {
-      const mode = document.querySelector('.switch-item--light .segmented--modes');
-      mode?.querySelector('.seg-btn[data-value="3"]')?.click();
+      document.querySelector('.switch-item--light .lighting-swatch[data-mode="3"]')?.click();
       return true;
     })()`);
     await wait(600);
@@ -311,7 +309,7 @@ async function main() {
     const advancedLight = await cdp.json(ADVANCED_SNAPSHOT);
     results.measurements.lighting = { before: lightBefore, after: lightAfter.lighting, advanced: advancedLight.enable.rgb, mode: advancedLight.rgbMode };
     check(
-      '问题5：主界面改灯效模式 → 高级参数里的同一项跟着变（同一个参数 id）',
+      '问题5：主界面改灯效颜色 → 高级参数里的同一项跟着变（同一个参数 id）',
       lightAfter.lighting.modeActive === '3' && String(advancedLight.rgbMode) === '3',
       `主界面高亮=${lightAfter.lighting.modeActive} 高级参数 rgb.Mode=${advancedLight.rgbMode}`,
     );

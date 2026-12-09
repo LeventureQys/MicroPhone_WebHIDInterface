@@ -1,4 +1,4 @@
-import { RGB_CUSTOM_MODE } from '../../device/registers';
+import type { RegisterAccess } from '../../device/register-access';
 import type { DeviceSnapshot, LevelFrame, Transport } from '../../device/transport';
 import { withEqDefaults } from '../../domain/eq-reset';
 import { findParam, type ParamSpec } from '../../domain/params';
@@ -54,8 +54,6 @@ import {
   inlineRange,
   macroSlider,
   resetControl,
-  segmented,
-  setSegmentedValue,
   setSwitchChecked,
   setSwitchDisabled,
   switchControl,
@@ -63,6 +61,7 @@ import {
   type MacroSliderHandle,
 } from '../controls';
 import { icon, type IconName } from '../icons';
+import { createLightingPalette } from '../lighting-palette';
 import { MeterCanvas, type MeterChannelState } from '../meter';
 import type { AdvancedSectionId } from './advanced-view';
 
@@ -145,6 +144,7 @@ export function createConsoleView(
   transport: Transport,
   api: ConsoleApi,
   deviceInfo?: ConsoleDeviceInfo,
+  registers?: RegisterAccess,
 ): HTMLElement {
   /**
    * 软件打开默认停在「自定义」音色（2026-11-22 问题单第 8 条）：把上次存下来的曲线套上，
@@ -503,10 +503,10 @@ export function createConsoleView(
   encGroup.append(encSwitch, encLevel.root);
 
   /**
-   * 主界面与高级参数共用灯效开关和模式范围。
+   * 主界面与高级参数共用灯效开关和颜色色板。
    *
-   * 两项与高级参数里的「灯效」是同一个参数 id（`rgb.OnOff` / `rgb.Mode`），
-   * 快捷区提供固件预置模式，自定义模式通过高级参数的配色控件应用。
+   * 两项与高级参数里的「灯效」是同一个参数 id（`rgb.OnOff` / `rgb.Mode`）：
+   * 预设色块写模式、彩虹那一格写自定义 RGB，界面不出现模式编号。
    */
   const lightGroup = document.createElement('div');
   lightGroup.className = 'switch-item switch-item--light';
@@ -526,18 +526,10 @@ export function createConsoleView(
   });
   lightSwitch.dataset.param = 'rgb.OnOff';
   lightSwitch.querySelector<HTMLButtonElement>('.param-reset')?.setAttribute('data-reset-param', 'rgb.OnOff');
-  const lightMode = segmented<number>({
-    // 模式取值 0…RGB_CUSTOM_MODE（7 = 自定义），chip 数是上限加一
-    options: Array.from({ length: RGB_CUSTOM_MODE + 1 }, (_, value) => ({ value, label: String(value) })),
-    value: state.params['rgb.Mode'] ?? 0,
-    onChange: (value) => store.setParam('rgb.Mode', value),
-  });
-  lightMode.classList.add('segmented--modes');
-  lightMode.dataset.param = 'rgb.Mode';
+  const lightPalette = createLightingPalette({ store, registers, variant: 'console' });
   const lightModeRow = document.createElement('div');
-  lightModeRow.className = 'switch-sub';
-  const lightModeLabel = element('span', 'switch-sub-label', '');
-  lightModeRow.append(lightModeLabel, lightMode);
+  lightModeRow.className = 'switch-sub switch-sub--palette';
+  lightModeRow.append(element('span', 'switch-sub-label', t('lighting.palette.label')), lightPalette.root);
   lightGroup.append(lightSwitch, lightModeRow);
 
   switchGrid.append(encGroup, lightGroup);
@@ -1171,11 +1163,8 @@ export function createConsoleView(
     encLevel.setDisabled(encLocked);
     // 灯效与高级参数共用同一参数：两边任改一处，这里都要跟着回填
     setSwitchChecked(lightSwitch, (next.params['rgb.OnOff'] ?? 0) === 1);
-    const lightingMode = next.params['rgb.Mode'] ?? 0;
-    setSegmentedValue(lightMode, lightingMode);
-    lightModeLabel.textContent = t(lightingMode === RGB_CUSTOM_MODE ? 'lighting.custom.label' : 'console.lighting.mode');
+    lightPalette.sync(next);
     const modeLocked = store.isParamWriteBlocked('rgb.Mode');
-    for (const button of lightMode.querySelectorAll<HTMLButtonElement>('button')) button.disabled = modeLocked;
     setResetDisabled(
       encSwitch,
       encLocked || encAtTarget(),
@@ -1231,6 +1220,7 @@ export function createConsoleView(
     offDeviceInfo?.();
     offLevels();
     unsubscribe();
+    lightPalette.destroy();
     detachEq();
     observer.disconnect();
     meter.destroy();
