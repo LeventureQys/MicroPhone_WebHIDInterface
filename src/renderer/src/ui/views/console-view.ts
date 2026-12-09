@@ -1163,7 +1163,7 @@ export function createConsoleView(
     }
     setSwitchChecked(encSwitch, (next.params['enc.OnOff'] ?? 0) === 1);
     encLevel.setValue(next.params['enc.Level'] ?? encLevelSpec.default);
-    // 调试面板启用时两项都被锁写（0x2025 会把三项 ENC 一起改写，见 domain/enc-debug.ts）
+    // 调试面板启用时锁住：环境降噪必须保持开启、档位一改就会改写三项 ENC（见 domain/enc-debug.ts）
     const encLocked =
       store.isParamWriteBlocked('enc.OnOff') || store.isParamWriteBlocked('enc.Level');
     setSwitchDisabled(encSwitch, encLocked);

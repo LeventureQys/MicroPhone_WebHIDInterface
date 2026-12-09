@@ -94,8 +94,9 @@ describe('V0.5 register controls', () => {
 
     click(view, 'encDebug.enable');
     await settle();
-    expect(status(view)).toContain('已互斥');
-    expect([raw.get(0x2024), raw.get(0x2074)]).toEqual([0, 0]);
+    expect(status(view)).toContain(t('encDebug.interlocked'));
+    // 调 ENC 必须让降噪算法开着（关掉 0x2024 只改寄存器、声音不变），噪声门则必须旁通
+    expect([raw.get(0x2024), raw.get(0x2074)]).toEqual([1, 0]);
     expect(legacy.querySelector<HTMLInputElement>('[data-param="noisegate.Enable"] input')?.disabled).toBe(true);
     expect(legacy.querySelector<HTMLInputElement>('[data-param="enc.OnOff"] input')?.disabled).toBe(true);
     // 固件 0.0.8：写 0x2025=0 会连带改三项 ENC，所以调试期间降噪档位也锁写
@@ -104,7 +105,7 @@ describe('V0.5 register controls', () => {
     store.setParam('enc.OnOff', 1);
     store.setParam('enc.Level', 9);
     await settle();
-    expect([store.get().params['enc.OnOff'], store.get().params['noisegate.Enable']]).toEqual([0, 0]);
+    expect([store.get().params['enc.OnOff'], store.get().params['noisegate.Enable']]).toEqual([1, 0]);
     expect(store.get().params['enc.Level']).toBe(2); // 回读值 0x2025=2，锁写后没被 9 覆盖
 
     const useAdj = view.querySelector<HTMLInputElement>('[data-register="ENC_use_adj"] input')!;
@@ -208,7 +209,7 @@ describe('V0.5 register controls', () => {
     click(view, 'encDebug.restore');
     await settle();
     expect(status(view)).toContain('0x0001');
-    expect([raw.get(0x2024), raw.get(0x2074)]).toEqual([0, 0]);
+    expect([raw.get(0x2024), raw.get(0x2074)]).toEqual([1, 0]);
     expect(transport.state()).toBe('ready');
     expect(transport.stats().retries).toBe(0);
     expect(errors).not.toHaveBeenCalled();

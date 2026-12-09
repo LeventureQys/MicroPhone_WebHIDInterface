@@ -4,11 +4,21 @@ import type { Transport } from '../device/transport';
 import { findParam } from './params';
 import type { AppStore } from './state';
 
-const LEGACY_SWITCHES = ['noisegate.Enable', 'enc.OnOff'] as const;
-const LEGACY_ADDRS = LEGACY_SWITCHES.map((id) => findParam(id)!.addr);
 /**
- * 调试期间连降噪档位一起锁写：固件 0.0.8 实测「写 0x2025 = 0」会把 0x2079/0x207B
- * 改成它内部的一组值（0 / 0.5），三项 ENC 就被悄悄改写，面板上的读数会失真。
+ * 调 ENC 三项的两个前提：`0x2024` 写 0 等于把降噪算法关掉，面板改的只是寄存器、
+ * 声音不变（真机 0.0.8 实测）；噪声门留着会先把环境声掐掉，同样听不出差别。
+ * 所以启用调试时反过来——噪声门旁通 `0x2074 = 0`、环境降噪开启 `0x2024 = 1`。
+ */
+const SWITCH_TARGETS = [
+  { id: 'noisegate.Enable', addr: findParam('noisegate.Enable')!.addr, raw: 0 },
+  { id: 'enc.OnOff', addr: findParam('enc.OnOff')!.addr, raw: 1 },
+] as const;
+const LEGACY_SWITCHES = SWITCH_TARGETS.map(({ id }) => id);
+const LEGACY_ADDRS = SWITCH_TARGETS.map(({ addr }) => addr);
+/**
+ * 调试期间三项一起锁写：固件 0.0.8 实测「写 0x2025 = 0」会把 0x2079/0x207B
+ * 改成它内部的一组值（0 / 0.5），三项 ENC 就被悄悄改写，面板上的读数会失真；
+ * 两项开关也锁住，否则场景 / 语音 / 主界面一按就能把环境降噪关回去，白调一轮。
  */
 const LOCKED_PARAMS = [...LEGACY_SWITCHES, 'enc.Level'] as const;
 
@@ -59,7 +69,8 @@ export class EncDebug {
   }
 
   get interlocked(): boolean {
-    return this.active && this.switchesConfirmed && LEGACY_SWITCHES.every((id) => this.store.get().params[id] === 0);
+    return this.active && this.switchesConfirmed &&
+      SWITCH_TARGETS.every(({ id, raw }) => this.store.get().params[id] === raw);
   }
 
   onChange(listener: () => void): () => void {
@@ -129,10 +140,12 @@ export class EncDebug {
 
   private async interlock(target: Transport, before: ReadonlyMap<number, number>): Promise<void> {
     this.switchesConfirmed = false;
-    const writes = LEGACY_ADDRS.filter((addr) => before.get(addr) !== 0).map((addr) => ({ addr, raw: 0 }));
+    const writes = SWITCH_TARGETS
+      .filter(({ addr, raw }) => before.get(addr) !== raw)
+      .map(({ addr, raw }) => ({ addr, raw }));
     await this.registers.write(target, writes);
     this.requireCurrent(target);
-    for (const id of LEGACY_SWITCHES) this.store.applyEcho(id, 0, { updateSceneBaseline: false });
+    for (const { id, raw } of SWITCH_TARGETS) this.store.applyEcho(id, raw, { updateSceneBaseline: false });
     this.switchesConfirmed = true;
   }
 
