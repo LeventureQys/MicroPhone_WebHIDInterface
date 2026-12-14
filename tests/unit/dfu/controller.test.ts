@@ -30,7 +30,6 @@ import {
   type FirmwareLink,
 } from '../../../src/renderer/src/device/dfu/controller';
 import type { LinkState } from '../../../src/renderer/src/device/link';
-import type { WebHidDeviceHandle } from '../../../src/renderer/src/device/webhid/types';
 
 // ---- 假时钟 ----
 
@@ -131,8 +130,6 @@ const BOOT_PKG = buildPackage(PLAIN, { modelCode: 'Bootld', modelName: '000000' 
 
 /** 假设备：把控制器发出的报文还原成帧，按计划回状态帧；所有动作记进同一条时间线 */
 class FakeChannel implements FirmwareChannel {
-  readonly reportIds = { out: 0x51, in: 0x11 };
-  readonly device: WebHidDeviceHandle;
   respondEnter = true;
   respondInfo: (round: number) => number | null = () => DFU_STATUS_CONTINUE;
   respondBlock: (index: number, round: number) => number | null = (index) =>
@@ -143,19 +140,18 @@ class FakeChannel implements FirmwareChannel {
   private round = 0;
   private blockIndex = -1;
 
-  constructor(private readonly timeline: string[]) {
-    this.device = {
-      vendorId: 0x352f,
-      productId: 0x0111,
-      opened: true,
-      open: async (): Promise<void> => undefined,
-      close: async (): Promise<void> => undefined,
-      sendReport: async (_reportId: number, data: Uint8Array): Promise<void> => {
-        this.feed(data);
-      },
-      addEventListener: (): void => undefined,
-      removeEventListener: (): void => undefined,
-    };
+  constructor(private readonly timeline: string[]) {}
+
+  async sendCommand(
+    reports: readonly Uint8Array[],
+    signal: AbortSignal,
+    { onStart }: { onStart: () => void },
+  ): Promise<void> {
+    onStart();
+    for (const report of reports) {
+      if (signal.aborted) return;
+      this.feed(report);
+    }
   }
 
   onInputBytes(cb: (bytes: Uint8Array) => void): () => void {
@@ -332,7 +328,7 @@ function makeHarness(options: { readonly withChannel?: boolean } = {}): Harness 
     timers,
     clock,
     // 单测不验证真实等待/报告间隔，置 0 避免每个用例多等 1 s
-    timing: { dfuEnterSettleMs: 0, dfuReportGapMs: 0 },
+    timing: { dfuEnterSettleMs: 0 },
     setDfuActive: (active: boolean): void => {
       timeline.push(`dfuActive:${active}`);
     },
@@ -644,9 +640,8 @@ describe('FirmwareController', () => {
 
     // 旧句柄已经随拔线失效：发帧一律抛（模拟 HIDDevice 断开后的 sendReport）
     const live = h.channel;
-    const dead = live.device;
-    const sendReport = dead.sendReport;
-    dead.sendReport = async (): Promise<void> => {
+    const sendCommand = live.sendCommand;
+    live.sendCommand = async (): Promise<void> => {
       throw new Error('The device must be opened first.');
     };
     // 第一次 start：进不去 DFU，也换不到通道（设备还在"拔出"状态）
@@ -658,7 +653,7 @@ describe('FirmwareController', () => {
 
     // 用户插回设备：reacquire 拿到一根新句柄（这里直接换回可用通道）
     h.link.onReacquire = (): void => {
-      dead.sendReport = sendReport;
+      live.sendCommand = sendCommand;
       h.link.channel = live;
     };
     await h.controller.replugAndRetry();

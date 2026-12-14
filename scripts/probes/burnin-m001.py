@@ -81,6 +81,7 @@ ENABLE_WRITES = [
     ("enc.OnOff", 1),         # ENC
     ("comp.Enable", 1),       # 压缩器
     ("limit.Enable", 1),      # limiter
+    ("drc3.Enable", 1),       # 三分频动态（长跑"全开"才有；上一轮矩阵里是关的）
 ]
 EQ_MODE_PLAIN = 5  # 参数表默认「自定义」，7 段各自由 enable 控制
 
@@ -169,10 +170,12 @@ class Link:
             "ackBad": 0,
             "polluted": 0,
             "pushes": 0,
+            "deviceGone": 0,
         }
         self.latencies: list[float] = []
         self.last_ok_at = time.perf_counter()
         self.last_error: dict | None = None
+        self.gone = False
 
     # -- 低层 ------------------------------------------------------------
     def drain(self, quiet_ms: float = 3.0) -> int:
@@ -199,11 +202,25 @@ class Link:
         collected: list[dict] = []
         matched = False
         while time.perf_counter() < deadline:
-            report = self.device.read(25)
+            try:
+                report = self.device.read(25)
+            except OSError as error:
+                # 1167 = ERROR_DEVICE_NOT_CONNECTED：设备从总线上掉了（复位/重枚举），不是"没应答"
+                self.counters["deviceGone"] += 1
+                self.last_error = {"reason": "device-gone", "detail": str(error)}
+                self.gone = True
+                return collected, False
             if report is None:
                 continue
-            payload = report[1:] if report and report[0] == IN_ID else report
-            self.buffer += payload
+            report_size = PAYLOAD + 1
+            offsets = range(0, len(report), report_size)
+            # ReadFile can return several fixed-size HID reports in one buffer.
+            # Each report contributes its payload, never its report ID.
+            if len(report) % report_size == 0 and all(report[offset] == IN_ID for offset in offsets):
+                for offset in offsets:
+                    self.buffer.extend(report[offset + 1:offset + report_size])
+            else:
+                self.buffer.extend(report[1:] if report and report[0] == IN_ID else report)
             frames, consumed = decode_stream(bytes(self.buffer))
             if consumed:
                 del self.buffer[:consumed]
@@ -233,13 +250,20 @@ class Link:
                     self._send(frame)
                 except OSError as error:
                     self.counters["timeouts"] += 1
-                    self.last_error = {"reason": "write-failed", "detail": str(error)}
+                    reason = "device-gone" if "1167" in str(error) else "write-failed"
+                    self.last_error = {"reason": reason, "detail": str(error)}
+                    if reason == "device-gone":
+                        self.gone = True
+                        self.counters["deviceGone"] += 1
+                        return {"ok": False, "reason": reason, "detail": str(error), "attempts": attempt}
                     if attempt > retries:
-                        return {"ok": False, "reason": "write-failed", "detail": str(error), "attempts": attempt}
+                        return {"ok": False, "reason": reason, "detail": str(error), "attempts": attempt}
                     time.sleep(0.05)
                     continue
                 frames, matched = self._pump(started + timeout_ms / 1000.0, want)
                 latency_ms = (time.perf_counter() - started) * 1000.0
+                if self.gone:
+                    return {"ok": False, "reason": "device-gone", "latencyMs": latency_ms, "attempts": attempt}
                 reply = next((item for item in frames if item["func"] == want), None)
                 if reply is not None:
                     self.counters["ok"] += 1
@@ -868,6 +892,7 @@ class Traffic:
             "write1": "0x10 写同值（0x2074=1，不改参数）",
             "seqwrite_eq": "0x11 连续写 EQ 7 段使能（同值）",
             "combo": "0x13×118 @10 Hz + 0x10 写同值 @8 Hz（模拟界面拖参数）",
+            "soak": "恒定负载：0x13×118 @2 Hz + 0x10 写同值 @0.2 Hz",
         }
         text = f"{labels.get(self.kind, self.kind)} @ {self.rate:g} Hz" if self.rate else labels.get(self.kind, self.kind)
         return text
@@ -900,6 +925,14 @@ class Traffic:
                 results.append(link.rand_write([(ADDR["noisegate.Enable"], state.get("noisegate.Enable", 1))]))
             if not results:
                 return None
+            return {"ok": all(item.get("ok") for item in results), "reason": results[-1].get("reason")}
+        if self.kind == "soak":
+            # 长跑用的恒定负载：每次调用固定读一次（节拍由相位循环给 2 Hz），写同值另按 5 s 门控
+            now = time.perf_counter()
+            results = [link.seq_read(PRESET_START, PRESET_COUNT)]
+            if now - state.get("lastWrite", 0) >= 5.0:
+                state["lastWrite"] = now
+                results.append(link.rand_write([(ADDR["noisegate.Enable"], state.get("noisegate.Enable", 1))]))
             return {"ok": all(item.get("ok") for item in results), "reason": results[-1].get("reason")}
         raise ValueError(f"unknown traffic kind: {self.kind}")
 
@@ -1011,7 +1044,7 @@ class BurnIn:
         with self._record_lock:
             with self.jsonl.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
-        if kind in ("phase", "hang", "recovery", "error", "enable", "audio", "probe"):
+        if kind in ("phase", "hang", "recovery", "error", "enable", "audio", "probe", "progress"):
             detail = " ".join(f"{key}={value}" for key, value in payload.items() if key not in ("words",))
             print(f"[{entry['ts']}+{entry['elapsed']}s] {kind}: {detail}", flush=True)
 
@@ -1158,6 +1191,7 @@ class BurnIn:
         interval = 1.0 / traffic.rate if traffic.rate > 0 else 0.0
         next_tick = started
         next_sample = started + 5.0
+        next_progress = started + 60.0
         audio_stalled_since: float | None = None
         hang: dict | None = None
         heartbeat = self.heartbeat
@@ -1197,6 +1231,18 @@ class BurnIn:
                 next_sample = now + 5.0
                 self.record("sample", phase=phase["id"], audio=self.audio.snapshot(), counters=dict(link.counters))
 
+            if now >= next_progress:
+                next_progress = now + 60.0
+                self.record(
+                    "progress",
+                    phase=phase["id"],
+                    elapsed=round(now - started),
+                    requests=link.counters["requests"] - counters_before["requests"],
+                    timeouts=link.counters["timeouts"] - counters_before["timeouts"],
+                    beat=heartbeat.beats if heartbeat else None,
+                    audio=self.audio.snapshot(),
+                )
+
         elapsed = round(time.perf_counter() - started, 1)
         verdict = "ok"
         recovery = None
@@ -1212,7 +1258,7 @@ class BurnIn:
                     "devicePresent": present,
                 }
             )
-            self.record("hang", **hang)
+            self.record("hang", cause=hang.get("kind"), **{key: value for key, value in hang.items() if key != "kind"})
             verdict = "hang"
             recovery = self.recovery_probe(self.options.recovery_s)
             hang["recovery"] = recovery
@@ -1391,6 +1437,9 @@ def main() -> int:
     parser.add_argument("--recovery-s", type=float, default=30.0, help="卡死后观察恢复的窗口秒数")
     parser.add_argument("--no-audio", action="store_true", help="不打开录音/放音（只压 HID）")
     parser.add_argument("--baseline", type=str, default="", help="用这个目录的 snapshot-before.json 当还原基线")
+    parser.add_argument("--soak", action="store_true", help="长跑模式：全开 + 恒定负载，跑 --seconds 秒")
+    parser.add_argument("--seconds", type=float, default=7200.0, help="长跑时长（秒），默认 2 小时")
+    parser.add_argument("--audio-wait", type=float, default=90.0, help="等音频端点的最长秒数")
     options = parser.parse_args()
 
     if options.list_audio:
@@ -1432,28 +1481,60 @@ def main() -> int:
     enabled = burn.enable_all()
     print("[enable] 开关状态：", json.dumps(enabled["state"], ensure_ascii=False), flush=True)
     if not options.no_audio:
-        try:
-            info = burn.audio.open()
-            burn.audio.start()
-            burn.record("audio", event="ready", **info)
-            print("[audio] ", json.dumps(info, ensure_ascii=False), flush=True)
-            time.sleep(1.0)
-            first = burn.audio.snapshot()
-            if first["outCompletions"] == 0 or first["inCompletions"] == 0:
-                burn.record("error", where="audio-liveness", detail="音频缓冲区没有开始流动", **first)
-        except Exception as error:  # noqa: BLE001
-            burn.record("error", where="audio-open", detail=str(error))
+        opened = None
+        deadline = time.perf_counter() + options.audio_wait
+        while time.perf_counter() < deadline:
+            try:
+                burn.audio.stop()
+                burn.audio.out = None
+                burn.audio.inn = None
+                info = burn.audio.open()
+                if info.get("out") is not None and info.get("in") is not None:
+                    burn.audio.start()
+                    time.sleep(1.0)
+                    first = burn.audio.snapshot()
+                    if first["outCompletions"] > 0 and first["inCompletions"] > 0:
+                        burn.record("audio", event="ready", **info)
+                        print("[audio] ", json.dumps(info, ensure_ascii=False), flush=True)
+                        opened = info
+                        break
+                    burn.record("audio", event="retry", detail="缓冲区没有流动", snapshot=first)
+                else:
+                    burn.record("audio", event="retry", detail="端点未枚举到", errors=burn.audio.errors)
+            except Exception as error:  # noqa: BLE001
+                burn.record("audio", event="retry", detail=str(error))
+            time.sleep(2.0)
+        if opened is None:
+            # 拔插后 Windows 重建音频端点要几秒到十几秒；等不到就别跑，宁可作废一轮
+            burn.record("error", where="audio-open", detail=f"音频端点 {options.audio_wait:.0f} s 内没起来，放弃本轮")
+            burn.audio.stop()
+            burn.restore_result = {"skipped": True, "reason": "音频未就绪"}
+            write_report(burn.save(), burn.out_dir)
+            burn.device.close()
+            return 5
     only = {item.strip().upper() for item in options.only.split(",") if item.strip()}
     burn.heartbeat = Heartbeat(burn, interval=2.0, failures=3)
     burn.heartbeat.start()
     try:
-        for phase in PHASES:
-            if only and phase["id"].upper() not in only:
-                continue
-            burn.run_phase(phase)
-            if burn.aborted:
-                burn.record("abort", reason="设备未恢复，停止后续相位", phase=phase["id"])
-                break
+        if options.soak:
+            burn.run_phase(
+                {
+                    "id": "SOAK",
+                    "name": "soak-all-on",
+                    "desc": "全部模块开启 + 录音/放音常开 + 恒定负载长跑",
+                    "seconds": options.seconds,
+                    "audio": True,
+                    "traffic": Traffic("soak", 2.0),
+                }
+            )
+        else:
+            for phase in PHASES:
+                if only and phase["id"].upper() not in only:
+                    continue
+                burn.run_phase(phase)
+                if burn.aborted:
+                    burn.record("abort", reason="设备未恢复，停止后续相位", phase=phase["id"])
+                    break
     finally:
         if burn.heartbeat is not None:
             burn.heartbeat.stop()

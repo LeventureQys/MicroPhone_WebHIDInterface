@@ -1,11 +1,3 @@
-/**
- * 灯效颜色：预设色表、HEX / RGB / HSV 换算，以及自定义颜色的本地记忆。
- *
- * 固件 `0x2073` 的 0…6 是预置颜色、7 是自定义 RGB（`0x2076`–`0x2078`）。
- * 固件侧还没有给出 0…6 的实际灯色（2026-12-10 与产品确认“暂时不知道”），
- * 这里先按彩虹顺序放一组参考色；拿到真值后只改 `LIGHT_PRESET_COLORS`，界面不用动。
- */
-
 export type Rgb = readonly [number, number, number];
 
 export interface Hsv {
@@ -17,16 +9,16 @@ export interface Hsv {
   readonly v: number;
 }
 
-/** 预设颜色（下标 = `0x2073` 的模式 0…6） */
-export const LIGHT_PRESET_COLORS: readonly string[] = Object.freeze([
-  '#ff4d4f',
-  '#ff9f0a',
-  '#ffd60a',
-  '#30d158',
-  '#40c8e0',
-  '#0a84ff',
-  '#bf5af2',
-]);
+/** 下标对应 `0x2073` 的固件档位。固定灯色的 HEX 仅用于界面预览。 */
+export const LIGHT_PRESETS = [
+  { name: 'rainbow', preview: 'rainbow' },
+  { name: 'ripple', preview: 'ripple' },
+  { name: 'purple', preview: 'solid', color: '#bf5af2' },
+  { name: 'blue', preview: 'solid', color: '#258aff' },
+  { name: 'yellow', preview: 'solid', color: '#ffd60a' },
+  { name: 'green', preview: 'solid', color: '#30d158' },
+  { name: 'deepBlue', preview: 'solid', color: '#293dbf' },
+] as const;
 
 /** 自定义颜色的出厂值（与参数表 `0x2076`–`0x2078` 的默认 255 一致） */
 export const LIGHT_DEFAULT_COLOR = '#ffffff';

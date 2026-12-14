@@ -244,15 +244,20 @@ describe('console view', () => {
     destroy?.();
   });
 
-  it('puts the lighting switch and a color palette on the main screen (buglist 2026-11-22 #5)', () => {
+  it('groups lighting choices by effect and color while preserving firmware mode order', () => {
     const { store, view, destroy } = mount();
     const lightSwitch = view.querySelector<HTMLElement>('.switch-item--light [data-param="rgb.OnOff"]');
     expect(text(lightSwitch?.querySelector('.switch-label') ?? null)).toBe('灯效');
     const swatches = view.querySelectorAll<HTMLElement>('.switch-item--light [data-param="rgb.Mode"] .lighting-swatch');
-    // 7 个预设色 + 最后 1 个自定义色；界面上只有色块，不出现模式编号
     expect(Array.from(swatches).map((node) => node.dataset.mode)).toEqual(['0', '1', '2', '3', '4', '5', '6', '7']);
-    expect(text(view.querySelector('.switch-item--light .lighting-palette'))).toBe('');
-    expect(view.querySelector('.switch-item--light .seg-btn')).toBeNull();
+    expect(Array.from(swatches, (node) => node.getAttribute('aria-label'))).toEqual([
+      '彩虹色滚动', '波纹呼吸', '紫色', '蓝色', '黄色', '绿色', '深蓝色', '自定义颜色',
+    ]);
+    const motion = view.querySelector('.switch-item--light .lighting-group[aria-label="动态灯效"]');
+    const colors = view.querySelector('.switch-item--light .lighting-group[aria-label="固定颜色"]');
+    expect(motion?.querySelectorAll('.lighting-swatch')).toHaveLength(2);
+    expect(colors?.querySelectorAll('.lighting-swatch')).toHaveLength(6);
+    expect(colors?.contains(swatches[7])).toBe(true);
 
     // 与高级参数里的灯效是同一个参数 id：主界面改 → store 变 → 高级参数回填
     lightSwitch?.querySelector<HTMLInputElement>('input')?.click();
@@ -312,14 +317,15 @@ describe('console view', () => {
     destroy?.();
   });
 
-  it('drives the ENC level with a 0–14 slider (V0.5 widened it from 0–3)', () => {
+  it('uses twelve ENC levels and displays older readbacks within the current range', () => {
     const { store, view, destroy } = mount();
     const level = view.querySelector<HTMLElement>('[data-param="enc.Level"]');
     const range = level?.querySelector<HTMLInputElement>('input[type="range"]');
     const readout = level?.querySelector<Element>('.switch-range-value');
     expect(level?.querySelector('.seg-btn')).toBeNull();
     expect(range?.min).toBe('0');
-    expect(range?.max).toBe('14');
+    expect(range?.max).toBe('11');
+    expect(range?.step).toBe('1');
     expect(text(readout ?? null)).toBe('0');
 
     range!.value = '9';
@@ -327,10 +333,9 @@ describe('console view', () => {
     expect(store.get().params['enc.Level']).toBe(9);
     expect(text(readout ?? null)).toBe('9');
 
-    // 外部（高级参数 / 语音）改动回填主界面
-    store.setParam('enc.Level', 14);
-    expect(range?.value).toBe('14');
-    expect(text(readout ?? null)).toBe('14');
+    store.applyEcho('enc.Level', 14);
+    expect(range?.value).toBe('11');
+    expect(text(readout ?? null)).toBe('11');
     destroy?.();
   });
 

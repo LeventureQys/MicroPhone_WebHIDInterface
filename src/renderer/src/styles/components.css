@@ -985,102 +985,252 @@
 .register-status[data-level='warning'] { color: var(--warn); }
 .register-status[data-level='error'] { color: var(--danger); }
 
-/* ---------- 灯效色板 ---------- */
-.lighting-palette {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
+/* ---------- 灯效模式 ---------- */
+.lighting-choices {
+  display: grid;
   min-width: 0;
 }
 
+.lighting-group-label {
+  color: var(--text-dim);
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+
+.lighting-group--motion .lighting-choices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.lighting-group--color .lighting-choices {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3px;
+}
+
 .lighting-swatch {
-  position: relative;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 8px;
-  background: var(--swatch, #ffffff);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
-  transition: transform 0.14s var(--ease), border-color 0.14s ease, box-shadow 0.14s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-8);
+  background: var(--panel-2);
+  color: var(--text-dim);
+  font-size: 12px;
+  text-align: left;
 }
 
 .lighting-swatch:hover:not(:disabled) {
-  border-color: rgba(255, 255, 255, 0.5);
-  transform: translateY(-1px);
+  border-color: var(--line-3);
+  color: var(--text);
 }
 
-.lighting-swatch.is-active {
-  box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px var(--text);
+.lighting-swatch.is-active,
+.lighting-swatch.is-active:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
 }
 
 .lighting-swatch:focus-visible {
-  outline: 2px solid var(--accent-line);
+  outline: 2px solid var(--text);
   outline-offset: 2px;
 }
 
 .lighting-swatch:disabled {
   cursor: not-allowed;
   opacity: 0.4;
-  transform: none;
 }
 
-/* 自定义格子：彩虹底 + 中间一颗当前自定义色，既看得出"能调"，也看得见现在的颜色 */
-.lighting-swatch--custom {
-  overflow: hidden;
-  padding: 0;
+.lighting-swatch-fill {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 18px;
+  border-radius: 4px;
+}
+
+.lighting-swatch[data-preview='solid'] .lighting-swatch-fill {
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+}
+
+.lighting-group--color .lighting-swatch {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 5px;
+  min-height: 0;
+  padding: 3px 0;
   border: 0;
-  background: conic-gradient(
-    from 210deg,
-    #ff4d4f,
-    #ff9f0a,
-    #ffd60a,
-    #30d158,
-    #40c8e0,
-    #0a84ff,
-    #bf5af2,
-    #ff4d4f
-  );
+  background: transparent;
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
 }
 
-.lighting-swatch--custom .lighting-swatch-fill {
-  position: absolute;
-  inset: 4px;
-  display: block;
+.lighting-group--color .lighting-swatch-fill {
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
 }
 
-.lighting-palette--console .lighting-swatch--custom .lighting-swatch-fill {
-  inset: 3px;
+.lighting-group--color .lighting-swatch:hover:not(:disabled, .is-active) .lighting-swatch-fill {
+  outline: 1px solid var(--text-dim);
+  outline-offset: var(--lighting-ring-offset, 2px);
 }
 
-.lighting-palette--advanced {
-  margin-bottom: 2px;
+.lighting-group--color .lighting-swatch.is-active .lighting-swatch-fill {
+  outline: 2px solid var(--accent);
+  outline-offset: var(--lighting-ring-offset, 2px);
+}
+
+.lighting-group--color .lighting-swatch--custom .lighting-swatch-fill {
+  border: 1px dashed var(--muted);
+}
+
+.icon--lightingRainbow {
+  --rainbow-pink: #ff86a8;
+  --rainbow-yellow: #ffd37e;
+  --rainbow-mint: #76e3cc;
+}
+
+.icon--lightingRainbow path:nth-child(1) { stroke: var(--rainbow-pink); }
+.icon--lightingRainbow path:nth-child(2) { stroke: var(--rainbow-yellow); }
+.icon--lightingRainbow path:nth-child(3) { stroke: var(--rainbow-mint); }
+
+.icon--lightingRipple {
+  color: #99d8f5;
+}
+
+.icon--lightingRipple path:last-child {
+  opacity: 0.55;
+}
+
+.icon--lightingCustom {
+  color: var(--text);
+}
+
+.lighting-color-drop {
+  fill: var(--swatch);
+  stroke-width: 1;
 }
 
 .lighting-field-head {
   margin-top: 14px;
 }
 
-/* 主界面快捷开关的窄列：4×2 小格，和「档位」那行的滑杆同高量级 */
-.lighting-palette--console {
+.lighting-palette--advanced .lighting-group {
   display: grid;
-  grid-template-columns: repeat(4, 20px);
-  gap: 5px;
-  justify-content: end;
+  gap: 6px;
 }
 
-.lighting-palette--console .lighting-swatch {
-  width: 20px;
-  height: 20px;
+.lighting-palette--advanced .lighting-group + .lighting-group {
+  margin-top: 12px;
+}
+
+.lighting-palette--advanced .lighting-group--color .lighting-choices {
+  padding: 7px 4px 5px;
+  border-radius: var(--radius-8);
+  background: var(--panel-3);
+}
+
+.lighting-palette--advanced .lighting-swatch-label {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.lighting-palette--console {
+  display: grid;
+  gap: 4px;
+  --lighting-ring-offset: 1px;
+}
+
+.lighting-palette--console .lighting-group {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+}
+
+.lighting-palette--console .lighting-group--motion .lighting-choices {
+  gap: 4px;
+}
+
+.lighting-palette--console .lighting-group--motion .lighting-swatch {
+  justify-content: center;
+  gap: 3px;
+  min-height: 18px;
+  padding: 1px 3px;
   border-radius: 6px;
+  font-size: 10.5px;
+  line-height: 14px;
+}
+
+.lighting-palette--console .lighting-swatch-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lighting-palette--console .lighting-swatch-fill {
+  width: 13px;
+  height: 13px;
+}
+
+.lighting-palette--console .lighting-swatch-fill svg {
+  width: 13px;
+  height: 13px;
+}
+
+.lighting-palette--console .lighting-group--color .lighting-swatch {
+  min-height: 18px;
+  justify-content: center;
+  padding: 0;
+}
+
+.lighting-palette--console .lighting-group--color .lighting-swatch-label {
+  display: none;
+}
+
+.lighting-palette--console .lighting-group--color .lighting-swatch.is-active .lighting-swatch-fill {
+  outline-width: 1px;
+}
+
+.lighting-palette--console .lighting-swatch--custom svg {
+  width: 11px;
+  height: 11px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lighting-palette.is-lit .lighting-swatch.is-active .icon--lightingRainbow path {
+    animation: lighting-rainbow-roll 3s linear infinite;
+  }
+
+  .lighting-palette.is-lit .lighting-swatch.is-active .icon--lightingRainbow path:nth-child(2) { animation-delay: -1s; }
+  .lighting-palette.is-lit .lighting-swatch.is-active .icon--lightingRainbow path:nth-child(3) { animation-delay: -2s; }
+
+  .lighting-palette.is-lit .lighting-swatch.is-active .icon--lightingRipple {
+    animation: lighting-ripple-breathe 2.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes lighting-rainbow-roll {
+  0%, 100% { stroke: var(--rainbow-pink); }
+  33.33% { stroke: var(--rainbow-yellow); }
+  66.67% { stroke: var(--rainbow-mint); }
+}
+
+@keyframes lighting-ripple-breathe {
+  from { opacity: 0.65; }
+  to { opacity: 1; }
 }
 
 /* ---------- 自定义色板（SV 方块 + 色相条 + HEX） ---------- */
 .lighting-board {
-  flex: 1 1 100%;
   width: 100%;
   min-width: 0;
   margin-top: 12px;
@@ -1828,18 +1978,6 @@
   padding-right: 0;
 }
 
-/* 灯效与「环境降噪」并排两列：开关一行、颜色色板一行。
-   色板是 4×2 的 20 px 小格，窄列里也不会把卡片撑宽 */
-.switch-sub.switch-sub--palette {
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  align-items: flex-start;
-}
-
-.switch-sub--palette .switch-sub-label {
-  padding-top: 2px;
-}
-
 .switch-item .switch-label {
   font-weight: 500;
 }
@@ -1878,8 +2016,7 @@
   white-space: nowrap;
 }
 
-/* 环境降噪档位：开关下面一行「档位 + 滑杆 + 数值」。
-   V0.5 起 0x2025 是 0–14 共 15 个整数档，分段按钮在窄列里排不下。 */
+/* 环境降噪档位在窄列里用滑杆与数值显示。 */
 .switch-range {
   flex: 1 1 auto;
   width: auto;

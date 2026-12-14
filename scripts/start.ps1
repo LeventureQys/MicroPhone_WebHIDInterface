@@ -287,6 +287,7 @@ function Test-BuildFresh {
     'src',
     'tools\voice\contract',
     'third_party\web_hid_utils\packages\webhid-kit\src',
+    'build\icon.ico',
     'electron.vite.config.ts'
   )
   return ($newestSource -le $oldestOutput)

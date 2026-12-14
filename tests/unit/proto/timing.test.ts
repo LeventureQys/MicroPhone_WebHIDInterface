@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { defaultClock, defaultTimers, TIMING } from '../../../src/renderer/src/device/proto/timing';
 
-/** 设计文档 §5.4.4 原文（刻意内联，不从 TIMING 反读，否则等于自证） */
 const EXPECTED_TIMING = {
+  hidCommandGapMs: 200,
   requestTimeoutMs: 500,
   requestRetries: 2,
   writeTimeoutMs: 3000,
@@ -26,16 +26,16 @@ const EXPECTED_TIMING = {
   dfuReenumTimeoutMs: 8000,
   dfuReenumPollMs: 200,
   dfuEnterSettleMs: 1000,
+  dfuCommandGapMs: 10,
   dfuReportGapMs: 2,
-  dfuSendTimeoutMs: 5000,
+  hidSendTimeoutMs: 5000,
   dfuInfoFrameBytes: 90,
   dfuBlockBytes: 265,
 };
 
 describe('TIMING', () => {
-  it('27 个字段值与设计文档 §5.4.4 逐字一致', () => {
+  it('时序常量与协议和 HID 队列约定一致', () => {
     expect({ ...TIMING }).toEqual(EXPECTED_TIMING);
-    expect(Object.keys(TIMING)).toHaveLength(27);
   });
 
   it('对象被冻结，运行期改不动（C8：时间常量只读且集中）', () => {

@@ -4,6 +4,7 @@ import type { AudioInputDevice, AudioMeterInfo } from '../../src/renderer/src/de
 import { ChannelTransport } from '../../src/renderer/src/device/channel-transport';
 import { DeviceLink, type AudioLevelSource } from '../../src/renderer/src/device/link';
 import { MockTransport } from '../../src/renderer/src/device/mock-transport';
+import { TIMING } from '../../src/renderer/src/device/proto/timing';
 import type { DeviceSnapshot, LevelFrame, ParamReadResult } from '../../src/renderer/src/device/transport';
 import { WebHidTransport } from '../../src/renderer/src/device/webhid-transport';
 import type { WebHidSession } from '../../src/renderer/src/device/webhid/session';
@@ -661,7 +662,7 @@ describe('DeviceLink', () => {
     // 挂起没清掉时这里一帧都发不出去（write() 被 `_suspended` 静默丢弃）
     const before = session.handle.sent.length;
     transport.write([{ id: 'enc.Level', value: 1 }]);
-    await delay(40);
+    await delay(TIMING.hidCommandGapMs + 40);
     expect(session.handle.sent.length).toBeGreaterThan(before);
   });
 
@@ -831,7 +832,7 @@ describe('DeviceLink', () => {
     expect(link.getState().audio?.source).toBe('device');
     expect(transport.levelPolling()).toBe(true);
     const before = transport.stats().outFrames;
-    await delay(80);
+    await delay(TIMING.hidCommandGapMs + 80);
     expect(transport.stats().outFrames).toBeGreaterThan(before);
   });
 

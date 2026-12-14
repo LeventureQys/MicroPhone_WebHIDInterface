@@ -58,21 +58,29 @@ describe('input view', () => {
     destroy?.();
   });
 
-  it('drives the 0–14 level through a slider instead of four fixed buttons (V0.5)', () => {
+  it('uses the same twelve ENC levels in the slider and number input', () => {
     const { store, view, destroy } = mount();
     store.setParam('enc.OnOff', 1);
     const level = view.querySelector<HTMLElement>('[data-param="enc.Level"]');
     const range = level?.querySelector<HTMLInputElement>('input[type="range"]');
     const number = level?.querySelector<HTMLInputElement>('input[type="number"]');
-    expect(range).not.toBeNull();
+    expect(range?.min).toBe('0');
+    expect(range?.max).toBe('11');
+    expect(range?.step).toBe('1');
     expect(level?.querySelector('.seg-btn')).toBeNull();
     expect(number?.min).toBe('0');
-    expect(number?.max).toBe('14');
+    expect(number?.max).toBe('11');
     expect(number?.value).toBe('0');
 
-    number!.value = '14';
+    range!.value = '1';
+    range!.dispatchEvent(new Event('input'));
+    expect(store.get().params['enc.Level']).toBe(1);
+    expect(number?.value).toBe('1');
+
+    number!.value = '12';
     number!.dispatchEvent(new Event('change'));
-    expect(store.get().params['enc.Level']).toBe(14);
+    expect(store.get().params['enc.Level']).toBe(11);
+    expect(range?.value).toBe('11');
     destroy?.();
   });
 

@@ -202,7 +202,7 @@ export const CONDITIONAL_ACTIONS: readonly KbConditional[] = Object.freeze([
   Object.freeze({
     target: 'noiseFloor' as const,
     direction: 'more' as const,
-    // 「`enc.Level` −1/−2/−3（夹紧 0..3），到 0 时同时 `enc.OnOff=0`」
+    // 降噪档位降到下限时，同时关闭降噪。
     when: Object.freeze({ id: 'enc.Level', atOrBelow: 0 }),
     then: Object.freeze([paramSet('enc.OnOff', 0)]),
   }),
@@ -488,9 +488,8 @@ const DIMENSION_SEEDS: readonly Omit<KbDimension, 'writable'>[] = [
       less: ['降噪强一点', '把底噪压下去', '安静一点', '噪音小一点', '降噪开大', '降噪再强', '降噪再加强', '降噪加强'],
     },
     rules: {
-      // enc.Level −1/−2/−3（夹紧 0..3），到 0 时同时 enc.OnOff=0 → 见 CONDITIONAL_ACTIONS
+      // 降到下限时关降噪，见 CONDITIONAL_ACTIONS。
       more: paramRules('enc.Level', [-1, -2, -3]),
-      // enc.Level +1/+2/+3（夹紧 0..3），同时 enc.OnOff=1
       less: paramRules('enc.Level', [1, 2, 3], [paramSet('enc.OnOff', 1)]),
     },
   },

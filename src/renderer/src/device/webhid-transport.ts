@@ -104,7 +104,6 @@ function bandFieldOf(addr: number): { readonly band: number; readonly field: EqB
 export class WebHidTransport implements DeviceBoundTransport {
   readonly kind = 'webhid' as const;
   /**
-   * 4.2 的 DFU 会话要直接 `sendReport`，因此这里公开句柄与报告号（只读）。
    * DFU 进 Bootloader 后设备会复位重枚举，句柄要换成新枚举出来的那个（`reopen()`），
    * 所以内部可变、对外只给 getter——升级全程是同一个 `WebHidTransport` 实例，
    * 控制器挂在 `onInputBytes` 上的订阅才不会因为换句柄而断。
@@ -115,6 +114,9 @@ export class WebHidTransport implements DeviceBoundTransport {
   private readonly _clock: Clock;
   private readonly _timers: Timers;
   private readonly _timing: typeof TIMING;
+  private _commandTail: Promise<void> = Promise.resolve();
+  private _lastReportAt = Number.NEGATIVE_INFINITY;
+  private _lastCommandKind: 'parameter' | 'dfu' | null = null;
 
   private readonly _levelListeners = new Set<(frame: LevelFrame) => void>();
   private readonly _stateListeners = new Set<(state: TransportState) => void>();
@@ -194,6 +196,8 @@ export class WebHidTransport implements DeviceBoundTransport {
     this._session = null;
     session?.dispose();
     this._device = handle;
+    // 旧句柄的系统 HID 写可能仍阻塞，换句柄后新命令可以继续发送。
+    if (previous !== handle) this._commandTail = Promise.resolve();
     this._suspended = true;
     this._handleLost = false;
     this._lastPeak = null;
@@ -253,17 +257,7 @@ export class WebHidTransport implements DeviceBoundTransport {
     stale?.dispose();
     this._setState('connecting');
     const session = new ParamSession({
-      // 一帧可能被切成多包，按顺序逐包发出并等待背压（S-l）。
-      // 句柄在发送时现取：DFU 重枚举后 `reopen()` 会换掉 `_device`。
-      send: async (reports: readonly Uint8Array[]): Promise<void> => {
-        const device = this._device;
-        const sendReport = device.sendReport;
-        if (typeof sendReport !== 'function') throw new Error('设备句柄没有 sendReport');
-        for (const report of reports) {
-          if (this._suspended && !this._drainingForDfu) return;
-          await sendReport.call(device, this.reportIds.out, report);
-        }
-      },
+      send: (reports, signal, onStart) => this.sendCommand(reports, signal, { onStart }),
       reportIds: this.reportIds,
       clock: this._clock,
       timers: this._timers,
@@ -293,6 +287,40 @@ export class WebHidTransport implements DeviceBoundTransport {
     this._setState('ready');
     // 没有周期请求就没有"设备沉默"可判，看门狗只在轮询开着时值守
     if (this._levelPolling) this._startWatchdog();
+  }
+
+  /** 参数与 DFU 共用一个出站队列，换协议时也要给设备留出处理上一条命令的时间。 */
+  sendCommand(
+    reports: readonly Uint8Array[],
+    signal: AbortSignal,
+    { kind = 'parameter', onStart }: { kind?: 'parameter' | 'dfu'; onStart?: () => void } = {},
+  ): Promise<void> {
+    const device = this._device;
+    const command = this._commandTail.then(async () => {
+      if (signal.aborted) return;
+      const commandGapMs = kind === 'dfu' && this._lastCommandKind === 'dfu'
+        ? this._timing.dfuCommandGapMs
+        : this._timing.hidCommandGapMs;
+      const reportGapMs = kind === 'dfu' ? this._timing.dfuReportGapMs : 0;
+      const wait = this._lastReportAt + commandGapMs - this._clock.now();
+      if (wait > 0) await this._wait(wait);
+      const sendReport = device.sendReport;
+      if (typeof sendReport !== 'function') throw new Error('设备句柄没有 sendReport');
+      for (const [index, report] of reports.entries()) {
+        if (signal.aborted) return;
+        if (device !== this._device || !device.opened || this._handleLost || this._state === 'idle') {
+          throw new Error('设备已断开，无法发送 HID 命令');
+        }
+        if (index === 0) onStart?.();
+        if (signal.aborted) return;
+        this._lastReportAt = this._clock.now();
+        this._lastCommandKind = kind;
+        await sendReport.call(device, this.reportIds.out, report);
+        if (index + 1 < reports.length && reportGapMs > 0) await this._wait(reportGapMs);
+      }
+    });
+    this._commandTail = command.catch(() => undefined);
+    return command;
   }
 
   async close(): Promise<void> {
@@ -686,11 +714,7 @@ export class WebHidTransport implements DeviceBoundTransport {
     // 但要记下"这条句柄没了"，升级失败后 `reacquire()` 才知道该换句柄而不是继续用这根。
     this._handleLost = true;
     if (this._suspended) return;
-    // 拔线：停轮询并让整条链路进 error，DeviceLink 据此切回演示数据（R5-3）
-    this._stopWatchdog();
-    this._session?.setPolling(false);
-    this._setState('error');
-    this._emit(this._errorListeners, { kind: 'disconnected', message: '设备已断开' });
+    this._fail({ kind: 'disconnected', message: '设备已断开' });
   };
 
   private _listen(device: WebHidDeviceHandle): void {

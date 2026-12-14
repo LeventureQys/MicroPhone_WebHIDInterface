@@ -11,6 +11,7 @@ import {
   type VoiceDebugEvent,
   type VoiceUiState,
 } from '../shared/voice';
+import { windowIcon } from './window-icon';
 
 export type VoiceLaunch = { debug: boolean; input: string[] };
 
@@ -87,6 +88,7 @@ export class VoiceAssistant {
       minHeight: 420,
       autoHideMenuBar: true,
       title: 'MIC STUDIO',
+      icon: windowIcon,
       show: false,
       backgroundColor: '#101820',
       webPreferences: {

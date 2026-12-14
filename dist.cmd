@@ -2,6 +2,7 @@
 rem MIC STUDIO one-click packager (Windows).
 rem Output: release\MicStudio-<version>-portable.exe -- one file, double-click to run.
 rem Usage: "dist.cmd" (default) or "dist.cmd -Installer -Zip -OpenFolder".
+rem Use "dist.cmd -CompressionLevel 9" when a smaller download is more important than build time.
 rem
 rem On Smart App Control machines Explorer blocks double-clicking .cmd files:
 rem run it from a terminal instead:  cmd /c dist.cmd

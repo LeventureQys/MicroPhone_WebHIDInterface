@@ -94,8 +94,8 @@ export interface DeviceSnapshot {
 }
 
 export interface ParamSessionOptions {
-  /** 出站：一帧切好的 63 B 报文按顺序调用；返回 Promise 用于背压，失败视为通道错误（S-l） */
-  readonly send: (reports: readonly Uint8Array[]) => void | Promise<void>;
+  /** 整帧进入出站队列，真正开始发送时调用 onStart，分片发完后兑现 Promise。 */
+  readonly send: (reports: readonly Uint8Array[], signal: AbortSignal, onStart: () => void) => void | Promise<void>;
   /**
    * 设计 §5.5 保留字段：report ID 由调用方的 `send` 闭包拼（C2 不允许硬编码），
    * 会话只产出 63 B 载荷，因此这里既不读也不用它。
@@ -149,6 +149,8 @@ interface Inflight {
   readonly task: Task;
   attempts: number;
   timer: unknown;
+  outbound: AbortController | null;
+  started: boolean;
   /**
    * 被新的 `sync()` 顶掉的在途请求。协议没有请求序号，帧一旦上了总线就不能丢弃：
    * 它的应答会被下一条请求当成自己的应答（真机 2026-10-26 第二轮：电平轮询的 0x12
@@ -307,7 +309,7 @@ export function levelToDb(raw: number): number {
 }
 
 export class ParamSession {
-  private readonly send: (reports: readonly Uint8Array[]) => void | Promise<void>;
+  private readonly send: ParamSessionOptions['send'];
   private readonly clock: Clock;
   private readonly timers: Timers;
   private readonly timing: typeof TIMING;
@@ -759,7 +761,9 @@ export class ParamSession {
       }
     }
     const task = this.queue.shift() as Task;
-    this.inflight = { task, attempts: 0, timer: null, abandoned: false, drain: null, releaseDrain: null };
+    this.inflight = {
+      task, attempts: 0, timer: null, outbound: null, started: false, abandoned: false, drain: null, releaseDrain: null,
+    };
     this.sendAttempt();
     this.emitStats();
   }
@@ -774,30 +778,50 @@ export class ParamSession {
       : inflight.task.expect === 'ack'
         ? this.timing.writeTimeoutMs
         : this.timing.requestTimeoutMs;
-    if (inflight.task.expect === 'ack') this.lastWriteActivity = this.clock.now();
-    inflight.timer = this.timers.setTimeout(() => this.onRequestTimeout(inflight), timeoutMs);
-    this.counts.outFrames += 1;
-    this.pushDiag({
-      at: this.clock.now(),
-      dir: 'out',
-      hex: hexBytes(inflight.task.frame),
-      summary: inflight.attempts > 1 ? `重发（第 ${inflight.attempts} 次）${inflight.task.summary}` : inflight.task.summary,
-      level: inflight.attempts > 1 ? 'warn' : 'info',
-    });
-    this.sendReports(inflight.task.reports);
-  }
-
-  private sendReports(reports: readonly Uint8Array[]): void {
+    inflight.outbound?.abort();
+    const outbound = new AbortController();
+    inflight.outbound = outbound;
+    inflight.started = false;
+    const isCurrent = (): boolean => this.inflight === inflight && inflight.outbound === outbound;
+    const onStart = (): void => {
+      inflight.started = true;
+      const at = this.clock.now();
+      if (inflight.task.expect === 'ack') this.lastWriteActivity = at;
+      this.counts.outFrames += 1;
+      this.pushDiag({
+        at,
+        dir: 'out',
+        hex: hexBytes(inflight.task.frame),
+        summary: inflight.attempts > 1 ? `重发（第 ${inflight.attempts} 次）${inflight.task.summary}` : inflight.task.summary,
+        level: inflight.attempts > 1 ? 'warn' : 'info',
+      });
+      this.emitStats();
+    };
+    const onSent = (): void => {
+      if (!isCurrent()) return;
+      this.clearInflightTimer(inflight);
+      inflight.timer = this.timers.setTimeout(() => this.onRequestTimeout(inflight), timeoutMs);
+    };
     let result: void | Promise<void>;
     try {
-      result = this.send(reports);
+      result = this.send(inflight.task.reports, outbound.signal, onStart);
     } catch (error) {
-      this.failChannel(error);
+      if (isCurrent()) this.failChannel(error);
       return;
     }
-    if (result !== undefined && result !== null && typeof (result as PromiseLike<void>).then === 'function') {
-      void (result as PromiseLike<void>).then(undefined, (error: unknown) => this.failChannel(error));
+    if (result === undefined) {
+      onSent();
+      return;
     }
+    // 排队和发分片共用发送时限，设备应答时限从整条命令发完后起算。
+    if (isCurrent() && this.timing.hidSendTimeoutMs > 0) {
+      inflight.timer = this.timers.setTimeout(() => {
+        this.failChannel(new Error(`HID 命令在 ${this.timing.hidSendTimeoutMs} ms 内未发完`));
+      }, this.timing.hidSendTimeoutMs);
+    }
+    void result.then(onSent, (error: unknown) => {
+      if (isCurrent()) this.failChannel(error);
+    });
   }
 
   private onRequestTimeout(inflight: Inflight): void {
@@ -896,7 +920,7 @@ export class ParamSession {
       return;
     }
     const inflight = this.inflight;
-    if (inflight === null) {
+    if (inflight === null || !inflight.started) {
       this.unexpectedFrame(frame, '当前没有在途请求');
       return;
     }
@@ -1309,6 +1333,13 @@ export class ParamSession {
       this.emitStats();
       return null;
     }
+    if (!inflight.started) {
+      this.clearInflightTimer(inflight);
+      this.releaseInflight(inflight);
+      inflight.task.onFail(interrupted);
+      this.emitStats();
+      return null;
+    }
     if (inflight.drain !== null) return inflight.drain;
     const drain = this.drainReply(inflight);
     // 老请求的 Promise 现在就以"被中断"结束（S-j），但它的帧已经上了总线：
@@ -1329,6 +1360,7 @@ export class ParamSession {
   /** 释放在途槽位；被 abandon 的请求在这里兑现「总线已空闲」的等待 */
   private releaseInflight(inflight: Inflight): void {
     if (this.inflight === inflight) this.inflight = null;
+    inflight.outbound?.abort();
     const release = inflight.releaseDrain;
     inflight.releaseDrain = null;
     release?.();

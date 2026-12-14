@@ -278,7 +278,10 @@ function makeHarness(options: HarnessOptions = {}): Harness {
   const device = new FakeBootloader((bytes) => wire.handle?.(bytes));
   if (options.plan !== undefined) device.plan = options.plan;
   const session = new DfuSession({
-    send: options.send ?? ((reports) => device.send(reports)),
+    send: options.send ?? ((reports, _signal, onStart) => {
+      onStart();
+      device.send(reports);
+    }),
     timers,
     clock,
     timing: { dfuEnterSettleMs: 0, ...options.timing },
@@ -555,15 +558,23 @@ describe('DfuSession 探测与歧义态', () => {
 
   it('starts the response timeout after HID finishes sending', async () => {
     let finishSend!: () => void;
+    let startSend!: () => void;
     const h = makeHarness({
-      send: () => new Promise<void>((resolve) => { finishSend = resolve; }),
+      send: (_reports, _signal, onStart) => new Promise<void>((resolve) => {
+        startSend = onStart;
+        finishSend = resolve;
+      }),
       timing: { requestTimeoutMs: 100 },
     });
     const run = runCaught(h.session, PKG);
     await advance(h, 150);
+    const ack = encodeFrame(FUNC_ACK, encodeAck(ACK_NO_ERR));
+    h.session.handleBytes(ack);
+    startSend();
     finishSend();
     await settle();
-    h.session.handleBytes(encodeFrame(FUNC_ACK, encodeAck(ACK_NO_ERR)));
+    expect(h.session.phase()).toBe('entering');
+    h.session.handleBytes(ack);
     await settle();
     expect(h.session.phase()).toBe('probing');
     expect(h.errors).toEqual([]);
@@ -831,7 +842,7 @@ describe('DfuSession 型号与调用约束', () => {
     expect(h.session.phase()).toBe('aborted');
     expect(h.errors).toEqual([]);
   });
-  it('12g. sendReport 不返回 → dfuSendTimeoutMs 后按通道故障收场（不再永久卡在探测/写入）', async () => {
+  it('12g. sendReport 不返回 → hidSendTimeoutMs 后按通道故障收场（不再永久卡在探测/写入）', async () => {
     // 2026-11-21 真机 R3：设备主循环挂死后 Windows 的 WriteFile 一直阻塞，
     // 会话在 await send() 上永远不返回，界面停在「探测设备 5%」60 s+。
     const h = makeHarness({ send: () => new Promise<void>(() => undefined) });
@@ -840,7 +851,7 @@ describe('DfuSession 型号与调用约束', () => {
     expect(h.session.phase()).toBe('entering');
     expect(h.errors).toEqual([]);
 
-    await advance(h, TIMING.dfuSendTimeoutMs);
+    await advance(h, TIMING.hidSendTimeoutMs);
     expect((await run)?.message).toBe('dfu channel');
     expect(h.session.phase()).toBe('failed');
     expect(h.errors).toHaveLength(1);

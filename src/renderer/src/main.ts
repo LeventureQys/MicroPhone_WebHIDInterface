@@ -18,14 +18,12 @@ import { createRegisterAccess } from './device/register-access';
 import { createWebHidSession } from './device/webhid';
 import { errorKeyOf } from './device/webhid/session';
 import { createChannelConfigStore, loadChannelConfig } from './domain/channel-config';
-import { EncDebug } from './domain/enc-debug';
 import { migrateSceneStorage } from './domain/scene-presets';
 import { AppStore } from './domain/state';
 import { currentLang, t } from './i18n';
 import { createAdvancedView } from './ui/views/advanced-view';
 import { createConsoleView } from './ui/views/console-view';
 import { createDeviceView } from './ui/views/device-view';
-import { createEncDebugView } from './ui/views/enc-debug-view';
 import { createFirmwareView } from './ui/views/firmware-view';
 import { createGateView } from './ui/views/gate-view';
 import { createSettingsView } from './ui/views/settings-view';
@@ -53,7 +51,7 @@ async function boot(): Promise<void> {
    *
    * 界面里的参数是设备值的镜像，没连设备时只有 MockTransport 的演示数据；
    * 放它进工作台会被当成设备读数，改参数也只会写进空气。所以正常启动一律先停在
-   * 门禁提示上，等 `DeviceLink` 真连接成功（或正在升级 / 停在 Bootloader 但句柄还在）才放行。
+   * 门禁提示上，等 `DeviceLink` 真连接成功或进入固件升级才放行。
    *
    * 唯一例外是代码调试：`?mock=1`（主进程 `--mock`，以及 `--screenshot` / `--exec-file`
    * 这类验收取证参数会自动带上）跳过门禁，直接进演示数据。
@@ -66,7 +64,6 @@ async function boot(): Promise<void> {
   const channel = new ChannelTransport(mock);
   const store = new AppStore(channel, { lang: currentLang() });
   const registers = createRegisterAccess(channel, store);
-  const encDebug = new EncDebug(store, registers);
   // HID 会话比视图活得久：切语言或开关抽屉时连接不断
   const webhid = createWebHidSession({ bridgeUrl: readBridgeUrl() });
   // 真机固件不上报 0x2057（恒 0）：电平改由同一台设备的音频输入算，连上就采、断开就停；
@@ -173,8 +170,6 @@ async function boot(): Promise<void> {
     }
 
     if (entered) {
-      // 正在重连 / 复位重枚举：设备已经在打开过程中，别把工作台拆掉再装回来
-      if (state.status === 'connecting') return;
       // 其余任何"设备不可用"（掉线 / 参数同步失败 / 用户断开）一律立刻退出工作台：
       // 继续留着只会让用户对着"设备没有应答"改参数（2026-12 用户要求）
       entered = false;
@@ -278,7 +273,7 @@ async function boot(): Promise<void> {
         },
         registers,
       ),
-    advanced: () => createAdvancedView(store, { registers, encDebug: () => createEncDebugView(encDebug) }),
+    advanced: () => createAdvancedView(store, { registers }),
     device: () =>
       createDeviceView(webhid, {
         link,

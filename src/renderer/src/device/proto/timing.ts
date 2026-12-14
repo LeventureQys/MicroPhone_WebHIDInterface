@@ -12,6 +12,7 @@ export interface Timers {
  * 否则单测里 `{ requestTimeoutMs: 5 }` 这种覆盖值通不过类型检查。
  */
 export interface Timing {
+  hidCommandGapMs: number;
   requestTimeoutMs: number;
   requestRetries: number;
   writeTimeoutMs: number;
@@ -41,13 +42,14 @@ export interface Timing {
   dfuReenumPollMs: number;
   /** 重枚举后、发信息帧前的稳定等待：Bootloader 刚枚举时 USB/Flash 还在初始化 */
   dfuEnterSettleMs: number;
+  /** 连续 DFU 命令的最小间隔，等待块回执的时间也计入。 */
+  dfuCommandGapMs: number;
   /** DFU 帧拆成 63 B 报告发送时，报告之间的排空间隔（设备 OUT 只有 4 个槽） */
   dfuReportGapMs: number;
   /**
-   * 一次 `sendReport` 的上限：设备主循环挂死后 Windows 的 `WriteFile` 会一直阻塞，
-   * 而 DFU 会话在等它返回，界面就永久停在"探测设备 / 正在写入"（2026-11-21 真机 R3 复现）。
+   * 一次 HID 命令发送的上限：设备主循环挂死后 Windows 的 `WriteFile` 可能一直阻塞。
    */
-  dfuSendTimeoutMs: number;
+  hidSendTimeoutMs: number;
   dfuInfoFrameBytes: number;
   dfuBlockBytes: number;
 }
@@ -57,6 +59,7 @@ export interface Timing {
  * 不必真的 sleep，也不允许业务代码里写死数字。
  */
 export const TIMING: Readonly<Timing> = Object.freeze({
+  hidCommandGapMs: 200,
   requestTimeoutMs: 500,
   requestRetries: 2,
   /**
@@ -123,6 +126,7 @@ export const TIMING: Readonly<Timing> = Object.freeze({
    * 这段时间让 Bootloader 的 USB/Flash 初始化完成，避免把启动阶段的抖动当成写失败。
    */
   dfuEnterSettleMs: 1000,
+  dfuCommandGapMs: 10,
   /**
    * 一个 265 B 的块帧要拆成 5 个 63 B 报告，而设备 OUT 环形缓冲只有 4 个槽；
    * 报告之间留 2 ms 让主循环取走上一包，否则第 5 个报告可能被丢掉，表现为块回执超时。
@@ -132,7 +136,7 @@ export const TIMING: Readonly<Timing> = Object.freeze({
    * 单条报告 5 s 还没返回就按通道故障收场。正常情况是毫秒级；挂死的设备会阻塞到
    * 系统 HID 写超时（实测 ≥2 s 且不返回），没有这个上限会话就永远卡在等 `send`。
    */
-  dfuSendTimeoutMs: 5000,
+  hidSendTimeoutMs: 5000,
   dfuInfoFrameBytes: 90,
   dfuBlockBytes: 265,
 });

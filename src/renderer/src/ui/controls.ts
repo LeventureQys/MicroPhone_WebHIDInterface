@@ -107,11 +107,12 @@ export function paramSlider(
   const range = document.createElement('input');
   range.type = 'range';
   range.className = 'pfield-range';
-  range.dataset.scale = scaleOf(spec);
+  const scale = scaleOf(spec);
+  range.dataset.scale = scale;
   range.setAttribute('aria-label', labelText(spec));
-  range.min = '0';
-  range.max = String(SLIDER_STEPS);
-  range.step = '1';
+  range.min = scale === 'stepped' ? String(spec.min) : '0';
+  range.max = scale === 'stepped' ? String(spec.max) : String(SLIDER_STEPS);
+  range.step = scale === 'stepped' ? String(spec.step) : '1';
   range.value = String(toSliderPosition(spec, opts.value));
   paintRange(range);
 
@@ -139,7 +140,6 @@ export function paramSlider(
   const commitText = (): void => {
     const parsed = parseInput(spec, number.value);
     if (parsed === null) {
-      // range.value 是归一化行程，回填前要换算回参数值
       const current = quantize(spec, fromSliderPosition(spec, Number(range.value)));
       number.value = valueText(spec, current);
       return;
@@ -174,7 +174,7 @@ export interface InlineRangeHandle {
  * 窄列里的「标签 + 滑杆 + 数值」一行控件（主界面快捷开关区）。
  *
  * 与 `paramSlider` 的区别：只占一行、没有数字输入框，适合和开关并排；
- * 与 `segmented` 的区别：档位多时不会把整行撑爆（V0.5 的降噪档位有 0–14 共 15 档）。
+ * 档位较多时使用滑杆，避免分段按钮撑宽窄列。
  */
 export function inlineRange(opts: {
   spec: ParamSpec;

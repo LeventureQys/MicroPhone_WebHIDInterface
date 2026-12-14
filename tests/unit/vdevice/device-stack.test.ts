@@ -137,6 +137,14 @@ describe('设备侧参数协议栈（SubStage 2.1）', () => {
     expect(sink.stack.readRegister(0x2024)).toBe(0);
   });
 
+  it('accepts ENC level 11 and rejects level 12', () => {
+    const sink = createSink();
+    sink.stack.feed(oneReport(buildFrame(0x10, [0x20, 0x25, 0x00, 0x0b])));
+    sink.stack.feed(oneReport(buildFrame(0x10, [0x20, 0x25, 0x00, 0x0c])));
+    expect(frameList(sink)).toEqual([ACK_LITERAL[ACK_NO_ERR], ACK_LITERAL[ACK_DATA_ERR]]);
+    expect(sink.stack.readRegister(0x2025)).toBe(11);
+  });
+
   it('5. 长度字段与数据长度不符回 0x0002', () => {
     const sink = createSink();
     sink.stack.feed(oneReport(buildFrame(0x10, [0x20, 0x24, 0x01])));

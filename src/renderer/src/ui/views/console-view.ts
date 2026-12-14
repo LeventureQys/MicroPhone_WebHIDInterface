@@ -490,7 +490,6 @@ export function createConsoleView(
   // 与三个输入开关一致：带 data-param，探针/验收按参数 id 定位，不靠文案
   encSwitch.dataset.param = 'enc.OnOff';
   encSwitch.querySelector<HTMLButtonElement>('.param-reset')?.setAttribute('data-reset-param', 'enc.OnOff');
-  // V0.5 起 0x2025 是 0–14 共 15 个整数档：按钮排不下，窄列里用一行滑杆 + 数值
   const encLevelSpec = findParam('enc.Level');
   if (!encLevelSpec) throw new Error('params: enc.Level is missing');
   const encLevel = inlineRange({
@@ -502,12 +501,6 @@ export function createConsoleView(
   encLevel.root.classList.add('switch-sub--level');
   encGroup.append(encSwitch, encLevel.root);
 
-  /**
-   * 主界面与高级参数共用灯效开关和颜色色板。
-   *
-   * 两项与高级参数里的「灯效」是同一个参数 id（`rgb.OnOff` / `rgb.Mode`）：
-   * 预设色块写模式、彩虹那一格写自定义 RGB，界面不出现模式编号。
-   */
   const lightGroup = document.createElement('div');
   lightGroup.className = 'switch-item switch-item--light';
   const lightAtTarget = (): boolean =>
@@ -527,10 +520,7 @@ export function createConsoleView(
   lightSwitch.dataset.param = 'rgb.OnOff';
   lightSwitch.querySelector<HTMLButtonElement>('.param-reset')?.setAttribute('data-reset-param', 'rgb.OnOff');
   const lightPalette = createLightingPalette({ store, registers, variant: 'console' });
-  const lightModeRow = document.createElement('div');
-  lightModeRow.className = 'switch-sub switch-sub--palette';
-  lightModeRow.append(element('span', 'switch-sub-label', t('lighting.palette.label')), lightPalette.root);
-  lightGroup.append(lightSwitch, lightModeRow);
+  lightGroup.append(lightSwitch, lightPalette.root);
 
   switchGrid.append(encGroup, lightGroup);
   switchCard.body.append(switchGrid);

@@ -283,10 +283,11 @@ class HidDevice:
             wait = kernel32.WaitForSingleObject(self._read_event, int(timeout_ms))
             if wait != 0:
                 kernel32.CancelIoEx(self.handle, ctypes.byref(overlapped))
-                # reap the cancelled transfer so the buffer is not written after return
-                kernel32.GetOverlappedResult(self.handle, ctypes.byref(overlapped), ctypes.byref(read), True)
-                return None
-            if not kernel32.GetOverlappedResult(self.handle, ctypes.byref(overlapped), ctypes.byref(read), False):
+                # Cancellation can race a successful read. Reap it and preserve
+                # any data that completed before the cancellation took effect.
+            if not kernel32.GetOverlappedResult(
+                self.handle, ctypes.byref(overlapped), ctypes.byref(read), wait != 0
+            ):
                 return None
         return bytes(self._read_buffer.raw[: read.value])
 

@@ -2,7 +2,7 @@
  * 真实子模块的接线测试：@webhid-kit 别名必须解析到 third_party 里的原生 ESM。
  * 这里刻意不 mock——上游换实现或换导出，本测试先红。
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   BRIDGE_PROTOCOL,
   DEFAULT_BRIDGE_URL,
@@ -143,17 +143,31 @@ describe('@webhid-kit wiring', () => {
       close: async (): Promise<void> => undefined,
       sendReport: async (): Promise<void> => undefined,
     };
-    const previous = Object.getOwnPropertyDescriptor(navigator, 'hid');
-    Object.defineProperty(navigator, 'hid', {
-      configurable: true,
-      value: { getDevices: async () => [raw], requestDevice: async () => [] },
+    const hid = Object.assign(new EventTarget(), {
+      getDevices: async () => [raw],
+      requestDevice: async () => [],
     });
+    const previous = Object.getOwnPropertyDescriptor(navigator, 'hid');
+    Object.defineProperty(navigator, 'hid', { configurable: true, value: hid });
     try {
       const kit = createWebHidKit();
       const first = await kit.nativeDevices();
       const second = await kit.nativeDevices();
       expect(first).toHaveLength(1);
       expect(second[0]).toBe(first[0]);
+
+      const disconnected = vi.fn();
+      const emitDisconnect = (device: object) => {
+        hid.dispatchEvent(Object.assign(new Event('disconnect'), { device }));
+      };
+      first[0].addEventListener('disconnect', disconnected);
+      emitDisconnect({ ...raw });
+      expect(disconnected).not.toHaveBeenCalled();
+      emitDisconnect(raw);
+      expect(disconnected).toHaveBeenCalledTimes(1);
+      second[0].removeEventListener('disconnect', disconnected);
+      emitDisconnect(raw);
+      expect(disconnected).toHaveBeenCalledTimes(1);
     } finally {
       if (previous) Object.defineProperty(navigator, 'hid', previous);
       else Reflect.deleteProperty(navigator as object, 'hid');

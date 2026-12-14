@@ -13,7 +13,7 @@ import {
   encodeFrame,
   type ParamFrame,
 } from '../../src/renderer/src/device/proto/frame';
-import { TIMING } from '../../src/renderer/src/device/proto/timing';
+import { TIMING, type TimingOverrides } from '../../src/renderer/src/device/proto/timing';
 import { LEVEL_ADDR, PRESET_COUNT, PRESET_START } from '../../src/renderer/src/device/registers';
 import type { LevelFrame, ParamEcho, SyncPhase, TransportError } from '../../src/renderer/src/device/transport';
 import { WebHidTransport } from '../../src/renderer/src/device/webhid-transport';
@@ -272,11 +272,11 @@ describe('WebHidTransport', () => {
     vi.useRealTimers();
   });
 
-  function setup(): { device: FakeHidDevice; registers: Map<number, number>; transport: WebHidTransport } {
+  function setup(timing: TimingOverrides = { hidCommandGapMs: 0 }) {
     const device = new FakeHidDevice({ deviceId: 'vdevice', productName: 'Virtual M001' });
     const registers = createFakeRegisters();
     bindRegisterDevice(device, registers);
-    return { device, registers, transport: new WebHidTransport({ device }) };
+    return { device, registers, transport: new WebHidTransport({ device, timing }) };
   }
 
   it('opens the device, syncs and reaches ready', async () => {
@@ -290,6 +290,72 @@ describe('WebHidTransport', () => {
     expect(transport.state()).toBe('ready');
     expect(transport.kind).toBe('webhid');
     expect(phases).toEqual(['syncing', 'ready']);
+  });
+
+  it('spaces parameter commands by 200 ms and consecutive DFU commands by 10 ms', async () => {
+    const { device, transport } = setup({ requestTimeoutMs: 50 });
+    transport.setLevelPolling(false);
+    const start = Date.now();
+    const sentAt: number[] = [];
+    const sendReport = device.sendReport.bind(device);
+    vi.spyOn(device, 'sendReport').mockImplementation((id, data) => {
+      sentAt.push(Date.now() - start);
+      return sendReport(id, data);
+    });
+
+    const opening = transport.open();
+    await vi.advanceTimersByTimeAsync(199);
+    expect(sentAt).toEqual([0]);
+    await vi.advanceTimersByTimeAsync(1);
+    await opening;
+    expect(transport.state()).toBe('ready');
+    expect(decodeSent(device).map((frame) => frame.func)).toEqual([FUNC_SEQ_READ, FUNC_RAND_READ]);
+    expect(sentAt).toEqual([0, 200, 200]);
+
+    const write = transport.writeOptionalRegisters([{ addr: 0x2076, raw: 42 }]);
+    device.emitInputReport(0x11, [...encodeFrame(FUNC_ACK, encodeAck(ACK_NO_ERR))]);
+    await vi.advanceTimersByTimeAsync(200);
+    await write;
+    expect(sentAt.at(-1)).toBe(400);
+    await transport.suspend();
+
+    const signal = new AbortController().signal;
+    const reports = [new Uint8Array(PAYLOAD_BYTES), new Uint8Array(PAYLOAD_BYTES)];
+    const dfu = transport.sendCommand(reports, signal, { kind: 'dfu' });
+    const next = transport.sendCommand([reports[0]], signal, { kind: 'dfu' });
+    await vi.advanceTimersByTimeAsync(211);
+    expect(sentAt.slice(-3)).toEqual([400, 600, 602]);
+    await vi.advanceTimersByTimeAsync(1);
+    await Promise.all([dfu, next]);
+    expect(sentAt.slice(-3)).toEqual([600, 602, 612]);
+
+    const resuming = transport.resume();
+    await vi.advanceTimersByTimeAsync(199);
+    expect(sentAt.at(-1)).toBe(612);
+    await vi.advanceTimersByTimeAsync(201);
+    await resuming;
+    expect(sentAt.slice(-3)).toEqual([812, 1012, 1012]);
+    expect(transport.state()).toBe('ready');
+    await transport.close();
+  });
+
+  it('drops a queued HID command when it is aborted before its send slot', async () => {
+    const { device, transport } = setup({});
+    transport.setLevelPolling(false);
+    const opening = transport.open();
+    await vi.advanceTimersByTimeAsync(200);
+    await opening;
+    await transport.suspend();
+    const before = device.sent.length;
+
+    const outbound = new AbortController();
+    const sending = transport.sendCommand([new Uint8Array(PAYLOAD_BYTES)], outbound.signal);
+    await vi.advanceTimersByTimeAsync(100);
+    outbound.abort();
+    await vi.advanceTimersByTimeAsync(100);
+    await sending;
+    expect(device.sent).toHaveLength(before);
+    await transport.close();
   });
 
   it('sends a single factory reset and reads the new preset from the virtual device', async () => {

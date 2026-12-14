@@ -102,8 +102,8 @@ export interface DfuError {
 }
 
 export interface DfuSessionOptions {
-  /** 出站：一帧已切好的 63 B 报文按顺序调用；返回 Promise 用于背压，抛错视为通道错误 */
-  readonly send: (reports: readonly Uint8Array[], signal: AbortSignal) => void | Promise<void>;
+  /** 整帧进入出站队列，真正开始发送时调用 onStart，分片发完后兑现 Promise。 */
+  readonly send: (reports: readonly Uint8Array[], signal: AbortSignal, onStart: () => void) => void | Promise<void>;
   readonly timers?: Timers;
   readonly clock?: Clock;
   readonly timing?: TimingOverrides;
@@ -212,6 +212,7 @@ type ExchangeResult = SlotResult | { readonly kind: 'channel'; readonly detail: 
 interface Slot {
   readonly kind: SlotKind;
   timer: unknown;
+  started: boolean;
   readonly resolve: (result: SlotResult) => void;
 }
 
@@ -697,11 +698,15 @@ export class DfuSession {
       // 收尾期发帧会被设备当成新状态（DFU 材料 §6 ⑫），这里是内部不变式，不是用户可达路径
       throw new Error(`dfu: refused to send in phase ${this.phaseValue}`);
     }
-    this.pushDiag('out', hexBytes(frame), summary, 'info');
+    const slot = this.slot;
     const outbound = new AbortController();
     this.outbound = outbound;
     try {
-      await this.sendWithinTimeout(this.send(splitFrame(frame, PAYLOAD_BYTES), outbound.signal), outbound);
+      const sending = this.send(splitFrame(frame, PAYLOAD_BYTES), outbound.signal, () => {
+        if (slot !== null) slot.started = true;
+        this.pushDiag('out', hexBytes(frame), summary, 'info');
+      });
+      await this.sendWithinTimeout(sending, outbound);
     } catch (error) {
       return { kind: 'failed', error: { kind: 'channel', detail: describe(error) } };
     } finally {
@@ -716,7 +721,7 @@ export class DfuSession {
    * "探测设备 / 正在写入"（2026-11-21 真机 R3 实测 60 s 无变化）。
    */
   private sendWithinTimeout(send: void | Promise<void>, outbound: AbortController): Promise<void> {
-    const limit = this.timing.dfuSendTimeoutMs;
+    const limit = this.timing.hidSendTimeoutMs;
     const pending = Promise.resolve(send);
     if (limit <= 0) return pending;
     return new Promise<void>((resolve, reject) => {
@@ -745,7 +750,7 @@ export class DfuSession {
 
   private awaitSlot(kind: SlotKind): Promise<SlotResult> {
     return new Promise<SlotResult>((resolve) => {
-      this.slot = { kind, timer: null, resolve };
+      this.slot = { kind, timer: null, started: false, resolve };
     });
   }
 
@@ -778,7 +783,7 @@ export class DfuSession {
         `EnterDfu ack 0x${hex(code, 4)}${code === ACK_NO_ERR ? ' OK' : ' ERR'}`,
         code === ACK_NO_ERR ? 'info' : 'error',
       );
-      if (this.slot?.kind === 'ack') this.settleSlot({ kind: 'value', value: code });
+      if (this.slot?.started && this.slot.kind === 'ack') this.settleSlot({ kind: 'value', value: code });
     }
   }
 
@@ -806,7 +811,7 @@ export class DfuSession {
         `DFU status 0x${hex(status.status, 2)} ${text}`,
         status.status === DFU_STATUS_CONTINUE || status.status === DFU_STATUS_SUCCESS ? 'info' : 'warn',
       );
-      if (this.slot?.kind === 'status') this.settleSlot({ kind: 'value', value: status.status });
+      if (this.slot?.started && this.slot.kind === 'status') this.settleSlot({ kind: 'value', value: status.status });
       return;
     }
     const ack = decodeSigmaAck(frame);
@@ -818,7 +823,9 @@ export class DfuSession {
         ack.err === 0 ? 'info' : 'error',
       );
       // ACK 意味着整帧被丢弃、Flash 指针没前进：与"状态帧"不同，按歧义态整轮重来处理（设计 §5.11）
-      if (ack.err !== 0 && this.slot?.kind === 'status') this.settleSlot({ kind: 'ackError', err: ack.err });
+      if (ack.err !== 0 && this.slot?.started && this.slot.kind === 'status') {
+        this.settleSlot({ kind: 'ackError', err: ack.err });
+      }
       return;
     }
     this.pushDiag('in', hexBytes(raw), `DFU 未匹配帧 cmd 0x${hex(frame.cmd, 2)} len=${frame.data.length}`, 'warn');

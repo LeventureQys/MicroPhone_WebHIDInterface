@@ -186,9 +186,8 @@ export function createShell(opts: ShellOptions): Shell {
   const setLocked = (next: boolean): void => {
     if (next === locked) return;
     locked = next;
-    // 锁住时只收掉「高级参数」：它画的是设备值的镜像，留着就是半屏假数据。
-    // 设备 / 固件 / 设置抽屉是重新连上、救砖的入口，锁住时反而要留着给用户用。
-    if (locked && panelId === 'advanced') closePanel();
+    // 让等待连接页立即可见；固件抽屉保留以呈现升级结果并允许救砖。
+    if (locked && panelId !== 'firmware') closePanel();
     mountChrome();
     mountConsole();
   };

@@ -3,7 +3,7 @@
  *
  * 这一层只做编排，不做协议：帧怎么发在 `DfuSession`（4.2 阶段一），
  * 设备怎么开关在 `DeviceLink`（3.2）。它负责三件别处不该知道的事：
- * 1. 把 `DfuSession.send` 接到真实设备的 `sendReport`（并保证"零出帧"路径真的没有出站）；
+ * 1. 把 `DfuSession.send` 接到 HID 发送队列（并保证"零出帧"路径真的没有出站）；
  * 2. DFU 期间的入站字节分流（`transport.onInputBytes` → `session.handleBytes`）；
  * 3. DFU 期间的主进程守卫（`setDfuActive`）与收尾后的版本比对（`verify`）。
  *
@@ -11,18 +11,19 @@
  * `DeviceBoundTransport` 天然满足它们，单测也不必造整条链路。
  */
 import type { DiagEntry, DeviceSnapshot } from '../proto/session';
-import { TIMING, type Clock, type Timers, type TimingOverrides } from '../proto/timing';
-import type { WebHidDeviceHandle } from '../webhid/types';
+import type { Clock, Timers, TimingOverrides } from '../proto/timing';
 import type { LinkState } from '../link';
-import type { ReportIds } from '../protocol';
 import type { DfuInfo } from './image';
 import type { DfuError, DfuPhase, DfuProgress } from './session';
 import { DfuSession } from './session';
 
 /** DFU 需要的最小设备通道面（`DeviceBoundTransport` 满足它） */
 export interface FirmwareChannel {
-  readonly device: WebHidDeviceHandle;
-  readonly reportIds: ReportIds;
+  sendCommand(
+    reports: readonly Uint8Array[],
+    signal: AbortSignal,
+    options: { kind: 'dfu'; onStart: () => void },
+  ): Promise<void>;
   onInputBytes(cb: (bytes: Uint8Array) => void): () => void;
 }
 
@@ -331,24 +332,11 @@ export class FirmwareController extends EventTarget {
   private createSession(): DfuSession {
     this.disposeSession();
     const session = new DfuSession({
-      send: async (reports: readonly Uint8Array[], signal: AbortSignal): Promise<void> => {
+      send: (reports, signal, onStart): Promise<void> => {
         // 通道每次现取：选文件与开始之间可能发生过 detach/attach
         const channel = this.options.link.transport();
         if (channel === null) throw new Error('device channel is gone');
-        const sendReport = channel.device.sendReport;
-        if (typeof sendReport !== 'function') throw new Error('device handle has no sendReport');
-        // 265 B 的块帧拆成 5 个 63 B 报告，而设备 OUT 环形缓冲只有 4 个槽；
-        // 报告之间留 2 ms 让 Bootloader 取走上一包，否则第 5 包可能被丢、块回执超时。
-        const gap = this.options.timing?.dfuReportGapMs ?? TIMING.dfuReportGapMs;
-        for (let index = 0; index < reports.length; index += 1) {
-          if (signal.aborted) return;
-          await sendReport.call(channel.device, channel.reportIds.out, reports[index]);
-          if (index + 1 < reports.length && gap > 0) {
-            await new Promise<void>((resolve) => {
-              setTimeout(resolve, gap);
-            });
-          }
-        }
+        return channel.sendCommand(reports, signal, { kind: 'dfu', onStart });
       },
       timers: this.options.timers,
       clock: this.options.clock,

@@ -6,12 +6,6 @@ import { card, resetControl, setResetDisabled } from '../controls';
 import { createLightingPalette } from '../lighting-palette';
 import { createParamFields } from './param-list';
 
-/**
- * 高级参数 → 灯效：开关 + 颜色色板。
- *
- * 预设颜色就是 `0x2073` 的 0…6，自定义颜色是 7；界面上不再出现模式编号，
- * 点色块即时生效，自定义格子展开 HSV 色板。开关与颜色项都直接读写寄存器。
- */
 export function createLightingView(store: AppStore, registers?: RegisterAccess): HTMLElement {
   const root = document.createElement('div');
   const grid = document.createElement('div');
@@ -30,11 +24,7 @@ export function createLightingView(store: AppStore, registers?: RegisterAccess):
   const palette = createLightingPalette({ store, registers, variant: 'advanced' });
   palette.root.classList.add('lighting-field');
 
-  const hint = document.createElement('p');
-  hint.className = 'macro-hint';
-  hint.textContent = t('module.rgb.hint');
-
-  rgbCard.body.append(...fields.nodes, colorHead, palette.root, hint);
+  rgbCard.body.append(...fields.nodes, colorHead, palette.root);
 
   grid.append(rgbCard.root);
   root.append(grid);

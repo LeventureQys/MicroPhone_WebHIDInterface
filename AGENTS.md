@@ -64,6 +64,8 @@ $env:PATH = "C:\Users\a5935\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\n
 .\dist.cmd                        # → release/MicStudio-<ver>-portable.exe（默认唯一产物，双击即启动）
 .\dist.cmd -NoVoice               # 纯上位机版：剔除小唐语音助手 → release/MicStudio-<ver>-portable-novoice.exe
 .\dist.cmd -Installer -Zip        # 附带 NSIS 安装包（本机未验证）与 win-unpacked 绿色版 zip
+.\dist.cmd -CompressionLevel 9    # 优先压小产物；默认 3 优先缩短打包时间
+.\dist.cmd -LocalLauncher         # 额外生成本机快捷方式，带 --no-sandbox
 .\dist.cmd -Clean -OpenFolder     # 先清 release/ 旧产物，完成后打开目录
 .\dist.cmd -SkipChecks -SkipSmoke # 只调打包链路时用（产物只保证能编译）
 ```
@@ -71,6 +73,8 @@ $env:PATH = "C:\Users\a5935\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\n
 `-NoVoice` 等价于构建前设 `MICSTUDIO_VOICE=0`：`electron.vite.config.ts` 用这个变量把 `voice.html` 从渲染入口去掉、把 `./voice-assistant`（main）与 `./app/voice-control`（renderer）别名到 `*-off.ts` 空实现，`preload` 里语音 IPC 也被 `__MICSTUDIO_VOICE__` 关掉。打包脚本随后断言 `out/renderer/voice.html`、`voice-*` chunk 与 `out/main/index.js` 里的 worker 启动代码都不存在；产物里 `app.asar` 只有 6 个文件（main/preload/渲染入口/package.json），`--voice-assistant` 启动参数会被忽略。`release/` 下若有进程映射着旧的 `win-unpacked/resources/app.asar`，electron-builder 会报 `EBUSY ... unlink app.asar`：换 `MICSTUDIO_OUTPUT_DIR`（如 `D:\Temp\nv-release`）打包再拷回来即可。
 
 入口 `dist.cmd`，逻辑在 `scripts/dist.ps1`（同样必须存 **UTF-8 带 BOM**）。脚本另外生成 `release/build-info.txt`（版本 / 提交 / 体积 / SHA256）与 `release/使用说明.txt`（给最终用户的双击说明）；冒烟截图在 `artifacts/dist-smoke-<ver>.png`，启动日志复制到 `artifacts/dist-smoke-startup.log`。冒烟用 `Start-Process`（ShellExecute，等价双击）拉起 portable 并带 `--no-sandbox`：不带它时本机解包器会立刻以 `0x80000003` 退出（已知坑 14 / 18），与产物本身无关。
+
+发包时类型检查、单测与构建并行，Vitest 按机器的逻辑核数和内存限流。构建完成就开始打临时包，检查和冒烟通过后才移动到发布目录。符合版本与架构的本机 Electron 解包目录直接复用。`win-unpacked` 被占用时，新解包文件保留在本次打包目录。
 
 打包与安装依赖必须先设镜像（GitHub 直连不通）：
 
@@ -97,6 +101,8 @@ $env:MICSTUDIO_USER_DATA = 'D:\WorkShop\MicroPhone_WebHIDInterface\.userdata'
 ## Reference truth
 
 Ground truth（地址 / 标定 / 权限 / 默认值，唯一权威）：`Document/Update/Alpha/v.1.5.0/M001参数表V0.5.xlsx`；`Document/Update/hardware/v0.0.6/usb audio demo buglist_20261116.docx` 是这一轮的界面需求单（黄色 = 上位机改）；`Document/Protocol/效果器参数范围.xlsx` 仅作中文标签与单位参考。
+
+> 2026-12-10 换版：`Document/Update/Alpha/v1.6.0/` 的固件 V0.0.9 将 `0x2025` 降噪强度改为 `[0,11]`（12 个整数档）。这一项以新固件为准，默认值仍为 0，开关仍由 `0x2024` 控制。
 
 > 2026-12-08 换版：参数表 V0.5（目录名带点：`Document/Update/Alpha/v.1.5.0/`）新增 `0x2076`–`0x2078` 自定义 RGB 与 `0x2079`–`0x207B` 三项 ENC 调试参数，灯效模式上限 6→7（7=自定义），降噪强度 `0x2025` 由 `[0,3]` 放宽到 `[0,14]`（15 个整数档，主界面与高级参数改为滑杆）。启动回读仍是 118 项（止于 `0x2075`），`0x2076`–`0x207B` 由各自面板单独读写。固件 V0.0.8 已实测支持；ENC 面板是临时调试件（启用调试时噪声门 `0x2074` 旁通、环境降噪 `0x2024` 必须保持开启——关掉降噪算法后调三项参数声音不变，2026-12-09 修订），摘除步骤见 `v.1.5.0/ENC调试与还原.md`，落地与真机验证见 `v.1.5.0/参数表V0.5-落地记录.md`。
 

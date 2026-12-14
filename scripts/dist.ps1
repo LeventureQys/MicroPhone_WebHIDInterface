@@ -18,7 +18,7 @@
   - 本机 Chromium 子进程受限：冒烟启动走 ShellExecute（Start-Process），等价资源管理器
     双击，绕开"直接 & 拉起可执行文件被沙箱掐死"的坑（已知坑 14）。
 
-  流程：依赖检查 → 类型检查 + 单测 → electron-vite build → electron-builder portable
+  流程：依赖检查 → 并行类型检查 / 单测 / 构建 → electron-builder portable
         → 产物校验（存在性 / 体积 / SHA256）→ 冒烟启动（截图 + startup.log 校验）
         → release\build-info.txt 与 release\使用说明.txt
 
@@ -60,6 +60,12 @@
   产物名追加 -novoice，例如 release\MicStudio-<ver>-portable-novoice.exe。
   等价于构建前设 MICSTUDIO_VOICE=0。
 
+.PARAMETER CompressionLevel
+  7-Zip 压缩等级（0–9）。默认 3，优先缩短发包时间。也可设 ELECTRON_BUILDER_COMPRESSION_LEVEL。
+
+.PARAMETER LocalLauncher
+  额外生成本机启动快捷方式。仅快捷方式带 --no-sandbox，用于本机 Chromium 沙箱无法启动时。
+
 .EXAMPLE
   .\dist.cmd
   默认：类型检查 + 单测 + 单文件 portable + 冒烟启动，产物 release\MicStudio-<ver>-portable.exe。
@@ -93,7 +99,11 @@ param(
 
   [switch]$OpenFolder,
 
-  [switch]$NoVoice
+  [switch]$NoVoice,
+  [switch]$LocalLauncher,
+
+  [ValidateRange(0, 9)]
+  [int]$CompressionLevel = 3
 )
 
 $ErrorActionPreference = 'Stop'
@@ -108,6 +118,7 @@ Set-Location -LiteralPath $RepoRoot
 # 输出目录默认 release\；被占用（旧 win-unpacked\resources\app.asar 有进程映射时
 # electron-builder 会报 EBUSY）可以用 MICSTUDIO_OUTPUT_DIR 指到别的目录再拷回来。
 $ReleaseDir = if ($env:MICSTUDIO_OUTPUT_DIR) { $env:MICSTUDIO_OUTPUT_DIR } else { Join-Path $RepoRoot 'release' }
+$ReleaseDir = [System.IO.Path]::GetFullPath($ReleaseDir)
 $ArtifactsDir = Join-Path $RepoRoot 'artifacts'
 $Stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 
@@ -129,6 +140,19 @@ function Write-Warn {
 function Format-Megabytes {
   param([long]$Bytes)
   return ('{0:N1} MB' -f ($Bytes / 1MB))
+}
+
+function Get-ArtifactSha256 {
+  param([string]$Path)
+
+  $sha256 = [System.Security.Cryptography.SHA256]::Create()
+  $stream = [System.IO.File]::OpenRead($Path)
+  try {
+    return [System.BitConverter]::ToString($sha256.ComputeHash($stream)).Replace('-', '')
+  } finally {
+    $stream.Dispose()
+    $sha256.Dispose()
+  }
 }
 
 function Get-NodeMajorVersion {
@@ -346,28 +370,64 @@ function Install-Dependencies {
   }
 }
 
-function Invoke-Checks {
-  Write-Step '类型检查（tsc --noEmit）'
-  & $NodePath $TscPath --noEmit
-  if ($LASTEXITCODE -ne 0) {
-    throw "类型检查失败（exit $LASTEXITCODE）；确认无误后可用 -SkipChecks 跳过"
-  }
-  Write-Detail '类型检查通过'
+function Invoke-BuildAndChecks {
+  param([scriptblock]$Package)
 
-  Write-Step '单元测试（vitest run）'
-  & $NodePath $VitestPath run
-  if ($LASTEXITCODE -ne 0) {
-    throw "单元测试失败（exit $LASTEXITCODE）；确认无误后可用 -SkipChecks 跳过"
+  if ($SkipChecks) {
+    Write-Warn '已跳过类型检查与单测（-SkipChecks）'
+    Write-Step '构建应用（electron-vite build）'
+    & $NodePath $ElectronVitePath build
+    if ($LASTEXITCODE -ne 0) { throw "构建失败（exit $LASTEXITCODE）" }
+    & $Package
+    return
   }
-  Write-Detail '单元测试通过'
-}
 
-function Invoke-AppBuild {
-  Write-Step '构建 main / preload / renderer（electron-vite build）'
-  $started = Get-Date
-  & $NodePath $ElectronVitePath build
-  if ($LASTEXITCODE -ne 0) { throw "构建失败（exit $LASTEXITCODE）" }
-  Write-Detail ("构建完成，耗时 {0:N1}s" -f ((Get-Date) - $started).TotalSeconds)
+  # 给 tsc 和 electron-vite 各留一个逻辑核，并为每个测试 worker 预留约 1 GiB。
+  $capacity = (& $NodePath -p "JSON.stringify([require('node:os').availableParallelism(), Math.floor(require('node:os').totalmem() / 2**30)])") | ConvertFrom-Json
+  $workers = [Math]::Max(1, [Math]::Min($capacity[0] - 2, $capacity[1] - 2))
+  Write-Step "并行运行类型检查、构建与单测（$($capacity[0]) 个逻辑核，Vitest 最多 $workers 个 worker）"
+  $buildTask = @{ Name = '构建应用'; Args = @($ElectronVitePath, 'build') }
+  $tasks = @(
+    $buildTask,
+    @{ Name = '类型检查'; Args = @($TscPath, '--noEmit') },
+    @{ Name = '单元测试'; Args = @($VitestPath, 'run', '--minWorkers', '1', '--maxWorkers', [string]$workers) }
+  )
+  $failed = @()
+  $packageError = $null
+  try {
+    foreach ($task in $tasks) {
+      $task.Stdout = [System.IO.Path]::GetTempFileName()
+      $task.Stderr = [System.IO.Path]::GetTempFileName()
+      $arguments = $task.Args | ForEach-Object { '"{0}"' -f $_ }
+      $task.Process = Start-Process -FilePath $NodePath -ArgumentList $arguments `
+        -WorkingDirectory $RepoRoot -WindowStyle Hidden -PassThru `
+        -RedirectStandardOutput $task.Stdout -RedirectStandardError $task.Stderr
+      # Windows PowerShell 需要在短进程退出前保留句柄，稍后才能拿到退出码。
+      [void]$task.Process.Handle
+    }
+    foreach ($task in $tasks) {
+      $task.Process.WaitForExit()
+      $exitCode = $task.Process.ExitCode
+      $duration = ($task.Process.ExitTime - $task.Process.StartTime).TotalSeconds
+      Write-Step ("{0}（{1:N1}s，退出码 {2}）" -f $task.Name, $duration, $exitCode)
+      Get-Content -LiteralPath $task.Stdout, $task.Stderr -Encoding UTF8 | Write-Host
+      if ($exitCode -ne 0) {
+        $failed += $task.Name
+      } elseif ([object]::ReferenceEquals($task, $buildTask)) {
+        # 构建输出已完成，临时包可与剩余检查并行。检查通过之前不会交付。
+        try { & $Package } catch { $packageError = $_ }
+      }
+    }
+  } finally {
+    foreach ($task in $tasks) {
+      if ($task.Process -and -not $task.Process.HasExited) { $task.Process.WaitForExit() }
+      foreach ($log in @($task.Stdout, $task.Stderr)) {
+        if ($log) { Remove-Item -LiteralPath $log -Force -ErrorAction SilentlyContinue }
+      }
+    }
+  }
+  if ($failed.Count -gt 0) { throw ('发包前检查失败：' + ($failed -join '、')) }
+  if ($packageError) { throw $packageError }
 }
 
 # 无语音构建要在构建产物层面确认语音真的没打进去：语音页、语音 chunk、worker 启动代码
@@ -394,6 +454,26 @@ function Assert-NoVoicePayload {
   Write-Detail '产物不含语音页 / 语音 chunk / worker 启动代码'
 }
 
+function Get-LocalElectronDist {
+  $directory = Split-Path -Parent $ElectronExePath
+  $versionFile = Join-Path $directory 'version'
+  if (-not (Test-Path -LiteralPath $versionFile -PathType Leaf)) { return }
+  if ([System.IO.File]::ReadAllText($versionFile).Trim() -ne (Get-PackageVersion 'electron')) { return }
+
+  $reader = [System.IO.BinaryReader]::new([System.IO.File]::OpenRead($ElectronExePath))
+  try {
+    if ($reader.BaseStream.Length -lt 64 -or $reader.ReadUInt16() -ne 0x5a4d) { return }
+    $reader.BaseStream.Position = 0x3c
+    $headerOffset = $reader.ReadUInt32()
+    if ($headerOffset -gt $reader.BaseStream.Length - 6) { return }
+    $reader.BaseStream.Position = $headerOffset
+    # pnpm 可安装其它架构的 Electron。只复用与 Windows x64 目标一致的二进制。
+    if ($reader.ReadUInt32() -eq 0x4550 -and $reader.ReadUInt16() -eq 0x8664) { return $directory }
+  } finally {
+    $reader.Dispose()
+  }
+}
+
 function Invoke-ElectronBuilder {
   param(
     [string[]]$Targets,
@@ -402,13 +482,12 @@ function Invoke-ElectronBuilder {
 
   Write-Step "打包：$Label（electron-builder）"
   $started = Get-Date
-  # directories.output 来自 electron-builder.yml（release）；用 MICSTUDIO_OUTPUT_DIR 换目录时
-  # 必须把这个覆盖一起传下去，否则 builder 仍往 release\ 写、和 $ReleaseDir 对不上。
-  $outputOverride = @()
-  if ($env:MICSTUDIO_OUTPUT_DIR) {
-    $outputOverride = @("--config.directories.output=$ReleaseDir")
+  # 在同卷的独立目录打包，现有 win-unpacked 即使正在运行也不会挡住打包。
+  $options = @('--x64', '--publish', 'never', "--config.directories.output=$BuildOutputDir")
+  if ($localElectronDist -and '--prepackaged' -notin $Targets) {
+    $options += "--config.electronDist=$localElectronDist"
   }
-  & $NodePath $BuilderCliPath @Targets @outputOverride '--publish' 'never'
+  & $NodePath $BuilderCliPath @Targets @options
   if ($LASTEXITCODE -ne 0) {
     throw "electron-builder 失败（exit $LASTEXITCODE）。排查顺序：镜像变量 → pnpm shim（已知坑 20）→ release\builder-debug.yml"
   }
@@ -419,7 +498,7 @@ function Invoke-ElectronBuilder {
 # 报错信息很不直观，先在入口处说清楚。
 function Assert-ReleaseNotInUse {
   if (-not (Test-Path -LiteralPath $ReleaseDir)) { return }
-  $releaseFull = [System.IO.Path]::GetFullPath($ReleaseDir)
+  $releaseFull = $ReleaseDir.TrimEnd('\') + '\'
   $running = @(Get-Process -ErrorAction SilentlyContinue | Where-Object {
       $path = $null
       try { $path = $_.Path } catch { $path = $null }
@@ -465,7 +544,7 @@ function Resolve-Artifact {
     [string]$Label
   )
 
-  $candidates = @(Get-ChildItem -LiteralPath $ReleaseDir -Filter $Pattern -File -ErrorAction SilentlyContinue |
+  $candidates = @(Get-ChildItem -LiteralPath $BuildOutputDir -Filter $Pattern -File -ErrorAction SilentlyContinue |
       Sort-Object -Property LastWriteTime -Descending)
   if ($candidates.Count -eq 0) {
     throw "打包结束但没有找到$Label（release\$Pattern）"
@@ -477,24 +556,53 @@ function Resolve-Artifact {
   return $item
 }
 
-function New-UnpackedZip {
-  param([string]$Version)
+function Publish-Artifacts {
+  param([object[]]$Items)
 
-  $source = Join-Path $ReleaseDir 'win-unpacked'
-  if (-not (Test-Path -LiteralPath $source -PathType Container)) {
-    Write-Warn '没有 win-unpacked\，跳过绿色版 zip'
-    return $null
+  foreach ($item in $Items) {
+    $hash = Get-ArtifactSha256 $item.FullName
+    $destination = Join-Path $ReleaseDir $item.Name
+    if ([System.IO.File]::Exists($destination)) {
+      [System.IO.File]::Replace($item.FullName, $destination, [NullString]::Value)
+    } else {
+      [System.IO.File]::Move($item.FullName, $destination)
+    }
+    Get-Item -LiteralPath $destination | Add-Member -NotePropertyName Sha256 -NotePropertyValue $hash -PassThru
+  }
+}
+
+function Publish-Unpacked {
+  $current = Join-Path $ReleaseDir 'win-unpacked'
+  $fresh = Join-Path $BuildOutputDir 'win-unpacked'
+  $previous = Join-Path $BuildOutputDir 'previous-win-unpacked'
+  try {
+    if ([System.IO.Directory]::Exists($current)) {
+      if ((Get-Item -LiteralPath $current).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        throw '现有 win-unpacked 是目录链接'
+      }
+      $asar = Join-Path $current 'resources\app.asar'
+      if ([IO.File]::Exists($asar)) {
+        # 打包本身已完成，保留用户正在使用的旧解包文件。
+        [IO.File]::Open($asar, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None).Dispose()
+      }
+      [System.IO.Directory]::Move($current, $previous)
+    }
+    [System.IO.Directory]::Move($fresh, $current)
+  } catch {
+    if ([System.IO.Directory]::Exists($previous) -and -not [System.IO.Directory]::Exists($current)) {
+      [System.IO.Directory]::Move($previous, $current)
+    }
+    Write-Warn "解包目录暂不能更新（$($_.Exception.Message)），新解包目录保留在 $fresh"
+    return
   }
 
-  $zipPath = Join-Path $ReleaseDir ("MicStudio-{0}-win-x64.zip" -f $Version)
-  if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
-
-  Write-Step '压缩绿色版（win-unpacked → zip）'
-  $started = Get-Date
-  Compress-Archive -Path (Join-Path $source '*') -DestinationPath $zipPath -CompressionLevel Optimal
-  if (-not (Test-Path -LiteralPath $zipPath -PathType Leaf)) { throw "zip 生成失败：$zipPath" }
-  Write-Detail ("zip 完成，耗时 {0:N1}s" -f ((Get-Date) - $started).TotalSeconds)
-  return $zipPath
+  # 仅清理本次建立的同卷打包目录。上一版若仍被进程占用，保留到锁释放。
+  $stage = Get-Item -LiteralPath $BuildOutputDir
+  $root = (Get-Item -LiteralPath $ReleaseDir).FullName
+  if ($stage.Parent.FullName -eq $root -and $stage.Name -like '.dist-*' -and -not ($stage.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+    Remove-Item -LiteralPath $stage.FullName -Recurse -Force -ErrorAction SilentlyContinue
+    if (Test-Path -LiteralPath $stage.FullName) { Write-Detail "旧解包文件仍占用，已保留在 $($stage.FullName)" }
+  }
 }
 
 # 本机 App Control（SAC / WDAC，已知坑 29）会拦住刚打出来的未签名 exe，ShellExecute 直接
@@ -504,7 +612,7 @@ function New-UnpackedZip {
 function Invoke-PayloadProbe {
   param([string]$Version)
 
-  $asar = Join-Path $ReleaseDir 'win-unpacked\resources\app.asar'
+  $asar = Join-Path $BuildOutputDir 'win-unpacked\resources\app.asar'
   if (-not (Test-Path -LiteralPath $asar -PathType Leaf)) {
     throw "退路验证失败：找不到 $asar"
   }
@@ -521,17 +629,18 @@ function Invoke-PayloadProbe {
 
   $arguments = @($asar)
   if ($shotPath -match '\s') { $arguments += '--screenshot="{0}"' -f $shotPath } else { $arguments += '--screenshot={0}' -f $shotPath }
-  $arguments += '--no-sandbox'
+  $arguments += @('--no-sandbox', '--no-mock', '--disable-blink-features=WebHID')
 
   # asar 模式不是 packaged，主进程会按 MICSTUDIO_USER_DATA 落数据；指到 artifacts 下，别污染 .userdata
   $previousUserData = $env:MICSTUDIO_USER_DATA
   $env:MICSTUDIO_USER_DATA = $userData
   try {
-    $process = Start-Process -FilePath $electron -ArgumentList $arguments -PassThru -ErrorAction Stop
+    $process = Start-Process -FilePath $electron -ArgumentList $arguments -WindowStyle Hidden -PassThru -ErrorAction Stop
+    [void]$process.Handle
     $deadline = (Get-Date).AddSeconds(120)
     while ((Get-Date) -lt $deadline) {
       if (Test-Path -LiteralPath $shotPath -PathType Leaf) { break }
-      Start-Sleep -Milliseconds 400
+      if ($process.WaitForExit(200)) { break }
     }
     if (-not (Test-Path -LiteralPath $shotPath -PathType Leaf)) {
       throw '退路验证失败：签名 electron 加载 app.asar 也没有出图'
@@ -584,7 +693,7 @@ function Invoke-SmokeTest {
 
   $arguments = @()
   if ($shotPath -match '\s') { $arguments += '--screenshot="{0}"' -f $shotPath } else { $arguments += '--screenshot={0}' -f $shotPath }
-  $arguments += '--no-sandbox'
+  $arguments += @('--no-sandbox', '--no-mock', '--disable-blink-features=WebHID')
 
   Write-Step '冒烟启动（等价双击；出图后自动退出）'
   Write-Detail "exe：$ExePath"
@@ -592,7 +701,8 @@ function Invoke-SmokeTest {
   $launchError = $null
   $process = $null
   try {
-    $process = Start-Process -FilePath $ExePath -ArgumentList $arguments -PassThru -ErrorAction Stop
+    $process = Start-Process -FilePath $ExePath -ArgumentList $arguments -WindowStyle Hidden -PassThru -ErrorAction Stop
+    [void]$process.Handle
   } catch {
     $launchError = $_.Exception.Message
   }
@@ -601,7 +711,7 @@ function Invoke-SmokeTest {
     $deadline = (Get-Date).AddSeconds(120)
     while ((Get-Date) -lt $deadline) {
       if (Test-Path -LiteralPath $shotPath -PathType Leaf) { break }
-      Start-Sleep -Milliseconds 400
+      if ($process.WaitForExit(200)) { break }
     }
   }
 
@@ -614,12 +724,13 @@ function Invoke-SmokeTest {
       } else {
         '进程仍在运行'
       }
-      Write-Warn "产物启动 120 秒内没有出图，$state"
+      Write-Warn "产物启动未出图，$state"
+      if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
     }
     Write-Warn '改做退路验证：用签名过的 electron.exe 加载打包出来的 app.asar'
     Write-Detail '这只证明打包内容可用；本机双击 exe 是否被策略拦截要单独确认（已知坑 29）'
     $probe = Invoke-PayloadProbe -Version $Version
-    $note = if ($launchError) { $launchError } else { 'no screenshot within 120s' }
+    $note = if ($launchError) { $launchError } else { $state }
     return @{ Status = 'payload-only'; Screenshot = $probe.Screenshot; Bytes = $probe.Bytes; Note = $note }
   }
 
@@ -685,22 +796,21 @@ function Write-BuildInfo {
   $lines += "Node：$NodeVersion"
   $lines += "Electron：$(Get-PackageVersion 'electron')"
   $lines += "electron-builder：$(Get-PackageVersion 'electron-builder')"
+  $lines += "7-Zip 压缩等级：$env:ELECTRON_BUILDER_COMPRESSION_LEVEL"
   $lines += "耗时：$([math]::Round($Stopwatch.Elapsed.TotalSeconds, 1)) s"
   $lines += ''
   $lines += '产物：'
   foreach ($item in $Artifacts) {
-    $item = Get-Item -LiteralPath $item.FullName
-    $hash = (Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256).Hash
     $lines += ('  {0}' -f $item.Name)
     $lines += ('    体积：{0} B（{1}）' -f $item.Length, (Format-Megabytes $item.Length))
-    $lines += ('    SHA256：{0}' -f $hash)
+    $lines += ('    SHA256：{0}' -f $item.Sha256)
   }
   $lines += ''
   if ($SmokeStatus -eq 'passed') {
     $lines += "冒烟启动：通过（截图 $SmokeShot；日志 artifacts\dist-smoke-startup.log）"
   } elseif ($SmokeStatus -eq 'payload-only') {
-    $lines += '冒烟启动：exe 本体没能在本机启动（系统策略拦截），已退路验证打包内容'
-    $lines += "  策略提示：$SmokeNote"
+    $lines += '冒烟启动：exe 本体未完成启动，已退路验证打包内容'
+    $lines += "  启动信息：$SmokeNote"
     $lines += "  退路截图：$SmokeShot（签名 electron.exe 加载 app.asar）"
     $lines += '  交付前请在目标机手动双击 exe 复核一次'
   } else {
@@ -719,7 +829,8 @@ function Write-UsageReadme {
   param(
     [string]$Version,
     [string]$PortableName,
-    [string]$Variant
+    [string]$Variant,
+    [string]$Launcher
   )
 
   $lines = @()
@@ -734,6 +845,9 @@ function Write-UsageReadme {
   $lines += '一、怎么启动'
   $lines += "  双击 $PortableName 即可启动，不用安装、不用装 Node.js，"
   $lines += '  整个软件就是这一个 exe，拷到别的 Windows 10/11 x64 机器上同样能跑。'
+  if ($Launcher) {
+    $lines += "  本机 Chromium 沙箱无法启动时，双击 $(Split-Path -Leaf $Launcher)。该快捷方式仅供本机使用。"
+  }
   $lines += ''
   $lines += '二、双击没反应 / 被拦'
   $lines += '  1. Windows SmartScreen：点「更多信息」→「仍要运行」。'
@@ -766,12 +880,26 @@ function Write-UsageReadme {
   return $path
 }
 
+function New-LocalLauncher {
+  param([string]$ExePath, [string]$Version, [string]$VariantSuffix)
+
+  $path = Join-Path $ReleaseDir "启动 MIC STUDIO $Version$VariantSuffix.lnk"
+  $shell = New-Object -ComObject WScript.Shell
+  $shortcut = $shell.CreateShortcut($path)
+  $shortcut.TargetPath = $ExePath
+  $shortcut.WorkingDirectory = $ReleaseDir
+  $shortcut.Arguments = '--no-sandbox'
+  $shortcut.Save()
+  return $path
+}
+
 # ---- 主流程 -----------------------------------------------------------------
 
 $smokeShot = $null
 $smokeStatus = 'skipped'
 $smokeNote = ''
 $artifactItems = @()
+$BuildOutputDir = $null
 
 try {
   $Version = Get-ProjectVersion
@@ -781,6 +909,13 @@ try {
   $voiceDisabled = $NoVoice -or ($env:MICSTUDIO_VOICE -eq '0')
   if ($voiceDisabled) { $env:MICSTUDIO_VOICE = '0' }
   $artifactSuffix = if ($voiceDisabled) { '-novoice' } else { '' }
+
+  if ($PSBoundParameters.ContainsKey('CompressionLevel') -or -not $env:ELECTRON_BUILDER_COMPRESSION_LEVEL) {
+    $env:ELECTRON_BUILDER_COMPRESSION_LEVEL = [string]$CompressionLevel
+  }
+  if ($env:ELECTRON_BUILDER_COMPRESSION_LEVEL -notmatch '^[0-9]$') {
+    throw 'ELECTRON_BUILDER_COMPRESSION_LEVEL 必须是 0 到 9 的单个数字'
+  }
 
   $NodePath = Resolve-NodePath
   $NodeBin = Split-Path -Parent $NodePath
@@ -824,50 +959,47 @@ try {
   }
   Write-Detail "Node：$((& $NodePath -v).Trim())（$NodePath）"
   Write-Detail "pnpm：$PnpmPath"
+  Write-Detail "7-Zip 压缩等级：$env:ELECTRON_BUILDER_COMPRESSION_LEVEL"
   if ($shimDir) { Write-Detail "pnpm shim：$shimDir（electron-builder 依赖收集用）" }
   Write-Detail ("目标：单文件免安装包 release\MicStudio-<ver>-portable{0}.exe" -f $artifactSuffix)
   Write-Host ''
 
   if (-not (Test-Dependencies)) { Install-Dependencies } else { Write-Detail '依赖已就绪' }
 
-  if ($Clean) { Remove-StaleArtifacts }
-
-  Assert-ReleaseNotInUse
-
-  if ($SkipChecks) {
-    Write-Warn '已跳过类型检查与单测（-SkipChecks），产物只保证能编译'
-  } else {
-    Invoke-Checks
-  }
-
-  Invoke-AppBuild
-
-  if ($voiceDisabled) { Assert-NoVoicePayload }
+  $localElectronDist = Get-LocalElectronDist
+  $BuildOutputDir = Join-Path $ReleaseDir ('.dist-' + [guid]::NewGuid().ToString('N'))
 
   $portableTargets = @('--win', 'portable')
+  if ($Zip) { $portableTargets += 'zip' }
   if ($voiceDisabled) {
     # 无语音版单独命名，避免和常规包互相覆盖，收件人一眼能分清
     $portableTargets += ("--config.portable.artifactName=MicStudio-{0}-portable-novoice.exe" -f $Version)
   }
-  Invoke-ElectronBuilder -Targets $portableTargets -Label '单文件免安装包（portable）'
+  if ($Zip) {
+    $portableTargets += "--config.win.artifactName=MicStudio-$Version-win-x64.zip"
+  }
+  $portableLabel = if ($Zip) { '单文件免安装包与绿色版 zip' } else { '单文件免安装包（portable）' }
+  Invoke-BuildAndChecks -Package {
+    if ($voiceDisabled) { Assert-NoVoicePayload }
+    Invoke-ElectronBuilder -Targets $portableTargets -Label $portableLabel
+  }
+
+  $portable = Resolve-Artifact -Pattern ("MicStudio-{0}-portable{1}.exe" -f $Version, $artifactSuffix) -MinimumBytes 40MB -Label '单文件免安装包'
+  $artifactItems += $portable
+  if ($Zip) {
+    $artifactItems += Resolve-Artifact -Pattern "MicStudio-$Version-win-x64.zip" -MinimumBytes 40MB -Label '绿色版 zip'
+  }
 
   if ($Installer) {
     try {
-      Invoke-ElectronBuilder -Targets @('--win', 'nsis') -Label 'NSIS 安装包'
-      $installerItem = Resolve-Artifact -Pattern 'MicStudio Setup *.exe' -MinimumBytes 40MB -Label 'NSIS 安装包'
+      $unpacked = Join-Path $BuildOutputDir 'win-unpacked'
+      Invoke-ElectronBuilder -Targets @('--win', 'nsis', '--prepackaged', $unpacked) -Label 'NSIS 安装包（复用 win-unpacked）'
+      $installerItem = Resolve-Artifact -Pattern "MicStudio Setup $Version.exe" -MinimumBytes 40MB -Label 'NSIS 安装包'
       $artifactItems += $installerItem
     } catch {
       # 安装包本机未验证（已知坑 10 / 14）：失败只告警，不拖垮 portable
       Write-Warn "NSIS 安装包失败：$($_.Exception.Message)"
     }
-  }
-
-  $portable = Resolve-Artifact -Pattern ("MicStudio-*-portable{0}.exe" -f $artifactSuffix) -MinimumBytes 40MB -Label '单文件免安装包'
-  $artifactItems = @($portable) + $artifactItems
-
-  if ($Zip) {
-    $zipPath = New-UnpackedZip -Version $Version
-    if ($zipPath) { $artifactItems += (Get-Item -LiteralPath $zipPath) }
   }
 
   if ($SkipSmoke) {
@@ -880,29 +1012,37 @@ try {
     if ($smokeStatus -eq 'passed') {
       Write-Detail ("冒烟通过：截图 {0}（{1} B）" -f $smokeShot, $smoke.Bytes)
     } else {
-      Write-Warn '产物 exe 没能在本机直接启动（系统策略拦截）；打包内容已用退路验证，交付前请手动双击复核'
+      Write-Warn '产物 exe 没能在本机完成启动；打包内容已用退路验证，交付前请复核双击启动'
     }
   }
 
+  if ($Clean) {
+    Assert-ReleaseNotInUse
+    Remove-StaleArtifacts
+  }
+  $artifactItems = @(Publish-Artifacts -Items $artifactItems)
+  Publish-Unpacked
+  $launcherPath = if ($LocalLauncher) {
+    New-LocalLauncher -ExePath (Join-Path $ReleaseDir $portable.Name) -Version $Version -VariantSuffix $artifactSuffix
+  }
   $gitSummary = Get-GitSummary
   $variant = if ($voiceDisabled) { '纯 MIC STUDIO 上位机（不含小唐语音助手）' } else { '' }
   $infoPath = Write-BuildInfo -Version $Version -NodeVersion ((& $NodePath -v).Trim()) `
     -GitSummary $gitSummary -Artifacts $artifactItems -SmokeStatus $smokeStatus -SmokeNote $smokeNote -SmokeShot $smokeShot `
     -Variant $variant
-  $readmePath = Write-UsageReadme -Version $Version -PortableName $portable.Name -Variant $variant
+  $readmePath = Write-UsageReadme -Version $Version -PortableName $portable.Name -Variant $variant -Launcher $launcherPath
 
   $Stopwatch.Stop()
   Write-Host ''
   Write-Host '  打包完成' -ForegroundColor Green
   foreach ($item in $artifactItems) {
-    $item = Get-Item -LiteralPath $item.FullName
-    $hash = (Get-FileHash -LiteralPath $item.FullName -Algorithm SHA256).Hash
     Write-Host ("  {0}" -f $item.FullName) -ForegroundColor White
-    Write-Host ("    {0}   SHA256 {1}" -f (Format-Megabytes $item.Length), $hash) -ForegroundColor DarkGray
+    Write-Host ("    {0}   SHA256 {1}" -f (Format-Megabytes $item.Length), $item.Sha256) -ForegroundColor DarkGray
   }
   Write-Detail "打包信息：$infoPath"
   Write-Detail "用户说明：$readmePath"
   if ($smokeShot) { Write-Detail "冒烟截图：$smokeShot" }
+  if ($launcherPath) { Write-Detail "本机启动快捷方式：$launcherPath" }
   Write-Host ''
   Write-Host ("  产物就是一个 exe：双击 {0} 即启动，不用安装" -f $portable.Name) -ForegroundColor Cyan
   if ($smokeStatus -eq 'payload-only') {
@@ -917,6 +1057,7 @@ try {
 } catch {
   Write-Host ''
   Write-Host "[dist] 打包失败：$($_.Exception.Message)" -ForegroundColor Red
+  if ($BuildOutputDir -and (Test-Path -LiteralPath $BuildOutputDir)) { Write-Detail "本次打包目录：$BuildOutputDir" }
   Write-Host '        排查顺序：镜像变量 → pnpm shim（已知坑 20）→ release\builder-debug.yml → 关掉占用 release\win-unpacked 的进程' -ForegroundColor DarkGray
   if ($env:MICSTUDIO_DEBUG) {
     Write-Host $_.ScriptStackTrace -ForegroundColor DarkGray

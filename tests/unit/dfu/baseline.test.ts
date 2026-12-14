@@ -3,7 +3,7 @@
  *
  * 这里断言的是"刷写逻辑"里**允许被拿来调的每一个旋钮**。它们不再是随手可改的调参：
  * 改任何一个都必须同时更新
- * `Document/Update/hardware/v0.0.6/固件刷写基线-SOP-20261121.md`
+ * `Document/Update/hardware/v0.0.6/固件刷写逻辑说明-20261121.md`
  * 与本节注释里的实测依据，否则下一轮复测的结论就没法与 2026-11-21 的 3/5 基线对比。
  *
  * 2026-11-21 实测（界面 DFU，V0.0.6 同版重刷 5 次）：
@@ -29,7 +29,8 @@ describe('M001 刷写基线（固定值，改动必须同步 SOP）', () => {
     expect(Math.ceil(TIMING.dfuBlockBytes / PAYLOAD_BYTES)).toBe(5);
   });
 
-  it('2. 节奏：报告间隔 2 ms、进 DFU 后稳定 1 s 再发信息帧', () => {
+  it('2. 节奏：连续 DFU 命令至少隔 10 ms、分片间隔 2 ms、重枚举后稳定 1 s', () => {
+    expect(TIMING.dfuCommandGapMs).toBe(10);
     // 报告间隔 2 ms：不留会被设备 4 槽 OUT 丢掉第 5 包，表现为块回执超时（第五轮已定）
     expect(TIMING.dfuReportGapMs).toBe(2);
     // 重枚举后 1 s：设备刚枚举就写会在第 11/44 块丢回执（第五轮已定）
@@ -43,7 +44,7 @@ describe('M001 刷写基线（固定值，改动必须同步 SOP）', () => {
     // 整轮重来 = 重发信息帧（设备侧会再次预写 END_FAIL），所以轮数是安全上限而不是手段
     expect(TIMING.dfuRoundRestarts).toBe(3);
     // 2026-11-21 R3：设备挂死后 sendReport 不返回，没有这个上限会话会永久卡死
-    expect(TIMING.dfuSendTimeoutMs).toBe(5000);
+    expect(TIMING.hidSendTimeoutMs).toBe(5000);
   });
 
   it('4. 收尾：重枚举 8 s / 20 ms 轮询、settling 20 s', () => {

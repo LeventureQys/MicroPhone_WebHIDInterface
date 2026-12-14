@@ -82,7 +82,6 @@ export function createInputView(store: AppStore): HTMLElement {
 
   let levelNode: HTMLElement | null = null;
   if (levelSpec) {
-    // V0.5：0x2025 是 0–14 共 15 个整数档，用滑杆 + 数字框（与同卡其它字段一致）
     levelNode = paramSlider(levelSpec, {
       value: state.params[levelSpec.id] ?? levelSpec.default,
       onInput: (value) => store.setParam(levelSpec.id, value),

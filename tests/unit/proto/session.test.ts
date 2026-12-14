@@ -272,7 +272,8 @@ function createHarness(options: {
     autoReply: options.autoReply,
   });
   session = new ParamSession({
-    send: (reports) => {
+    send: (reports, _signal, onStart) => {
+      onStart();
       events.sends += 1;
       device.send(reports);
     },

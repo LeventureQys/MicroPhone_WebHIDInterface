@@ -22,7 +22,7 @@ async function connect() {
   bindRegisterDevice(device, raw);
   const transport = new WebHidTransport({
     device,
-    timing: { writeThrottleMs: 2, writeGapMs: 1, writeSettleMs: 4, requestTimeoutMs: 20,
+    timing: { hidCommandGapMs: 0, writeThrottleMs: 2, writeGapMs: 1, writeSettleMs: 4, requestTimeoutMs: 20,
       writeTimeoutMs: 30, writePauseAfterTimeoutMs: 12 },
   });
   transport.setLevelPolling(false);
@@ -225,9 +225,12 @@ describe('V0.5 register controls', () => {
   it('reads R/G/B and applies their exact bytes as the custom color', async () => {
     const { transport, store, raw, registers } = await connect();
     const view = createLightingView(store, registers);
-    // 7 个预设色 + 自定义色；没有模式数字 chip
     const swatches = Array.from(view.querySelectorAll<HTMLElement>('[data-param="rgb.Mode"] .lighting-swatch'));
     expect(swatches.map((node) => node.dataset.mode)).toEqual(['0', '1', '2', '3', '4', '5', '6', '7']);
+    expect(swatches.map((node) => node.textContent)).toEqual([
+      t('lighting.preset.rainbow'), t('lighting.preset.ripple'), t('lighting.preset.purple'), t('lighting.preset.blue'),
+      t('lighting.preset.yellow'), t('lighting.preset.green'), t('lighting.preset.deepBlue'), t('lighting.palette.custom.short'),
+    ]);
     expect(view.querySelector('.seg-btn')).toBeNull();
 
     swatches[3].click();
@@ -276,6 +279,58 @@ describe('V0.5 register controls', () => {
     expect(raw.get(0x2073)).toBe(3);
     expect(transport.state()).toBe('ready');
     expect(errors).not.toHaveBeenCalled();
+    destroy(view);
+    await transport.close();
+  });
+
+  it('confirms mode and RGB by readback when the device applies writes without sending ACKs', async () => {
+    const { transport, device, store, raw, registers } = await connect();
+    const respond = device.responder!;
+    let writes = 0;
+    device.responder = (reportId, bytes) => {
+      const reply = respond(reportId, bytes);
+      if (decodeStream(bytes).frames[0]?.func !== FUNC_RAND_WRITE) return reply;
+      writes += 1;
+      return null;
+    };
+    const view = createLightingView(store, registers);
+    view.querySelector<HTMLButtonElement>('.lighting-swatch--custom')!.click();
+    await settle(120);
+    expect(store.get().params['rgb.Mode']).toBe(7);
+
+    const hex = view.querySelector<HTMLInputElement>('.lighting-hex')!;
+    hex.value = '#1279AB';
+    hex.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle(120);
+    expect([raw.get(0x2076), raw.get(0x2077), raw.get(0x2078)]).toEqual([18, 121, 171]);
+    expect(status(view)).toContain(t('lighting.palette.apply.done'));
+    expect(writes).toBe(2);
+    destroy(view);
+    await transport.close();
+  });
+
+  it('keeps the preset when reading custom RGB times out and the base registers still reply', async () => {
+    const { transport, device, store, raw, registers } = await connect();
+    rejectRegisterRequest(device, FUNC_RAND_READ, 0x2076, null);
+    const view = createLightingView(store, registers);
+    view.querySelector<HTMLButtonElement>('.lighting-swatch--custom')!.click();
+    await settle(120);
+    expect(raw.get(0x2073)).toBe(3);
+    expect(status(view)).toContain(t('register.error.timeout'));
+    expect(transport.state()).toBe('ready');
+    destroy(view);
+    await transport.close();
+  });
+
+  it('marks the channel disconnected when neither custom RGB nor the base register replies', async () => {
+    const { transport, device, store, raw, registers, errors } = await connect();
+    device.responder = () => null;
+    const view = createLightingView(store, registers);
+    view.querySelector<HTMLButtonElement>('.lighting-swatch--custom')!.click();
+    await settle(120);
+    expect(raw.get(0x2073)).toBe(3);
+    expect(transport.state()).toBe('error');
+    expect(errors).toHaveBeenCalledWith(expect.objectContaining({ kind: 'disconnected' }));
     destroy(view);
     await transport.close();
   });

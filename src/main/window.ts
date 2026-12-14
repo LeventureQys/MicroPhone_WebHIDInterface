@@ -1,5 +1,6 @@
 import { BrowserWindow, Menu } from 'electron';
 import path from 'node:path';
+import { windowIcon } from './window-icon';
 
 export interface WindowSize {
   width?: number;
@@ -24,6 +25,7 @@ export function createMainWindow(options: WindowOptions = {}): BrowserWindow {
     backgroundColor: '#0b0d11',
     autoHideMenuBar: true,
     title: 'MIC STUDIO',
+    icon: windowIcon,
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,

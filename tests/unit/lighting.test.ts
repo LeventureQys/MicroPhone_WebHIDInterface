@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   LIGHT_DEFAULT_COLOR,
-  LIGHT_PRESET_COLORS,
+  LIGHT_PRESETS,
   hexToRgb,
   hsvToRgb,
   loadLightColor,
@@ -41,9 +41,13 @@ describe('lighting colors', () => {
     expect(hsvToRgb({ h: 120, s: 1, v: 1 })).toEqual([0, 255, 0]);
   });
 
-  it('ships seven preset colors plus a white custom default', () => {
-    expect(LIGHT_PRESET_COLORS).toHaveLength(7);
-    for (const color of LIGHT_PRESET_COLORS) expect(normalizeHex(color)).toBe(color);
+  it('ships two animated presets and five valid solid previews plus a white custom default', () => {
+    expect(LIGHT_PRESETS.map(({ preview }) => preview)).toEqual([
+      'rainbow', 'ripple', 'solid', 'solid', 'solid', 'solid', 'solid',
+    ]);
+    for (const preset of LIGHT_PRESETS) {
+      if (preset.preview === 'solid') expect(normalizeHex(preset.color)).toBe(preset.color);
+    }
     expect(LIGHT_DEFAULT_COLOR).toBe('#ffffff');
   });
 

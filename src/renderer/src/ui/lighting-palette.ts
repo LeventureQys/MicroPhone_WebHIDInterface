@@ -1,9 +1,8 @@
 import { RGB_COLOR_ADDRS, RGB_CUSTOM_MODE, RGB_MODE_ADDR } from '../device/registers';
 import { RegisterAccessError, type RegisterAccess } from '../device/register-access';
-import type { Transport } from '../device/transport';
 import type { AppState, AppStore } from '../domain/state';
 import {
-  LIGHT_PRESET_COLORS,
+  LIGHT_PRESETS,
   hexToRgb,
   hsvToRgb,
   loadLightColor,
@@ -14,16 +13,16 @@ import {
   type Hsv,
 } from '../domain/lighting';
 import { t } from '../i18n';
+import { icon } from './icons';
 import { registerActionError } from './views/register-feedback';
 
 export interface LightingPaletteOptions {
   store: AppStore;
   /**
-   * 预设色只写 `0x2073`，自定义色还要读写 `0x2076`–`0x2078`。
-   * 没有注入时色板仍然可用，但自定义色格子会禁用（单测里只测布局的情况）。
+   * 预设灯效只写 `0x2073`，自定义色还要读写 `0x2076`–`0x2078`。
    */
   registers?: RegisterAccess;
-  /** 主界面用紧凑 4×2 小格 + 浮层色板；高级参数用一行大格 + 内嵌色板 */
+  /** 主界面用紧凑预览与浮层色板，高级参数用带名称的按钮与内嵌色板。 */
   variant: 'console' | 'advanced';
 }
 
@@ -35,6 +34,13 @@ export interface LightingPaletteHandle {
 
 type StatusLevel = 'neutral' | 'success' | 'error';
 type DragTarget = 'sv' | 'hue' | null;
+type LightPreview = (typeof LIGHT_PRESETS)[number]['preview'] | 'custom';
+
+const PREVIEW_ICONS = {
+  rainbow: 'lightingRainbow',
+  ripple: 'lightingRipple',
+  custom: 'lightingCustom',
+} as const;
 
 const STATUS_CLEAR_MS = 2600;
 const COMMIT_DEBOUNCE_MS = 160;
@@ -42,13 +48,6 @@ const POPOVER_GAP = 8;
 
 const clamp01 = (value: number): number => Math.max(0, Math.min(1, value));
 
-/**
- * 灯效色板：一行预设色块 + 一个可自定义的色块，点哪儿就选哪儿。
- *
- * 预设色 = 固件 `0x2073` 的 0…6，自定义色 = 7（`0x2076`–`0x2078`）。
- * 界面上不出现模式编号：预设只写模式，自定义打开色板后写 RGB 再切模式，
- * 两者靠同一份 `rgb.Mode` 天然互斥。
- */
 export function createLightingPalette(options: LightingPaletteOptions): LightingPaletteHandle {
   const { store, registers, variant } = options;
   const root = document.createElement('div');
@@ -59,8 +58,6 @@ export function createLightingPalette(options: LightingPaletteOptions): Lighting
 
   let customColor = loadLightColor();
   let hsv = rgbToHsv(hexToRgb(customColor) ?? [255, 255, 255]);
-  /** 用户每次改色都加一；回读在途时用户已经改了色，就不要拿旧回读覆盖 */
-  let colorRevision = 0;
   let busy = false;
   let boardOpen = false;
   let dragging: DragTarget = null;
@@ -69,39 +66,62 @@ export function createLightingPalette(options: LightingPaletteOptions): Lighting
   let statusTimer: number | null = null;
   let commitTimer: number | null = null;
   let lastActive: number | null = null;
-  let readTarget: Transport | null = null;
-  let readReady = false;
-  let reading = false;
 
-  // ---- 色块 ---------------------------------------------------------------
-  const presetButtons = LIGHT_PRESET_COLORS.map((color, mode) => {
+  const addGroup = (kind: 'motion' | 'color'): HTMLElement => {
+    const group = document.createElement('div');
+    group.className = `lighting-group lighting-group--${kind}`;
+    const title = t(`lighting.group.${kind}`);
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', title);
+    const label = document.createElement('span');
+    label.className = 'lighting-group-label';
+    label.textContent = variant === 'console' ? t(`lighting.group.${kind}.short`) : title;
+    label.setAttribute('aria-hidden', 'true');
+    const choices = document.createElement('div');
+    choices.className = 'lighting-choices';
+    group.append(label, choices);
+    root.append(group);
+    return choices;
+  };
+
+  const motionChoices = addGroup('motion');
+  const colorChoices = addGroup('color');
+
+  const addChoice = (mode: number, title: string, preview: LightPreview): HTMLButtonElement => {
+    const isMotion = preview === 'rainbow' || preview === 'ripple';
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'lighting-swatch';
     button.dataset.mode = String(mode);
-    button.dataset.color = color;
-    button.style.setProperty('--swatch', color);
-    button.title = t('lighting.palette.preset', { n: mode + 1 });
-    button.setAttribute('aria-label', button.title);
+    button.dataset.preview = preview;
+    button.title = title;
+    button.setAttribute('aria-label', title);
     button.setAttribute('aria-pressed', 'false');
+    const fill = document.createElement('span');
+    fill.className = 'lighting-swatch-fill';
+    fill.setAttribute('aria-hidden', 'true');
+    if (preview !== 'solid') fill.append(icon(PREVIEW_ICONS[preview], 19));
+    const label = document.createElement('span');
+    label.className = 'lighting-swatch-label';
+    label.textContent = title;
+    if (variant === 'console' && isMotion) label.textContent = t(`lighting.preset.${preview}.short`);
+    if (preview === 'custom') label.textContent = t('lighting.palette.custom.short');
+    button.append(fill, label);
+    (isMotion ? motionChoices : colorChoices).append(button);
+    return button;
+  };
+
+  const presetButtons = LIGHT_PRESETS.map((preset, mode) => {
+    const button = addChoice(mode, t(`lighting.preset.${preset.name}`), preset.preview);
+    if (preset.preview === 'solid') button.style.setProperty('--swatch', preset.color);
     button.addEventListener('click', () => selectPreset(mode));
-    root.append(button);
     return button;
   });
 
-  const customButton = document.createElement('button');
-  customButton.type = 'button';
-  customButton.className = 'lighting-swatch lighting-swatch--custom';
-  customButton.dataset.mode = String(RGB_CUSTOM_MODE);
-  customButton.title = t('lighting.palette.custom');
-  customButton.setAttribute('aria-label', customButton.title);
-  customButton.setAttribute('aria-pressed', 'false');
-  const customFill = document.createElement('span');
-  customFill.className = 'lighting-swatch-fill';
-  customFill.style.background = customColor;
-  customButton.append(customFill);
-  customButton.addEventListener('click', () => selectCustom());
-  root.append(customButton);
+  const customButton = addChoice(RGB_CUSTOM_MODE, t('lighting.palette.custom'), 'custom');
+  customButton.classList.add('lighting-swatch--custom');
+  customButton.setAttribute('aria-expanded', 'false');
+  customButton.addEventListener('click', () => void selectCustom());
 
   // ---- 色板（SV 方块 + 色相条 + HEX） -------------------------------------
   const board = document.createElement('div');
@@ -199,7 +219,7 @@ export function createLightingPalette(options: LightingPaletteOptions): Lighting
     sv.style.setProperty('--v', String(hsv.v));
     hue.style.setProperty('--hue-pct', String((hsv.h / 360) * 100));
     hue.setAttribute('aria-valuenow', String(Math.round(hsv.h)));
-    customFill.style.background = customColor;
+    customButton.style.setProperty('--swatch', customColor);
     if (document.activeElement !== hexInput) hexInput.value = customColor.toUpperCase();
   };
 
@@ -219,18 +239,16 @@ export function createLightingPalette(options: LightingPaletteOptions): Lighting
       v: clamp01(next.v),
     };
     customColor = rgbToHex(hsvToRgb(hsv));
-    colorRevision += 1;
     renderBoard();
   };
 
-  const setCustomColor = (value: string, persist = false, fromDevice = false): void => {
+  const setCustomColor = (value: string, persist = false): void => {
     const hex = normalizeHex(value);
     if (hex === null) return;
     const rgb = hexToRgb(hex);
     if (rgb === null) return;
     customColor = hex;
     hsv = rgbToHsv(rgb);
-    if (!fromDevice) colorRevision += 1;
     renderBoard();
     if (persist) saveLightColor(hex);
   };
@@ -247,55 +265,6 @@ export function createLightingPalette(options: LightingPaletteOptions): Lighting
 
   // ---- 设备读写 -----------------------------------------------------------
   const currentMode = (): number => store.get().params['rgb.Mode'] ?? 0;
-
-  const readDeviceColor = async (announce: boolean): Promise<void> => {
-    if (!registers || reading || busy) return;
-    const target = registers.current();
-    if (!registers.ready(target) || target.kind === 'mock') return;
-    reading = true;
-    const revision = colorRevision;
-    try {
-      const values = await registers.read(target, RGB_COLOR_ADDRS);
-      if (destroyed || target !== registers.current()) return;
-      const rgb = RGB_COLOR_ADDRS.map((addr) => {
-        const raw = values.get(addr);
-        if (raw === undefined || !Number.isInteger(raw) || raw < 0 || raw > 255) {
-          throw new RegisterAccessError('invalid');
-        }
-        return raw;
-      });
-      // 回读期间用户已经改过色（拖色板 / 输入 HEX / 应用成功），旧回读作废
-      if (revision !== colorRevision) return;
-      setCustomColor(rgbToHex(rgb as [number, number, number]), true, true);
-      colorRevision += 1;
-    } catch (error) {
-      if (announce && !destroyed && target === registers.current()) {
-        setStatus(t('lighting.palette.read.failed', { reason: registerActionError(error) }), 'error');
-      }
-    } finally {
-      reading = false;
-    }
-  };
-
-  const switchToCustom = async (): Promise<void> => {
-    if (currentMode() === RGB_CUSTOM_MODE) return;
-    const target = registers?.current();
-    if (!registers || !target || !registers.ready(target)) return;
-    busy = true;
-    const release = store.blockParamWrites(['rgb.Mode']);
-    renderControls();
-    try {
-      await registers.write(target, [{ addr: RGB_MODE_ADDR, raw: RGB_CUSTOM_MODE }]);
-    } catch (error) {
-      if (!destroyed && target === registers.current()) {
-        setStatus(t('lighting.palette.apply.failed', { reason: registerActionError(error) }), 'error');
-      }
-    } finally {
-      busy = false;
-      release();
-      renderControls();
-    }
-  };
 
   const applyColor = async (value: string): Promise<void> => {
     if (busy) return;
@@ -320,14 +289,14 @@ export function createLightingPalette(options: LightingPaletteOptions): Lighting
       await registers.write(
         target,
         RGB_COLOR_ADDRS.map((addr, index) => ({ addr, raw: rgb[index] })),
+        { verifyOnTimeout: true },
       );
       // 颜色确认落盘后再切模式：旧固件拒绝 0x2076–0x2078 时保留用户原来的预设
       if (currentMode() !== RGB_CUSTOM_MODE) {
-        await registers.write(target, [{ addr: RGB_MODE_ADDR, raw: RGB_CUSTOM_MODE }]);
+        await registers.write(target, [{ addr: RGB_MODE_ADDR, raw: RGB_CUSTOM_MODE }], { verifyOnTimeout: true });
       }
       customColor = hex;
       hsv = rgbToHsv(rgb);
-      colorRevision += 1;
       saveLightColor(hex);
       if (!destroyed && target === registers.current()) {
         renderBoard();
@@ -359,13 +328,40 @@ export function createLightingPalette(options: LightingPaletteOptions): Lighting
     store.setParam('rgb.Mode', mode);
   };
 
-  const selectCustom = (): void => {
+  const selectCustom = async (): Promise<void> => {
     if (busy || store.isParamWriteBlocked('rgb.Mode') || !registers) return;
     openBoard();
-    // 先读设备上的自定义色，再切模式：读请求会和写请求在 ParamSession 里排队，
-    // 不会因为 switchToCustom 先把 busy 置真而丢掉这次回读
-    void readDeviceColor(true);
-    void switchToCustom();
+    const target = registers.current();
+    if (!registers.ready(target)) return;
+    busy = true;
+    const release = store.blockParamWrites(['rgb.Mode']);
+    renderControls();
+    setStatus(t('register.busy'), 'neutral');
+    let errorKey: 'lighting.palette.read.failed' | 'lighting.palette.apply.failed' = 'lighting.palette.read.failed';
+    try {
+      if (target.kind !== 'mock') {
+        const values = await registers.read(target, RGB_COLOR_ADDRS, { checkConnectionOnTimeout: true });
+        const rgb = RGB_COLOR_ADDRS.map((addr) => values.get(addr) ?? NaN);
+        if (rgb.some((raw) => !Number.isInteger(raw) || raw < 0 || raw > 255)) {
+          throw new RegisterAccessError('invalid');
+        }
+        if (destroyed || !boardOpen || !registers.ready(target)) return;
+        setCustomColor(rgbToHex(rgb as [number, number, number]), true);
+      }
+      if (currentMode() !== RGB_CUSTOM_MODE) {
+        errorKey = 'lighting.palette.apply.failed';
+        await registers.write(target, [{ addr: RGB_MODE_ADDR, raw: RGB_CUSTOM_MODE }], { verifyOnTimeout: true });
+      }
+      if (!destroyed && boardOpen) clearStatus();
+    } catch (error) {
+      if (!destroyed && boardOpen && target === registers.current()) {
+        setStatus(t(errorKey, { reason: registerActionError(error) }), 'error');
+      }
+    } finally {
+      busy = false;
+      release();
+      renderControls();
+    }
   };
 
   // ---- 色板交互 -----------------------------------------------------------
@@ -464,7 +460,7 @@ export function createLightingPalette(options: LightingPaletteOptions): Lighting
     const height = rect.height > 0 ? rect.height : 260;
     const maxLeft = Math.max(8, window.innerWidth - width - 8);
     const maxTop = Math.max(8, window.innerHeight - height - 8);
-    // 优先贴在色块右侧：主界面色板是 4×2，向上弹会把自己的色块盖住
+    // 优先贴在色块右侧，留出其余灯效选项供切换。
     let left = anchor.right + POPOVER_GAP;
     let top = anchor.top;
     if (left + width > window.innerWidth - 8) {
@@ -508,6 +504,7 @@ export function createLightingPalette(options: LightingPaletteOptions): Lighting
   const openBoard = (): void => {
     if (boardOpen) return;
     boardOpen = true;
+    customButton.setAttribute('aria-expanded', 'true');
     board.hidden = false;
     if (popover) {
       if (popover.parentElement === null) document.body.append(popover);
@@ -533,6 +530,7 @@ export function createLightingPalette(options: LightingPaletteOptions): Lighting
   const closeBoard = (): void => {
     if (!boardOpen) return;
     boardOpen = false;
+    customButton.setAttribute('aria-expanded', 'false');
     clearStatus();
     if (commitTimer !== null) {
       window.clearTimeout(commitTimer);
@@ -552,19 +550,8 @@ export function createLightingPalette(options: LightingPaletteOptions): Lighting
   // ---- 同步 ---------------------------------------------------------------
   const sync = (state: AppState): void => {
     if (destroyed) return;
-    // 换设备 / 刚同步完时读一次设备上的自定义色；读失败不打扰用户，保留本地记忆
-    if (registers) {
-      const target = registers.current();
-      const ready = registers.ready(target);
-      if (target !== readTarget || ready !== readReady) {
-        readTarget = target;
-        readReady = ready;
-        if (ready && target.kind !== 'mock') void readDeviceColor(false);
-      }
-    }
-
     const mode = state.params['rgb.Mode'] ?? 0;
-    const active = mode === RGB_CUSTOM_MODE ? RGB_CUSTOM_MODE : Math.min(6, Math.max(0, mode));
+    const active = mode === RGB_CUSTOM_MODE ? RGB_CUSTOM_MODE : Math.min(LIGHT_PRESETS.length - 1, Math.max(0, mode));
     const previous = lastActive;
     presetButtons.forEach((button, index) => {
       const on = active === index;
@@ -574,15 +561,10 @@ export function createLightingPalette(options: LightingPaletteOptions): Lighting
     const customOn = active === RGB_CUSTOM_MODE;
     customButton.classList.toggle('is-active', customOn);
     customButton.setAttribute('aria-pressed', String(customOn));
-
+    root.classList.toggle('is-lit', state.params['rgb.OnOff'] === 1);
     // 自定义色板开着时，如果模式被外部改回预设（复位 / 语音），把色板收起来
     if (boardOpen && active !== RGB_CUSTOM_MODE && previous !== active) closeBoard();
     lastActive = active;
-
-    // 从预设切到自定义（语音也会走到这里）时补读一次设备色；连续 sync 不重复读
-    if (customOn && previous !== RGB_CUSTOM_MODE && registers && registers.ready(registers.current()) && registers.current().kind !== 'mock') {
-      void readDeviceColor(false);
-    }
 
     renderControls();
   };

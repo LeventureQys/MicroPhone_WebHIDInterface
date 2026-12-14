@@ -30,11 +30,12 @@ declare module '@webhid-kit' {
     readonly opened: boolean;
     open(): Promise<void>;
     close(): Promise<void>;
+    sendReport(reportId: number, data: Uint8Array): Promise<void>;
     decode?(reportType: string, reportId: number, data: Uint8Array | DataView): KitDecodedReport;
   }
 
-  export interface KitHID {
-    readonly transport: unknown;
+  export interface KitHID extends EventTarget {
+    readonly transport: EventTarget;
     onconnect: ((event: Event) => void) | null;
     ondisconnect: ((event: Event) => void) | null;
     getDevices(): Promise<KitHIDDevice[]>;
